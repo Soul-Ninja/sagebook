@@ -42,3 +42,9 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Local-only: AI instructions, skills and planning notes (not published)
+.claude/
+CLAUDE.md
+Cookbook_Project_Plan.md
+PROJECT.md

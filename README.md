@@ -35,11 +35,9 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full setup, Firebase/Clou
 
 ## Documentation
 
-- [PROJECT.md](PROJECT.md) — Vision, scope, phased roadmap, and current status
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Data model, security rules, scaling math, and importer architecture
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Local setup, environment variables, testing, and deployment
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — Development workflow, branching, and verification checklist
-- [CLAUDE.md](CLAUDE.md) — Guardrails and instructions for AI-assisted development
 
 ## License
 
