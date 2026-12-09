@@ -1,0 +1,155 @@
+# Architecture Reference
+
+## 1. System Overview
+
+```mermaid
+flowchart LR
+    PWA["React PWA (Cloudflare Pages)"] <-->|"Offline cache + real-time sync"| FS["Cloud Firestore (Spark)"]
+    PWA -->|"signInWithPopup / Anonymous"| Auth["Firebase Auth + Identity Platform"]
+    PWA -->|"/api/import"| Fn["Pages Function (10 ms CPU limit)"]
+    Fn -->|"Fetch JSON-LD / YouTube"| Web["External Recipe URLs"]
+    PWA -->|"Compressed JPEG + fixed preset"| Cloud["Cloudinary Free"]
+```
+
+---
+
+## 2. Firestore Data Model
+
+### Collections
+- **`users/{uid}`**: `uid`, `displayName`, `email`, `photoURL`, `isAnonymous`, `createdAt`
+- **`cookbooks/{cookbookId}`**:
+  - `id`, `ownerId`, `title`, `description`, `visibility` (`'private' | 'shared' | 'public'`)
+  - `collaboratorIds: string[]`
+  - `shareTokens: Record<string, { role: 'viewer' | 'collaborator'; createdAt: Timestamp }>` (≥128-bit random tokens; delete key to revoke)
+- **`cookbooks/{cookbookId}/public/{token}`**:
+  - Token-addressed share grant document so Firestore rules can authorize `get()` via the `{token}` path wildcard.
+- **`recipes/{recipeId}`**:
+  - `id`, `cookbookId`, `authorId`, `title`, `baseServings`, `prepMinutes`, `cookMinutes`, `makeAheadHours`, `holdsWell`
+  - `source`: `{ type: 'youtube' | 'url' | 'original'; url?: string; startTime?: number }`
+  - `forkedFrom?: { recipeId: string; authorId: string }`
+  - `blocks`: ordered array of content blocks
+  - `canonicalIds: string[]` (indexed for ingredient-level filtering)
+  - `scalingProfile?: Partial<Record<TasteTag, number>>` (taste slider multipliers, 1 = unchanged), `deleted?: boolean` (soft-delete tombstone)
+- **`events/{eventId}`**:
+  - `id`, `ownerId`, `name`, `type` (`'party' | 'wedding' | 'gathering'`), `guestCount`
+  - `menuItems`: array of `{ recipeId?: string; inspiration?: { title: string; venue?: string; notes?: string }; course: string; servingsPerGuest: number }`
+  - `prepSchedule`: array of `{ recipeId: string; label: string; hoursBeforeEvent: number }`
+- **`invites/{inviteId}`** *(optional future add-on)*: `cookbookId`, `email`, `role`, `invitedBy`, `status` (`'pending' | 'accepted'`). Requires an external mail provider.
+
+### Ingredient & Block Shapes
+Ingredients live **only** inside `ingredient_group` blocks (single source of truth; no top-level `ingredients` array on `recipes`):
+
+```ts
+export type ScaleMode = 'linear' | 'dampened' | 'discrete' | 'leavening' | 'fixed';
+export type TasteTag = 'heat' | 'richness' | 'aromatic';
+
+export interface Ingredient {
+  id: string;            // stable ID referenced by step blocks
+  qty: number | null;    // null = "to taste"
+  unit: string | null;   // canonical unit (g, ml, tsp, cup, piece...)
+  name: string;          // display name as written
+  canonicalId?: string;  // e.g. "garlic" — used for shopping list merge & search
+  scaleMode: ScaleMode;
+  scaleMax?: number;           // q_max asymptote for 'dampened' when f >= 1
+  scaleConvergence?: number;   // k rate for 'dampened' when f >= 1
+  scaleExponent?: number;      // explicit exponent for 'dampened' when f < 1
+  tasteTags?: TasteTag[];
+}
+```
+
+Ordered recipe blocks:
+- `ingredient_group`: Named group (e.g., *Marinade*, *Sauce*) containing `Ingredient[]`.
+- `step`: Instruction text + optional `ingredientIds: string[]` + optional inline timer `timerSeconds`.
+- `video_clip`: YouTube video ID + optional `startTime` / `endTime`.
+- `note` / `taste_tip`: Personal tweaks and batch/taste-check notes.
+
+TypeScript shapes live in `src/types/recipe.ts` (the Firestore event type is `CookEvent` to avoid clashing with the DOM `Event`).
+
+### Validation & Backup File (`src/schemas/recipe.ts`)
+- **Zod 4, client-side only.** Used to validate recipe/block forms before writing to Firestore and to validate imported backup files. **Never** import it from `functions/` (10 ms CPU ceiling).
+- Each schema is annotated `z.ZodType<T>` against `src/types/recipe.ts`, so `tsc` fails if schema and type drift apart. The types stay the source of truth.
+- Rules beyond the types: non-blank titles/names; `baseServings > 0`; whole minutes; `qty ≥ 0` or `null`; `scaleConvergence > 0`; `0 < scaleExponent ≤ 1`; every step `ingredientIds` entry must resolve to an ingredient in the same recipe; video `endTime > startTime` and an 11-char YouTube ID; a menu item has exactly one of `recipeId` / `inspiration`; share-token keys ≥ 22 chars (128-bit floor).
+- Unknown keys are stripped, not rejected, so stray fields in a backup never reach Firestore.
+- **"Download my data" format:**
+  ```ts
+  { version: 1; exportedAt: string /* ISO 8601 */; user: User; cookbooks: Cookbook[]; recipes: Recipe[]; events: CookEvent[] }
+  ```
+  Timestamps serialize as `{ seconds, nanoseconds }`. Any other `version` is rejected: bump it and add a migration whenever the shape changes. `parseBackup(json)` never throws; invalid JSON returns a "File is not valid JSON" issue.
+- Not validated by the schema: that `canonicalIds` matches the blocks; derive it from the blocks on save instead.
+
+---
+
+## 3. Security Rules & Auth Model
+
+### Why `shareToken` Lives in the Document Path
+Firestore security rules cannot inspect `where`-clause values (`request.query` has no filter values). Querying `cookbooks where shareToken == X` cannot be securely authorized. Instead:
+- Tokens are generated with ≥128 bits of entropy (`crypto.randomUUID()` or 16 random bytes).
+- Grants are stored in `cookbooks/{cookbookId}/public/{token}` and mirrored in `cookbooks/{cookbookId}.shareTokens[token]` for revocation:
+  ```text
+  match /cookbooks/{cookbookId}/public/{token} {
+    allow get: if get(/databases/$(database)/documents/cookbooks/$(cookbookId))
+                  .data.shareTokens[token] != null;
+  }
+  ```
+- Every `list` query must include an authorization-provable filter (e.g., `where('collaboratorIds', 'array-contains', request.auth.uid)`).
+- Rules always check UIDs (`ownerId`, `collaboratorIds`, `{token}`), never email arrays.
+
+### Auth Lifecycle & Account Merge
+- **Anonymous durability:** Identity Platform is enabled on Spark with **anonymous auto-clean-up OFF**. Settings displays a "Claim your account" prompt from day one and a dormancy nudge after ~20 days.
+- **Popup auth:** Always use `signInWithPopup` (Safari/mobile browsers break `signInWithRedirect` on custom/non-Firebase domains).
+- **Merge on `auth/credential-already-in-use`:** When linking an anonymous user to an existing Google/Email account, copy all `cookbooks`, `recipes`, and `events` from the anonymous UID to the existing UID in ≤500-op batches, verify the copy, then delete the source documents.
+
+---
+
+## 4. Smart Scaling & Unit Engine (`src/engine/`)
+
+Let $f = \text{targetServings} / \text{baseServings}$.
+
+| `scaleMode` | Formula | Use Case |
+| :--- | :--- | :--- |
+| `linear` | $q_{\text{base}} \cdot f$ | Proteins, grains, vegetables, water |
+| `discrete` | $\text{roundPractical}(q_{\text{base}} \cdot f)$ | Cloves of garlic, eggs, onions, bay leaves |
+| `leavening` | $q_{\text{base}} \cdot f^{0.8}$ | Baking powder, baking soda, yeast |
+| `fixed` | $q_{\text{base}}$ | Pan-greasing oil, frying oil depth, whole cinnamon |
+| `dampened` ($f \ge 1$) | $q_{\text{base}} + (q_{\max} - q_{\text{base}})(1 - f^{-k})$ | Salt, chili, strong spices, butter (saturates toward $q_{\max}$) |
+| `dampened` ($f < 1$) | $q_{\text{base}} \cdot f^{e}$ (explicitly tested rule) | Small-batch down-scaling |
+
+- **`dampened` defaults & clamps (`scaler.ts`):**
+  - Defaults when unset: `scaleMax` = $3 \cdot q_{\text{base}}$, `scaleConvergence` $k = 0.5$, `scaleExponent` $e = 0.8$. With these, the slope at $f = 1$ equals linear's, so `dampened` never exceeds `linear`.
+  - `scaleMax` below $q_{\text{base}}$ is raised to $q_{\text{base}}$ (keeps the curve non-decreasing).
+  - `scaleExponent` above 1 is capped at 1, so the down-scale result stays within $q_{\text{base}} \cdot f \le q \le q_{\text{base}}$.
+  - Known limit: the curve saturates, so at large $f$ (e.g. 100 servings) seasoning stays near `scaleMax`; event-sized batches need a higher explicit `scaleMax`.
+- **`discrete` rounding:** Whole units, never rounding a non-zero amount to 0.
+- **Taste multipliers:** Heat, Richness, and Aromatic sliders (`recipe.scalingProfile`) multiply only ingredients matching the corresponding `tasteTags`; multiple tags stack, and multipliers apply before `discrete` rounding.
+- **Formatting & minimums:** Cup/spoon units snap to readable fractions (`½`, `⅓`, `¼`) within tolerance; metric units round sensibly (e.g. nearest `5 g`) with per-unit practical minimums.
+- **Unit parsing & classification (`units.ts`, `canonical.ts`):** Deterministic parser extracts fractions/mixed numbers/units from free-text lines and maps normalized names to `canonicalId`, default `scaleMode`, and `tasteTags`.
+- **Shopping list conversion (`densities.ts`):** Converts weight ↔ volume only when `canonicalId` has a known grams-per-cup entry. Unknown densities are never guessed — both amounts are shown (e.g., `"200 g + 1 cup flour"`).
+
+---
+
+## 5. 10 ms Importer & Media Pipeline
+
+- **Pages Function (`functions/api/import.ts`):** Runs on Workers Free (**10 ms CPU/invocation limit**).
+  - Enforces ~8 s fetch timeout and ~2 MB body cap (stream and bail early).
+  - **No HTML parser:** Locates `<script type="application/ld+json"` via string slicing, parses JSON candidates, and walks for `@type === "Recipe"` (< 2 ms typical).
+  - UI always offers manual entry if import fails or times out.
+- **Media (`src/services/images.ts`):** Compresses dish photos in-browser (~100–200 KB) and uploads to **Cloudinary Free** using a fixed upload preset (no credit card; avoids on-the-fly transformation credit burn).
+
+---
+
+## 6. Directory Layout
+
+```text
+cookbook-app/
+├── public/
+├── functions/api/import.ts   # String-sliced JSON-LD + YouTube metadata parser
+├── src/
+│   ├── components/           # layout/, recipe/ (block editor, embed, timer), scaling/
+│   ├── engine/               # scaler.ts, scaler.test.ts, units.ts, canonical.ts, densities.ts, format.ts
+│   ├── hooks/                # useTimers, useWakeLock, useCookbook
+│   ├── pages/                # CookbookHome, RecipeDetail, AddRecipe, CookMode, EventPlanner, Settings
+│   ├── schemas/recipe.ts     # Zod form + backup validation (client-only)
+│   ├── services/             # firebase.ts, images.ts
+│   └── types/recipe.ts
+└── firestore.rules
+```
