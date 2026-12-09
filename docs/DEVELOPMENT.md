@@ -52,6 +52,15 @@ npm test             # Run unit tests (Vitest — src/engine/scaler.test.ts, uni
 npm run typecheck    # TypeScript typecheck (tsc --noEmit)
 ```
 
+### Firestore rules tests
+```bash
+npm run test:rules   # Starts the Firestore emulator, runs tests/firestore.rules.test.ts, stops it
+```
+- Needs **Java 11+ on `PATH`** (the emulator is a Java app; the first run downloads its JAR). On Windows, the Microsoft Build of OpenJDK zip works without an installer: unpack it and add its `bin` folder to `PATH`.
+- Uses the offline demo project `demo-sagebook` (no Firebase login, no cloud calls) and the emulator config in `firebase.json`.
+- `npm test` skips these tests, so unit tests still run without Java.
+- Run it after **any** change to `firestore.rules`; add a test for every new rule or query.
+
 **Why Vite 7 + `@rollup/wasm-node`:** Windows Smart App Control blocks the unsigned native binaries of Vite 8's rolldown and Rollup. Rolldown's WASM fallback can't read files on Windows, so `package.json` pins Vite 7 and overrides `rollup` with its WASM build (`"overrides": { "rollup": "npm:@rollup/wasm-node@^4" }`). The override also applies on Cloudflare's Linux builds (slightly slower, still seconds). To return to native builds once Smart App Control is off, remove the `overrides` entry and reinstall.
 
 For testing `functions/api/import.ts` locally:

@@ -1,0 +1,325 @@
+rules_version = '2';
+
+// ===============================================================
+// Sagebook Firestore Security Rules — PROTOTYPE, review before launch
+// ===============================================================
+//
+// Allowed queries (rules are not filters: every `list` must carry one of
+// these constraints so the rules can prove access for ALL possible matches;
+// any other query is rejected as a whole)
+//
+//   cookbooks  where('ownerId', '==', uid)
+//              where('collaboratorIds', 'array-contains', uid)
+//   recipes    where('authorId', '==', uid)
+//              where('cookbookId', '==', id)   — caller must own or collaborate on that cookbook
+//   events     where('ownerId', '==', uid)
+//   users      no list; get users/{uid} for yourself only
+//   cookbooks/{id}/public/{token}
+//              get only, never list. Never query by token: the token lives in
+//              the path so rules can check it via the {token} wildcard.
+//
+// Soft delete (recipes): `deleted: true` is the tombstone. Hard deletes are
+// denied so events and shared cookbooks never hold dangling recipe IDs.
+// A tombstoned recipe stays readable; the only allowed edit is flipping
+// `deleted` back to false. `deleted` is optional, so a "hide deleted" query
+// with where('deleted', '==', false) would also hide documents missing the
+// field: filter tombstones client-side, or always write `deleted: false`.
+//
+// Access is decided by IDs only (request.auth.uid vs ownerId / authorId /
+// collaboratorIds / {token}), never by email.
+//
+// ===============================================================
+// Assumed Data Model (src/types/recipe.ts)
+// ===============================================================
+//
+// users/{uid}                       owner-only (contains email = PII)
+//   uid: string (required, == {uid}, immutable)
+//   displayName: string|null (≤ 100)
+//   email: string|null (≤ 254)
+//   photoURL: string|null (http(s) URL, ≤ 2048)
+//   isAnonymous: bool (must match the auth token's sign-in provider)
+//   createdAt: timestamp (== request.time on create, immutable)
+//
+// cookbooks/{cookbookId}
+//   id: string (== {cookbookId}, immutable)
+//   ownerId: string (== creator uid, immutable)
+//   title: string (1–120)
+//   description: string (≤ 2000)
+//   visibility: 'private' | 'shared' | 'public'  (stored only; rules grant no unauthenticated access)
+//   collaboratorIds: list<uid> (≤ 50; owner-managed)
+//   shareTokens: map<token, { role, createdAt }> (≤ 20; owner-managed; delete key to revoke)
+//
+// cookbooks/{cookbookId}/public/{token}
+//   role: 'viewer' | 'collaborator'
+//   createdAt: timestamp (== request.time on create)
+//   {token}: 22–64 chars of [A-Za-z0-9_-] (≥ 128-bit random), must be mirrored in shareTokens
+//
+// recipes/{recipeId}
+//   id: string (== {recipeId}, immutable)
+//   cookbookId: string (immutable; creator must own or collaborate on it)
+//   authorId: string (== creator uid, immutable)
+//   title: string (1–200)
+//   baseServings: number (> 0, ≤ 1000)
+//   prepMinutes, cookMinutes: int (0–10080)
+//   makeAheadHours: number (0–720)
+//   holdsWell: bool
+//   source: { type: 'youtube'|'url'|'original', url?: http(s) ≤ 2048, startTime?: seconds 0–86400 }
+//   forkedFrom?: { recipeId: string, authorId: string } (immutable)
+//   blocks: list (≤ 200)            — contents validated client-side (Zod); rules cannot loop
+//   canonicalIds: list<string> (≤ 300) — contents validated client-side (Zod)
+//   scalingProfile?: { heat?, richness?, aromatic?: number (0 < x ≤ 100) }
+//   deleted?: bool (soft-delete tombstone)
+//
+// events/{eventId}                  owner-only
+//   id: string (== {eventId}, immutable)
+//   ownerId: string (== creator uid, immutable)
+//   name: string (1–200)
+//   type: 'party' | 'wedding' | 'gathering'
+//   guestCount: int (1–10000)
+//   menuItems: list (≤ 100), prepSchedule: list (≤ 500) — contents validated client-side
+//
+// Not yet covered (denied by default): invites, token-based reads of a shared
+// cookbook's recipes, collaborators leaving a cookbook (all Phase 3).
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // No '/': IDs are interpolated into get() paths and must not reach another collection.
+    function isId(v) {
+      return v is string && v.matches('^[^/]{1,128}$');
+    }
+
+    function isText(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    function isNullableText(v, maxLen) {
+      return v == null || isText(v, 0, maxLen);
+    }
+
+    function isUrl(v) {
+      return isText(v, 1, 2048) && v.matches('^https?://.+');
+    }
+
+    function isIntInRange(v, lo, hi) {
+      return v is int && v >= lo && v <= hi;
+    }
+
+    function hasExactly(data, required, optional) {
+      return data.keys().hasAll(required) && data.keys().hasOnly(required.concat(optional));
+    }
+
+    function unchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function cookbookPath(cookbookId) {
+      return /databases/$(database)/documents/cookbooks/$(cookbookId);
+    }
+
+    function isMember(cookbook) {
+      return cookbook.ownerId == request.auth.uid || request.auth.uid in cookbook.collaboratorIds;
+    }
+
+    // ---------------------------------------------------------------
+    // Domain validators (called on BOTH create and update)
+    // ---------------------------------------------------------------
+
+    function isValidUser(d, uid) {
+      return hasExactly(d, ['uid', 'displayName', 'email', 'photoURL', 'isAnonymous', 'createdAt'], [])
+        && d.uid == uid
+        && isNullableText(d.displayName, 100)
+        && isNullableText(d.email, 254)
+        && (d.photoURL == null || isUrl(d.photoURL))
+        && d.isAnonymous == (request.auth.token.firebase.sign_in_provider == 'anonymous')
+        && d.createdAt is timestamp;
+    }
+
+    function isValidCookbook(d, cookbookId) {
+      return hasExactly(d, ['id', 'ownerId', 'title', 'description', 'visibility', 'collaboratorIds', 'shareTokens'], [])
+        && d.id == cookbookId
+        && isId(d.ownerId)
+        && isText(d.title, 1, 120)
+        && isText(d.description, 0, 2000)
+        && d.visibility in ['private', 'shared', 'public']
+        && d.collaboratorIds is list && d.collaboratorIds.size() <= 50
+        && !(d.ownerId in d.collaboratorIds)
+        && d.shareTokens is map && d.shareTokens.size() <= 20;
+    }
+
+    function isValidShareGrant(d, token) {
+      return hasExactly(d, ['role', 'createdAt'], [])
+        && d.role in ['viewer', 'collaborator']
+        && d.createdAt == request.time
+        && token.matches('^[A-Za-z0-9_-]{22,64}$');
+    }
+
+    function isValidSource(s) {
+      return s is map
+        && hasExactly(s, ['type'], ['url', 'startTime'])
+        && s.type in ['youtube', 'url', 'original']
+        && (!('url' in s) || isUrl(s.url))
+        && (!('startTime' in s) || (s.startTime is number && s.startTime >= 0 && s.startTime <= 86400));
+    }
+
+    function isValidScalingProfile(p) {
+      return p is map
+        && p.keys().hasOnly(['heat', 'richness', 'aromatic'])
+        && (!('heat' in p) || (p.heat is number && p.heat > 0 && p.heat <= 100))
+        && (!('richness' in p) || (p.richness is number && p.richness > 0 && p.richness <= 100))
+        && (!('aromatic' in p) || (p.aromatic is number && p.aromatic > 0 && p.aromatic <= 100));
+    }
+
+    function isValidRecipe(d, recipeId) {
+      return hasExactly(d,
+          ['id', 'cookbookId', 'authorId', 'title', 'baseServings', 'prepMinutes', 'cookMinutes',
+           'makeAheadHours', 'holdsWell', 'source', 'blocks', 'canonicalIds'],
+          ['forkedFrom', 'scalingProfile', 'deleted'])
+        && d.id == recipeId
+        && isId(d.cookbookId)
+        && isId(d.authorId)
+        && isText(d.title, 1, 200)
+        && d.baseServings is number && d.baseServings > 0 && d.baseServings <= 1000
+        && isIntInRange(d.prepMinutes, 0, 10080)
+        && isIntInRange(d.cookMinutes, 0, 10080)
+        && d.makeAheadHours is number && d.makeAheadHours >= 0 && d.makeAheadHours <= 720
+        && d.holdsWell is bool
+        && isValidSource(d.source)
+        && (!('forkedFrom' in d) || (d.forkedFrom is map
+              && hasExactly(d.forkedFrom, ['recipeId', 'authorId'], [])
+              && isId(d.forkedFrom.recipeId) && isId(d.forkedFrom.authorId)))
+        && d.blocks is list && d.blocks.size() <= 200
+        && d.canonicalIds is list && d.canonicalIds.size() <= 300
+        && (!('scalingProfile' in d) || isValidScalingProfile(d.scalingProfile))
+        && (!('deleted' in d) || d.deleted is bool);
+    }
+
+    function isValidEvent(d, eventId) {
+      return hasExactly(d, ['id', 'ownerId', 'name', 'type', 'guestCount', 'menuItems', 'prepSchedule'], [])
+        && d.id == eventId
+        && isId(d.ownerId)
+        && isText(d.name, 1, 200)
+        && d.type in ['party', 'wedding', 'gathering']
+        && isIntInRange(d.guestCount, 1, 10000)
+        && d.menuItems is list && d.menuItems.size() <= 100
+        && d.prepSchedule is list && d.prepSchedule.size() <= 500;
+    }
+
+    // ---------------------------------------------------------------
+    // Default deny: anything not matched below is refused.
+    // ---------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------------
+    // users/{uid} — private profile (PII), owner only.
+    // ---------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isValidUser(request.resource.data, uid)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && isValidUser(request.resource.data, uid)
+        && unchanged(['uid', 'createdAt']);
+      // Account merge deletes the anonymous source profile.
+      allow delete: if isOwner(uid);
+    }
+
+    // ---------------------------------------------------------------
+    // cookbooks/{cookbookId}
+    // read (get + list): owner or collaborator. Provable for both list
+    // queries: ownerId == uid, collaboratorIds array-contains uid.
+    // Writes: owner only; collaborators cannot touch metadata, members or tokens.
+    // ---------------------------------------------------------------
+    match /cookbooks/{cookbookId} {
+      allow read: if isAuthenticated() && isMember(resource.data);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidCookbook(request.resource.data, cookbookId);
+      allow update: if isOwner(resource.data.ownerId)
+        && isValidCookbook(request.resource.data, cookbookId)
+        && unchanged(['id', 'ownerId']);
+      allow delete: if isOwner(resource.data.ownerId);
+
+      // Share grant addressed by token. Revocation = delete the key from the
+      // parent's shareTokens map: the get rule fails immediately even if this
+      // document still exists.
+      match /public/{token} {
+        allow get: if isAuthenticated() && token in get(cookbookPath(cookbookId)).data.shareTokens;
+        // getAfter: the grant and the shareTokens entry are written in one batch.
+        allow create: if isAuthenticated()
+          && getAfter(cookbookPath(cookbookId)).data.ownerId == request.auth.uid
+          && isValidShareGrant(request.resource.data, token)
+          && getAfter(cookbookPath(cookbookId)).data.shareTokens[token].role == request.resource.data.role;
+        allow delete: if isAuthenticated() && get(cookbookPath(cookbookId)).data.ownerId == request.auth.uid;
+        // No update: a grant is immutable; revoke and re-issue instead.
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // recipes/{recipeId}
+    // read: author, or owner/collaborator of the recipe's cookbook.
+    //   where('authorId', '==', uid)  → provable by the first clause
+    //   where('cookbookId', '==', id) → provable by get() on that one cookbook
+    // Tombstones stay readable so events/shared cookbooks can still resolve them.
+    // ---------------------------------------------------------------
+    match /recipes/{recipeId} {
+      allow read: if isAuthenticated()
+        && (resource.data.authorId == request.auth.uid
+            || isMember(get(cookbookPath(resource.data.cookbookId)).data));
+
+      // getAfter so a cookbook and its recipes can be created in one batch
+      // (backup restore, account merge). New recipes start live, not tombstoned.
+      allow create: if isAuthenticated()
+        && request.resource.data.authorId == request.auth.uid
+        && isValidRecipe(request.resource.data, recipeId)
+        && isMember(getAfter(cookbookPath(request.resource.data.cookbookId)).data)
+        && request.resource.data.get('deleted', false) == false;
+
+      // Author, cookbook owner or collaborator may edit; identity and placement
+      // fields are locked. While tombstoned, the only allowed change is `deleted`.
+      allow update: if isAuthenticated()
+        && (resource.data.authorId == request.auth.uid
+            || isMember(get(cookbookPath(resource.data.cookbookId)).data))
+        && isValidRecipe(request.resource.data, recipeId)
+        && unchanged(['id', 'authorId', 'cookbookId', 'forkedFrom'])
+        && (resource.data.get('deleted', false) == false || changedOnly(['deleted']));
+
+      // Soft delete only (set deleted: true via update).
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------------
+    // events/{eventId} — owner only. list: where('ownerId', '==', uid).
+    // ---------------------------------------------------------------
+    match /events/{eventId} {
+      allow read: if isOwner(resource.data.ownerId);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidEvent(request.resource.data, eventId);
+      allow update: if isOwner(resource.data.ownerId)
+        && isValidEvent(request.resource.data, eventId)
+        && unchanged(['id', 'ownerId']);
+      allow delete: if isOwner(resource.data.ownerId);
+    }
+  }
+}

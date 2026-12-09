@@ -94,6 +94,17 @@ Firestore security rules cannot inspect `where`-clause values (`request.query` h
 - Every `list` query must include an authorization-provable filter (e.g., `where('collaboratorIds', 'array-contains', request.auth.uid)`).
 - Rules always check UIDs (`ownerId`, `collaboratorIds`, `{token}`), never email arrays.
 
+### `firestore.rules` (prototype — review before launch)
+The header of `firestore.rules` lists every allowed query; anything else is rejected.
+- **Default deny** at the root; every collection requires sign-in (anonymous counts).
+- **`users`**: owner-only get/write (holds email). `isAnonymous` must match the token's sign-in provider; `createdAt == request.time` and immutable.
+- **`cookbooks`**: read by owner or collaborator (`ownerId ==` / `collaboratorIds array-contains` queries). Only the owner writes; `id`/`ownerId` immutable; owner can't be in `collaboratorIds`.
+- **`cookbooks/{id}/public/{token}`**: `get` only, allowed while `token` is a key of the parent's `shareTokens`. The owner creates a grant in the same batch as its `shareTokens` entry (`getAfter`); no updates; revoke by deleting the key.
+- **`recipes`**: read by the author or a member of the recipe's cookbook (`authorId ==` or `cookbookId ==` queries). Create needs membership of the target cookbook (`getAfter`, so restore/merge batches work) and starts live. Author or members may update; `id`/`authorId`/`cookbookId`/`forkedFrom` locked. **Hard delete is denied**; while `deleted: true` only `deleted` may change.
+- **`events`**: owner-only.
+- **Validation**: strict field allow-lists, types, ranges and string/list size caps on create **and** update. Rules can't loop, so the contents of `blocks`, `canonicalIds`, `collaboratorIds`, `menuItems` and `prepSchedule` are only size-capped and are validated client-side by Zod.
+- **Not yet covered (denied)**: `invites`, token holders reading a shared cookbook's recipes, collaborators leaving a cookbook, and hard-deleting recipes during account merge (Phase 3 decision).
+
 ### Auth Lifecycle & Account Merge
 - **Anonymous durability:** Identity Platform is enabled on Spark with **anonymous auto-clean-up OFF**. Settings displays a "Claim your account" prompt from day one and a dormancy nudge after ~20 days. `ensureSignedIn()` creates the anonymous account on first visit; `shouldNudgeClaim()` is true once an anonymous account is ≥ 20 days old, measured from `metadata.creationTime` (anonymous users never sign in again, so `lastSignInTime` doesn't move).
 - **Popup auth:** Always use `signInWithPopup` (Safari/mobile browsers break `signInWithRedirect` on custom/non-Firebase domains). `signInWithGoogle()` uses `linkWithPopup` when the current user is anonymous, so the uid and data are kept; it rethrows `auth/credential-already-in-use` for the merge utility below.
