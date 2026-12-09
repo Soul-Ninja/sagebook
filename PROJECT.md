@@ -2,7 +2,7 @@
 
 ## Current Status
 - **Active Milestone:** Phase 1A — Core Cookbook, Smart Scaling & Hands-Free Cooking (MVP)
-- **Stage:** Vite 7 + React + TypeScript + Tailwind + Vitest scaffold and `src/types/recipe.ts`, `src/engine/scaler.ts` and Zod schemas (`src/schemas/recipe.ts`, incl. backup file format) done (`vite-plugin-pwa` still pending); next: `units.ts`, `canonical.ts`, `format.ts`.
+- **Stage:** Vite 7 + React + TypeScript + Tailwind + Vitest scaffold and `src/types/recipe.ts`, `src/engine/scaler.ts` and Zod schemas (`src/schemas/recipe.ts`, incl. backup file format), `src/services/firebase.ts` (anonymous auth, popup sign-in/link, offline cache, claim nudge, JSON export) and `src/services/images.ts` done (`vite-plugin-pwa`, `firestore.rules` still pending); next: `units.ts`, `canonical.ts`, `format.ts`.
 
 ---
 

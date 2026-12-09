@@ -95,9 +95,11 @@ Firestore security rules cannot inspect `where`-clause values (`request.query` h
 - Rules always check UIDs (`ownerId`, `collaboratorIds`, `{token}`), never email arrays.
 
 ### Auth Lifecycle & Account Merge
-- **Anonymous durability:** Identity Platform is enabled on Spark with **anonymous auto-clean-up OFF**. Settings displays a "Claim your account" prompt from day one and a dormancy nudge after ~20 days.
-- **Popup auth:** Always use `signInWithPopup` (Safari/mobile browsers break `signInWithRedirect` on custom/non-Firebase domains).
+- **Anonymous durability:** Identity Platform is enabled on Spark with **anonymous auto-clean-up OFF**. Settings displays a "Claim your account" prompt from day one and a dormancy nudge after ~20 days. `ensureSignedIn()` creates the anonymous account on first visit; `shouldNudgeClaim()` is true once an anonymous account is ≥ 20 days old, measured from `metadata.creationTime` (anonymous users never sign in again, so `lastSignInTime` doesn't move).
+- **Popup auth:** Always use `signInWithPopup` (Safari/mobile browsers break `signInWithRedirect` on custom/non-Firebase domains). `signInWithGoogle()` uses `linkWithPopup` when the current user is anonymous, so the uid and data are kept; it rethrows `auth/credential-already-in-use` for the merge utility below.
 - **Merge on `auth/credential-already-in-use`:** When linking an anonymous user to an existing Google/Email account, copy all `cookbooks`, `recipes`, and `events` from the anonymous UID to the existing UID in ≤500-op batches, verify the copy, then delete the source documents.
+- **Offline persistence:** Firestore uses `persistentLocalCache` with `persistentMultipleTabManager` (IndexedDB, shared across tabs).
+- **"Download my data" (`downloadMyData()`):** Queries `cookbooks`/`events` by `ownerId` and `recipes` by `authorId` (rules-provable `list` queries), including soft-deleted recipes, and saves a `backupSchema`-shaped JSON file. Cookbooks the user only collaborates on are not included.
 
 ---
 
@@ -134,6 +136,8 @@ Let $f = \text{targetServings} / \text{baseServings}$.
   - **No HTML parser:** Locates `<script type="application/ld+json"` via string slicing, parses JSON candidates, and walks for `@type === "Recipe"` (< 2 ms typical).
   - UI always offers manual entry if import fails or times out.
 - **Media (`src/services/images.ts`):** Compresses dish photos in-browser (~100–200 KB) and uploads to **Cloudinary Free** using a fixed upload preset (no credit card; avoids on-the-fly transformation credit burn).
+  - `compressImage()`: canvas re-encode to JPEG (EXIF orientation applied, white background for transparency), longest edge ≤ 1600 px. Lowers quality (0.82 → 0.52) first, then shrinks the size by 25% steps down to 640 px, stopping at the first result ≤ 200 KB (else returns the smallest attempt). No dependency.
+  - `uploadImage()`: unsigned `POST https://api.cloudinary.com/v1_1/{cloud}/image/upload` with `upload_preset`; resolves with `secure_url`.
 
 ---
 
