@@ -43,8 +43,12 @@ const recipe = (over: Record<string, unknown> = {}) => ({
   source: { type: 'original' },
   blocks: [],
   canonicalIds: [],
+  updatedAt: serverTime(),
   ...over,
 });
+
+// Recipe updates must stamp server time; failures below must fail for their own reason.
+const touch = (fields: Record<string, unknown>) => ({ ...fields, updatedAt: serverTime() });
 
 const event = (over: Record<string, unknown> = {}) => ({
   id: 'e1',
@@ -75,6 +79,8 @@ beforeEach(async () => {
     await f.doc('cookbooks/cb1').set(cookbook());
     await f.doc(`cookbooks/cb1/public/${TOKEN}`).set({ role: 'viewer', createdAt: past });
     await f.doc('cookbooks/cb2').set(cookbook({ id: 'cb2', ownerId: 'bob', collaboratorIds: [], shareTokens: {} }));
+    await f.doc('cookbooks/cb3').set(cookbook({ id: 'cb3', ownerId: 'alice', collaboratorIds: [], shareTokens: {} }));
+    await f.doc('cookbooks/cb4').set(cookbook({ id: 'cb4', ownerId: 'carol', collaboratorIds: [], shareTokens: {} }));
     await f.doc('recipes/r1').set(recipe());
     await f.doc('recipes/r2').set(recipe({ id: 'r2', deleted: true }));
     await f.doc('events/e1').set(event());
@@ -236,8 +242,18 @@ describe('recipes', () => {
     ['with a bad source type', { source: { type: 'ftp' } }],
     ['with a javascript: url', { source: { type: 'url', url: 'javascript:alert(1)' } }],
     ['with too many blocks', { blocks: Array.from({ length: 201 }, () => ({})) }],
+    ['without updatedAt', { updatedAt: undefined }],
+    ['with a client-chosen updatedAt', { updatedAt: past }],
+    ['with a non-Cloudinary photo', { photoUrl: 'https://evil.example/pixel.gif' }],
   ])('cannot create a recipe %s', async (_label, over) => {
-    await assertFails(db('alice').doc('recipes/x').set(recipe({ id: 'x', ...over })));
+    const data: Record<string, unknown> = recipe({ id: 'x', ...over });
+    if (data.updatedAt === undefined) delete data.updatedAt;
+    await assertFails(db('alice').doc('recipes/x').set(data));
+  });
+
+  test('a Cloudinary photo is accepted', async () => {
+    const photoUrl = 'https://res.cloudinary.com/demo/image/upload/v1/dal.jpg';
+    await assertSucceeds(db('alice').doc('recipes/p1').set(recipe({ id: 'p1', photoUrl })));
   });
 
   test('a cookbook and its recipes can be created in one batch', async () => {
@@ -248,22 +264,34 @@ describe('recipes', () => {
     await assertSucceeds(batch.commit());
   });
 
-  test('members edit content but cannot move or re-attribute', async () => {
+  test('members edit content but cannot re-attribute', async () => {
     const f = db('carol').doc('recipes/r1');
-    await assertSucceeds(f.update({ title: 'Tadka dal' }));
-    await assertFails(f.update({ authorId: 'carol' }));
-    await assertFails(f.update({ cookbookId: 'cb2' }));
-    await assertFails(f.update({ prepMinutes: 'ten' }));
-    await assertFails(f.update({ title: 'x'.repeat(201) }));
-    await assertFails(db('bob').doc('recipes/r1').update({ title: 'Hacked' }));
+    await assertSucceeds(f.update(touch({ title: 'Tadka dal' })));
+    await assertFails(f.update(touch({ authorId: 'carol' })));
+    await assertFails(f.update(touch({ prepMinutes: 'ten' })));
+    await assertFails(f.update(touch({ title: 'x'.repeat(201) })));
+    await assertFails(db('bob').doc('recipes/r1').update(touch({ title: 'Hacked' })));
   });
 
-  test('soft delete: tombstone, frozen while deleted, restorable, never hard-deleted', async () => {
+  test('every update stamps server time', async () => {
     const f = db('alice').doc('recipes/r1');
-    await assertSucceeds(f.update({ deleted: true }));
-    await assertFails(f.update({ title: 'Edited while deleted' }));
+    await assertFails(f.update({ title: 'No timestamp' }));
+    await assertFails(f.update({ title: 'Backdated', updatedAt: past }));
+  });
+
+  test('only the author moves a recipe, and only into a cookbook they belong to', async () => {
+    await assertFails(db('alice').doc('recipes/r1').update(touch({ cookbookId: 'cb2' }))); // bob's cookbook
+    await assertFails(db('carol').doc('recipes/r1').update(touch({ cookbookId: 'cb4' }))); // carol isn't the author
+    await assertSucceeds(db('alice').doc('recipes/r1').update(touch({ cookbookId: 'cb3' })));
+  });
+
+  test('soft delete: tombstone, frozen while deleted, restorable or movable, never hard-deleted', async () => {
+    const f = db('alice').doc('recipes/r1');
+    await assertSucceeds(f.update(touch({ deleted: true })));
+    await assertFails(f.update(touch({ title: 'Edited while deleted' })));
     await assertSucceeds(db('carol').doc('recipes/r1').get());
-    await assertSucceeds(f.update({ deleted: false }));
+    await assertSucceeds(f.update(touch({ cookbookId: 'cb3' })));
+    await assertSucceeds(f.update(touch({ deleted: false })));
     await assertFails(f.delete());
     await assertFails(db('alice').doc('recipes/r2').delete());
   });

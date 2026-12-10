@@ -63,7 +63,7 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 3. **Search field** — matches recipe title and ingredient names (client-side over the cached list; Firestore has no full-text and the data set is small; works offline).
 4. **Cookbook chips** (horizontal scroll): `All` · each cookbook · `+ New cookbook`. Single-select (`rule/control-matches-cardinality`: few, visible options).
 5. **Filter chips** (multi-select toggles): `≤ 30 min` (prep + cook) · `Make-ahead` (`holdsWell`). Nothing else in 1A (`rule/smallest-intervention`).
-6. **Recipe list**: card = title, total time, servings, cookbook name (only under `All`), photo if the model gets one (see Open decisions), otherwise a typographic card. Whole card is one link to `/r/:id`.
+6. **Recipe list**: card = title, total time, servings, cookbook name (only under `All`), photo when `photoUrl` is set, otherwise a typographic card. Whole card is one link to `/r/:id`.
 7. Overflow menu: `Deleted recipes`, `Rename cookbook`, `Delete cookbook` (empty cookbooks only).
 
 Desktop: cookbook chips move to the sidebar; list becomes a responsive grid; search + filters stay above it.
@@ -80,7 +80,7 @@ Desktop: cookbook chips move to the sidebar; list becomes a responsive grid; sea
 | Cookbook scope empty, others not | "No recipes in Baking yet" + `Add a recipe to Baking`. |
 | Filtered / searched to zero | "No recipes match "paneer"" + `Clear search` / `Clear filters`; when scoped to one cookbook also `Search all cookbooks`. **No create CTA** (prevents duplicates; surfaces > Empty). |
 | Sparse (1–2 recipes) | Same list layout; a grid of one must not look broken. |
-| Populated | Default sort: alphabetical by title until recipes carry `updatedAt` (Open decision 2). |
+| Populated | Default sort: recently edited (`updatedAt`, newest first). |
 | Offline | Cached list + global banner; search/filter fully work. |
 | Load error | "Couldn't load your recipes" + `Try again`; cached data, if any, stays visible and is marked possibly out of date (surfaces > Partial and stale). |
 | Long titles / many cookbooks | Titles wrap to 2 lines then truncate with full title as accessible name; cookbook chips scroll, never wrap into 3 rows. |
@@ -90,7 +90,7 @@ Desktop: cookbook chips move to the sidebar; list becomes a responsive grid; sea
 |---|---|---|
 | `New cookbook` | One cookbook, yours | Inline name field in the chip row (no modal); `Create cookbook`; empty name blocked inline. |
 | `Rename cookbook` | Name only | Inline edit; `Save` / `Cancel`. |
-| `Delete cookbook` | One **empty** cookbook, permanent (rules allow hard delete) | One named confirmation: "Delete cookbook "Baking"? It's empty. This can't be undone." → `Delete cookbook` (`rule/destructive-proportional`, `rule/destructive-names-action`). Disabled with reason when it still holds recipes or deleted recipes: "Move or delete its recipes first" — see Open decision 3. The default cookbook cannot be deleted when it is the last one. |
+| `Delete cookbook` | One **empty** cookbook, permanent (rules allow hard delete) | One named confirmation: "Delete cookbook "Baking"? It's empty. This can't be undone." → `Delete cookbook` (`rule/destructive-proportional`, `rule/destructive-names-action`). Disabled with reason when it still holds recipes or deleted recipes: "Move its recipes to another cookbook first" (moving is allowed, see RecipeDetail). The default cookbook cannot be deleted when it is the last one. |
 
 ### Deleted recipes (`/deleted`)
 List of tombstoned recipes with `Restore recipe` per item (reversible both ways, no confirmation). Empty: "No deleted recipes" (user-cleared empty, no CTA). Tombstones are never hard-deleted (rules), so this list is the honest recovery path behind every delete toast (`rule/undo-only-when-honest`).
@@ -103,7 +103,7 @@ One scrolling page, not a wizard. Sticky action bar: mobile bottom (above the ke
 
 ### Structure
 1. **Title** (required).
-2. **Cookbook** selector — shown only when the user has more than one cookbook; 2–3 → segmented, more → select (`rule/control-matches-cardinality`). Fixed after creation (rules lock `cookbookId`; Open decision 3).
+2. **Cookbook** selector — shown only when the user has more than one cookbook; 2–3 → segmented, more → select (`rule/control-matches-cardinality`). Changing it on an existing recipe moves the recipe (author only; see RecipeDetail `Move to cookbook`).
 3. **Servings** stepper (required, default 4) · **Prep** and **Cook** minutes (whole numbers).
 4. `Planning details` disclosure (collapsed): make-ahead hours, holds well, source URL. Defaults 0 / off / original (`rule/inline-before-modal`: the common case stays short).
 5. **Blocks**, in order. A new recipe starts with one empty `Ingredients` group and one empty step — better default than a blank canvas (`rule/smallest-intervention`).
@@ -133,7 +133,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 ### Save model
 - **Explicit `Save recipe`** (single primary action, `rule/one-primary-action`). The recipe is committed only on Save, because Firestore + rules require a complete, valid document.
 - **Local draft autosave** (device storage) on every change, so a killed tab, reload or navigation never loses work. Returning to `/new` (or the edit route) with a draft: inline banner "Continue your unsaved recipe "Dal"?" → `Continue editing` / `Discard draft`. No blocking "Leave page?" dialogs (`rule/preserve-user-input`, `rule/time-limit-adjustable` applied to app kills). `coverage gap (proposed) rule/autosave-signals-state`: the editor shows "Draft saved on this device" / "Unsaved changes" so the user knows where their work is.
-- **Validation on Save** (Zod `recipeSchema`): inline field errors + a summary at the top linking to each field; focus moves to the summary; nothing is cleared (`rule/preserve-user-input`, `rule/error-states-recovery`). Zod limits must match `firestore.rules` limits first (Open decision 6), otherwise a form passes Zod and fails with a vague permission error.
+- **Validation on Save** (Zod `recipeDraftSchema`; the save adds `updatedAt` as server time): inline field errors + a summary at the top linking to each field; focus moves to the summary; nothing is cleared (`rule/preserve-user-input`, `rule/error-states-recovery`). Zod limits must match `firestore.rules` limits first (Open decision 6), otherwise a form passes Zod and fails with a vague permission error.
 - **Busy:** `Save recipe` keeps its label with a spinner (`rule/loading-stable-labels`).
 - **Saved online:** go to RecipeDetail (replace history so Back doesn't reopen the editor); toast "Saved "Dal"" (`rule/success-state-specific`).
 - **Saved offline:** same navigation; toast "Saved on this device — it will sync when you're online." (pending write, not an error).
@@ -146,7 +146,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 ## 4. RecipeDetail + Smart Scaler (`/r/:id`)
 
 ### Layout
-- Mobile: title → meta (total time, servings, cookbook) → **`Start cooking`** (the one primary action) → Scaler → Ingredients (scaled) → Blocks in order (steps, video, notes, taste tips). Overflow: `Edit recipe`, `Delete recipe`.
+- Mobile: title → meta (total time, servings, cookbook) → **`Start cooking`** (the one primary action) → Scaler → Ingredients (scaled) → Blocks in order (steps, video, notes, taste tips). Overflow: `Edit recipe`, `Move to cookbook` (author only, shown when the user has more than one cookbook), `Delete recipe`.
 - Desktop: two columns — left (sticky): scaler + ingredients; right: steps and other blocks.
 
 ### Scaler
@@ -154,13 +154,14 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 - **HUD readout**: "For 10 servings · ×2.5" plus one legend line when any non-linear mode is present: "Salt, spices and leavening scale gently so bigger batches aren't over-seasoned."
 - **Taste sliders** under an `Adjust taste` disclosure, showing **only** sliders whose tag appears in this recipe (none tagged → section hidden; `rule/smallest-intervention`). Each slider: 5 discrete steps *Less · A little less · Normal · A little more · More* (0.5×–1.5×), keyboard arrows + tap-to-position, `aria-valuetext` reads the label, and a `Reset taste` button.
 - **Ingredient rows (scaled):** amount changes are visible (base vs scaled distinguishable), non-linear rows carry a small mode marker; "to taste" stays "to taste"; discrete rounding says so when it matters ("3 eggs · rounded from 2.5"). Each row has an info button ("Why 1¾ tsp?") opening an anchored popover with the mode, the original amount and the factor (`rule/accessible-name-required`).
-- **Scope of scaler state:** servings and taste are a *view* setting, remembered per recipe on this device and carried into Cooking Mode. They do **not** change the saved recipe (Open decision 4 on `scalingProfile`).
+- **Scope of scaler state:** servings and taste are a *view* setting, remembered per recipe on this device and carried into Cooking Mode. They do **not** change the saved recipe. The sliders *start* at the recipe's `scalingProfile` (its saved default taste); 1A needs no editor control for it.
 
 ### Actions
 | Action | Consequence | Pattern |
 |---|---|---|
 | `Delete recipe` | Tombstone (`deleted: true`), fully restorable from Deleted recipes | No confirmation. Navigate to Home; toast "Deleted "Dal"" + `Undo` (`rule/destructive-proportional`, `rule/undo-only-when-honest`). |
 | `Edit recipe` | Opens editor | Link to `/r/:id/edit`. |
+| `Move to cookbook` | One recipe to another cookbook you own or collaborate on; reversible by moving back | Anchored list of your other cookbooks; act immediately, toast 'Moved "Dal" to Baking' + `Undo` (honest: moving back restores it fully). |
 | `Start cooking` | Opens Cooking Mode with current servings and taste | Link to `/cook/:id`. |
 
 ### States
@@ -235,7 +236,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 | Offline | Button disabled with reason: "Connect to the internet to claim your account." |
 | Success | "Account claimed — signed in as …" (`rule/success-state-specific`); nudge cleared. |
 | Google account already has Sagebook data (`credential-already-in-use`), **guest has recipes** | Merge isn't built (Phase 3). "This Google account already has a Sagebook account. Merging isn't available yet — your recipes here are safe on this device." + `Download my data` + `Use a different Google account`. Never silently switch (would strand the guest's recipes). |
-| Same error, **guest has no recipes** (new device) | Sign in to the existing account directly and drop the empty guest — this is the normal "sign in on a second device" path. *Requires a change to `signInWithGoogle()`* (Open decision 5). |
+| Same error, **guest has no recipes** (new device) | Sign in to the existing account directly and drop the empty guest — this is the normal "sign in on a second device" path. Implemented in `signInWithGoogle()`. |
 
 **Sign out** (claimed accounts only; guests get no sign-out because it would orphan their data):
 - Consequence stated: "Your recipes stay in your Google account. This device will start a new guest session."
@@ -273,11 +274,11 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 
 ## 8. Open decisions (need an answer before or during the build)
 
-1. **Recipe photos** — `Recipe` has no photo field, so `images.ts` has nowhere to store a URL. Add `photoUrl?: string` (types + Zod + rules), or drop photos from 1A.
-2. **Recent sort** — recipes have no `updatedAt`/`createdAt`, so Home can't show "recently edited". Add `updatedAt: Timestamp` (server time, rules-checked) or keep alphabetical.
-3. **Moving recipes between cookbooks** — `firestore.rules` locks `cookbookId`, so there is no "Move to cookbook", and a cookbook with recipes can't be deleted cleanly. Allow `cookbookId` changes when the caller is a member of both cookbooks, or keep the lock.
-4. **`scalingProfile` meaning** — recipe-wide saved default vs the cook's personal view state. This plan treats taste/servings as device-local view state and never writes `scalingProfile` in 1A.
-5. **Second-device sign-in** — `signInWithGoogle()` links the guest and throws `credential-already-in-use` for an existing Google account. For an empty guest it should sign in to the existing account instead (credential from the error), so "sign in on a new device" works.
+1. ~~Recipe photos~~ — **Resolved:** `photoUrl?: string` on `Recipe` (types, Zod, rules; Cloudinary URLs only).
+2. ~~Recent sort~~ — **Resolved:** `updatedAt: Timestamp`, server time on every write (rules-checked); Home sorts by it. The editor validates `recipeDraftSchema` (no `updatedAt`).
+3. ~~Moving recipes between cookbooks~~ — **Resolved:** the author may change `cookbookId` to any cookbook they own or collaborate on (also while tombstoned); collaborators can't move other people's recipes.
+4. ~~`scalingProfile` meaning~~ — **Resolved:** the recipe's saved default taste (slider start positions). A cook's own slider moves and servings are device-local and never written back.
+5. ~~Second-device sign-in~~ — **Resolved:** on `credential-already-in-use`, `signInWithGoogle()` signs in to the existing account when the guest has no recipes or events; otherwise it rethrows.
 6. **Zod vs rules limits** — add the rules' length/range caps to `src/schemas/recipe.ts` before building the editor.
 7. **Background timer alerts** — reliable alerts while the app is closed need Web Push sent at the right time by a server. Accept the in-page limit for 1A (honest copy), or plan a free-tier push path later.
 8. **Claim providers** — Google only in 1A; email/password with Phase 3 linking?
@@ -286,7 +287,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 11. **Editor block-delete undo for new recipes** — the toast is the only undo before the first Save; acceptable, or keep a per-session editor history?
 
 ## 9. Build order & routing
-1. Resolve Open decisions 1–3, 5, 6 (they change types, rules, Zod or `firebase.ts`).
+1. Resolve Open decision 6 (Zod limits); 1–5 are done.
 2. Build `units.ts` + `canonical.ts` (editor parsing and default modes depend on them).
 3. Collect the reference photos/videos → visual direction (`impeccable`), components (`shadcn` if adopted).
 4. Build in this order: shell → CookbookHome → Editor → RecipeDetail/Scaler → Cooking Mode → Settings.

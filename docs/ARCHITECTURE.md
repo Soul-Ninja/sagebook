@@ -29,7 +29,10 @@ flowchart LR
   - `forkedFrom?: { recipeId: string; authorId: string }`
   - `blocks`: ordered array of content blocks
   - `canonicalIds: string[]` (indexed for ingredient-level filtering)
-  - `scalingProfile?: Partial<Record<TasteTag, number>>` (taste slider multipliers, 1 = unchanged), `deleted?: boolean` (soft-delete tombstone)
+  - `scalingProfile?: Partial<Record<TasteTag, number>>` — the recipe's saved default taste (where the sliders start, 1 = unchanged). A cook's own slider moves and chosen servings are device-local view state and are never written back.
+  - `photoUrl?: string` (Cloudinary `secure_url` from `src/services/images.ts`; rules accept only `https://res.cloudinary.com/…`)
+  - `deleted?: boolean` (soft-delete tombstone)
+  - `updatedAt: Timestamp` — server time of the last write (`serverTimestamp()` on every create and update; rules require `== request.time`). Powers "recently edited" sorting. Editor forms validate a `RecipeDraft` (no `updatedAt`) with `recipeDraftSchema`; stored/backup recipes use `recipeSchema`.
 - **`events/{eventId}`**:
   - `id`, `ownerId`, `name`, `type` (`'party' | 'wedding' | 'gathering'`), `guestCount`
   - `menuItems`: array of `{ recipeId?: string; inspiration?: { title: string; venue?: string; notes?: string }; course: string; servingsPerGuest: number }`
@@ -100,14 +103,14 @@ The header of `firestore.rules` lists every allowed query; anything else is reje
 - **`users`**: owner-only get/write (holds email). `isAnonymous` must match the token's sign-in provider; `createdAt == request.time` and immutable.
 - **`cookbooks`**: read by owner or collaborator (`ownerId ==` / `collaboratorIds array-contains` queries). Only the owner writes; `id`/`ownerId` immutable; owner can't be in `collaboratorIds`.
 - **`cookbooks/{id}/public/{token}`**: `get` only, allowed while `token` is a key of the parent's `shareTokens`. The owner creates a grant in the same batch as its `shareTokens` entry (`getAfter`); no updates; revoke by deleting the key.
-- **`recipes`**: read by the author or a member of the recipe's cookbook (`authorId ==` or `cookbookId ==` queries). Create needs membership of the target cookbook (`getAfter`, so restore/merge batches work) and starts live. Author or members may update; `id`/`authorId`/`cookbookId`/`forkedFrom` locked. **Hard delete is denied**; while `deleted: true` only `deleted` may change.
+- **`recipes`**: read by the author or a member of the recipe's cookbook (`authorId ==` or `cookbookId ==` queries). Create needs membership of the target cookbook (`getAfter`, so restore/merge batches work) and starts live. Author or members may update; `id`/`authorId`/`forkedFrom` locked; every write stamps `updatedAt == request.time`. **Moving** (`cookbookId` change): author only, into a cookbook they own or collaborate on (a collaborator can't pull someone's recipe out of a shared cookbook). `photoUrl` must be a Cloudinary URL. **Hard delete is denied**; while `deleted: true` only `deleted`, `cookbookId` and `updatedAt` may change (restore or move).
 - **`events`**: owner-only.
 - **Validation**: strict field allow-lists, types, ranges and string/list size caps on create **and** update. Rules can't loop, so the contents of `blocks`, `canonicalIds`, `collaboratorIds`, `menuItems` and `prepSchedule` are only size-capped and are validated client-side by Zod.
 - **Not yet covered (denied)**: `invites`, token holders reading a shared cookbook's recipes, collaborators leaving a cookbook, and hard-deleting recipes during account merge (Phase 3 decision).
 
 ### Auth Lifecycle & Account Merge
 - **Anonymous durability:** Identity Platform is enabled on Spark with **anonymous auto-clean-up OFF**. Settings displays a "Claim your account" prompt from day one and a dormancy nudge after ~20 days. `ensureSignedIn()` creates the anonymous account on first visit; `shouldNudgeClaim()` is true once an anonymous account is ≥ 20 days old, measured from `metadata.creationTime` (anonymous users never sign in again, so `lastSignInTime` doesn't move).
-- **Popup auth:** Always use `signInWithPopup` (Safari/mobile browsers break `signInWithRedirect` on custom/non-Firebase domains). `signInWithGoogle()` uses `linkWithPopup` when the current user is anonymous, so the uid and data are kept; it rethrows `auth/credential-already-in-use` for the merge utility below.
+- **Popup auth:** Always use `signInWithPopup` (Safari/mobile browsers break `signInWithRedirect` on custom/non-Firebase domains). `signInWithGoogle()` uses `linkWithPopup` when the current user is anonymous, so the uid and data are kept; on `auth/credential-already-in-use` (the Google account already has its own uid) it signs in to that account when the guest has no recipes or events (second-device sign-in), and otherwise rethrows so the UI offers backup / the merge utility below instead of stranding the guest's data.
 - **Merge on `auth/credential-already-in-use`:** When linking an anonymous user to an existing Google/Email account, copy all `cookbooks`, `recipes`, and `events` from the anonymous UID to the existing UID in ≤500-op batches, verify the copy, then delete the source documents.
 - **Offline persistence:** Firestore uses `persistentLocalCache` with `persistentMultipleTabManager` (IndexedDB, shared across tabs).
 - **"Download my data" (`downloadMyData()`):** Queries `cookbooks`/`events` by `ownerId` and `recipes` by `authorId` (rules-provable `list` queries), including soft-deleted recipes, and saves a `backupSchema`-shaped JSON file. Cookbooks the user only collaborates on are not included.
@@ -133,7 +136,7 @@ Let $f = \text{targetServings} / \text{baseServings}$.
   - `scaleExponent` above 1 is capped at 1, so the down-scale result stays within $q_{\text{base}} \cdot f \le q \le q_{\text{base}}$.
   - Known limit: the curve saturates, so at large $f$ (e.g. 100 servings) seasoning stays near `scaleMax`; event-sized batches need a higher explicit `scaleMax`.
 - **`discrete` rounding:** Whole units, never rounding a non-zero amount to 0.
-- **Taste multipliers:** Heat, Richness, and Aromatic sliders (`recipe.scalingProfile`) multiply only ingredients matching the corresponding `tasteTags`; multiple tags stack, and multipliers apply before `discrete` rounding.
+- **Taste multipliers:** Heat, Richness, and Aromatic sliders (starting at `recipe.scalingProfile`, adjusted per device) multiply only ingredients matching the corresponding `tasteTags`; multiple tags stack, and multipliers apply before `discrete` rounding.
 - **Formatting & minimums:** Cup/spoon units snap to readable fractions (`½`, `⅓`, `¼`) within tolerance; metric units round sensibly (e.g. nearest `5 g`) with per-unit practical minimums.
 - **Unit parsing & classification (`units.ts`, `canonical.ts`):** Deterministic parser extracts fractions/mixed numbers/units from free-text lines and maps normalized names to `canonicalId`, default `scaleMode`, and `tasteTags`.
 - **Shopping list conversion (`densities.ts`):** Converts weight ↔ volume only when `canonicalId` has a known grams-per-cup entry. Unknown densities are never guessed — both amounts are shown (e.g., `"200 g + 1 cup flour"`).

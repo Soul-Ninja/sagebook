@@ -20,8 +20,8 @@ rules_version = '2';
 //
 // Soft delete (recipes): `deleted: true` is the tombstone. Hard deletes are
 // denied so events and shared cookbooks never hold dangling recipe IDs.
-// A tombstoned recipe stays readable; the only allowed edit is flipping
-// `deleted` back to false. `deleted` is optional, so a "hide deleted" query
+// A tombstoned recipe stays readable; the only allowed edits are flipping
+// `deleted` back to false and moving it to another cookbook. `deleted` is optional, so a "hide deleted" query
 // with where('deleted', '==', false) would also hide documents missing the
 // field: filter tombstones client-side, or always write `deleted: false`.
 //
@@ -56,7 +56,8 @@ rules_version = '2';
 //
 // recipes/{recipeId}
 //   id: string (== {recipeId}, immutable)
-//   cookbookId: string (immutable; creator must own or collaborate on it)
+//   cookbookId: string (creator must own or collaborate on it; only the author may
+//               move it, and only to a cookbook they own or collaborate on)
 //   authorId: string (== creator uid, immutable)
 //   title: string (1–200)
 //   baseServings: number (> 0, ≤ 1000)
@@ -68,7 +69,9 @@ rules_version = '2';
 //   blocks: list (≤ 200)            — contents validated client-side (Zod); rules cannot loop
 //   canonicalIds: list<string> (≤ 300) — contents validated client-side (Zod)
 //   scalingProfile?: { heat?, richness?, aromatic?: number (0 < x ≤ 100) }
+//   photoUrl?: string (https://res.cloudinary.com/…, ≤ 2048)
 //   deleted?: bool (soft-delete tombstone)
+//   updatedAt: timestamp (== request.time on every create and update)
 //
 // events/{eventId}                  owner-only
 //   id: string (== {eventId}, immutable)
@@ -190,8 +193,8 @@ service cloud.firestore {
     function isValidRecipe(d, recipeId) {
       return hasExactly(d,
           ['id', 'cookbookId', 'authorId', 'title', 'baseServings', 'prepMinutes', 'cookMinutes',
-           'makeAheadHours', 'holdsWell', 'source', 'blocks', 'canonicalIds'],
-          ['forkedFrom', 'scalingProfile', 'deleted'])
+           'makeAheadHours', 'holdsWell', 'source', 'blocks', 'canonicalIds', 'updatedAt'],
+          ['forkedFrom', 'scalingProfile', 'photoUrl', 'deleted'])
         && d.id == recipeId
         && isId(d.cookbookId)
         && isId(d.authorId)
@@ -208,7 +211,9 @@ service cloud.firestore {
         && d.blocks is list && d.blocks.size() <= 200
         && d.canonicalIds is list && d.canonicalIds.size() <= 300
         && (!('scalingProfile' in d) || isValidScalingProfile(d.scalingProfile))
-        && (!('deleted' in d) || d.deleted is bool);
+        && (!('photoUrl' in d) || (isUrl(d.photoUrl) && d.photoUrl.matches('^https://res\\.cloudinary\\.com/.+')))
+        && (!('deleted' in d) || d.deleted is bool)
+        && d.updatedAt == request.time;
     }
 
     function isValidEvent(d, eventId) {
@@ -295,14 +300,20 @@ service cloud.firestore {
         && isMember(getAfter(cookbookPath(request.resource.data.cookbookId)).data)
         && request.resource.data.get('deleted', false) == false;
 
-      // Author, cookbook owner or collaborator may edit; identity and placement
-      // fields are locked. While tombstoned, the only allowed change is `deleted`.
+      // Author, cookbook owner or collaborator may edit; identity fields are locked.
+      // Moving to another cookbook: author only, into a cookbook they are a member of
+      // (a collaborator must not pull someone's recipe out of a shared cookbook).
+      // While tombstoned, only `deleted` (restore) and a move may change.
       allow update: if isAuthenticated()
         && (resource.data.authorId == request.auth.uid
             || isMember(get(cookbookPath(resource.data.cookbookId)).data))
         && isValidRecipe(request.resource.data, recipeId)
-        && unchanged(['id', 'authorId', 'cookbookId', 'forkedFrom'])
-        && (resource.data.get('deleted', false) == false || changedOnly(['deleted']));
+        && unchanged(['id', 'authorId', 'forkedFrom'])
+        && (unchanged(['cookbookId'])
+            || (resource.data.authorId == request.auth.uid
+                && isMember(get(cookbookPath(request.resource.data.cookbookId)).data)))
+        && (resource.data.get('deleted', false) == false
+            || changedOnly(['deleted', 'cookbookId', 'updatedAt']));
 
       // Soft delete only (set deleted: true via update).
       allow delete: if false;

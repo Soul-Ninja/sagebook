@@ -7,6 +7,7 @@ import type {
   Cookbook,
   Ingredient,
   Recipe,
+  RecipeDraft,
   ShareGrant,
   Timestamp,
   User,
@@ -84,42 +85,49 @@ export const blockSchema: z.ZodType<Block> = z.discriminatedUnion('type', [
   z.object({ type: z.enum(['note', 'taste_tip']), id, text }),
 ]);
 
-export const recipeSchema: z.ZodType<Recipe> = z
-  .object({
-    id,
-    cookbookId: id,
-    authorId: id,
-    title: text,
-    baseServings: z.number().positive(),
-    prepMinutes: minutes,
-    cookMinutes: minutes,
-    makeAheadHours: z.number().nonnegative(),
-    holdsWell: z.boolean(),
-    source: z.object({
-      type: z.enum(['youtube', 'url', 'original']),
-      url: z.url().optional(),
-      startTime: seconds.optional(),
-    }),
-    forkedFrom: z.object({ recipeId: id, authorId: id }).optional(),
-    blocks: z.array(blockSchema),
-    canonicalIds: z.array(z.string().min(1)),
-    scalingProfile: z.partialRecord(z.enum(['heat', 'richness', 'aromatic']), z.number().positive()).optional(),
-    deleted: z.boolean().optional(),
-  })
-  .superRefine((r, ctx) => {
-    // Steps reference ingredients by ID (single source of truth); every reference must resolve.
-    const known = new Set(
-      r.blocks.flatMap((b) => (b.type === 'ingredient_group' ? b.ingredients.map((i) => i.id) : [])),
-    );
-    r.blocks.forEach((b, bi) => {
-      if (b.type !== 'step') return;
-      b.ingredientIds?.forEach((ref, ri) => {
-        if (!known.has(ref)) {
-          ctx.addIssue({ code: 'custom', message: `Unknown ingredient "${ref}"`, path: ['blocks', bi, 'ingredientIds', ri] });
-        }
-      });
+const recipeFields = z.object({
+  id,
+  cookbookId: id,
+  authorId: id,
+  title: text,
+  baseServings: z.number().positive(),
+  prepMinutes: minutes,
+  cookMinutes: minutes,
+  makeAheadHours: z.number().nonnegative(),
+  holdsWell: z.boolean(),
+  source: z.object({
+    type: z.enum(['youtube', 'url', 'original']),
+    url: z.url().optional(),
+    startTime: seconds.optional(),
+  }),
+  forkedFrom: z.object({ recipeId: id, authorId: id }).optional(),
+  blocks: z.array(blockSchema),
+  canonicalIds: z.array(z.string().min(1)),
+  scalingProfile: z.partialRecord(z.enum(['heat', 'richness', 'aromatic']), z.number().positive()).optional(),
+  photoUrl: z.url().regex(/^https:\/\/res\.cloudinary\.com\//, 'Photo must be a Cloudinary upload').optional(),
+  deleted: z.boolean().optional(),
+});
+
+// Steps reference ingredients by ID (single source of truth); every reference must resolve.
+function stepRefsResolve(r: { blocks: Block[] }, ctx: z.RefinementCtx) {
+  const known = new Set(r.blocks.flatMap((b) => (b.type === 'ingredient_group' ? b.ingredients.map((i) => i.id) : [])));
+  r.blocks.forEach((b, bi) => {
+    if (b.type !== 'step') return;
+    b.ingredientIds?.forEach((ref, ri) => {
+      if (!known.has(ref)) {
+        ctx.addIssue({ code: 'custom', message: `Unknown ingredient "${ref}"`, path: ['blocks', bi, 'ingredientIds', ri] });
+      }
     });
   });
+}
+
+/** Editor validation before save (no updatedAt: the save stamps server time). */
+export const recipeDraftSchema: z.ZodType<RecipeDraft> = recipeFields.superRefine(stepRefsResolve);
+
+/** A stored recipe, e.g. inside a backup file. */
+export const recipeSchema: z.ZodType<Recipe> = recipeFields
+  .extend({ updatedAt: timestampSchema })
+  .superRefine(stepRefsResolve);
 
 export const cookEventSchema: z.ZodType<CookEvent> = z.object({
   id,

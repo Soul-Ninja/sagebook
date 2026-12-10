@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Recipe } from '../types/recipe';
-import { blockSchema, ingredientSchema, parseBackup, recipeSchema } from './recipe';
+import { blockSchema, ingredientSchema, parseBackup, recipeDraftSchema, recipeSchema } from './recipe';
 
 const recipe = (overrides: Partial<Recipe> = {}): Recipe => ({
   id: 'r1',
@@ -20,6 +20,7 @@ const recipe = (overrides: Partial<Recipe> = {}): Recipe => ({
     { type: 'step', id: 's1', text: 'Rinse the dal', ingredientIds: ['i1'], timerSeconds: 60 },
   ],
   canonicalIds: ['toor-dal'],
+  updatedAt: { seconds: 1, nanoseconds: 0 },
   ...overrides,
 });
 
@@ -47,6 +48,17 @@ describe('recipeSchema', () => {
 
   test('rejects a blank title', () => {
     expect(recipeSchema.safeParse(recipe({ title: '   ' })).success).toBe(false);
+  });
+
+  test('stored recipes need updatedAt; editor drafts do not', () => {
+    const { updatedAt: _omit, ...draft } = recipe();
+    expect(recipeSchema.safeParse(draft).success).toBe(false);
+    expect(recipeDraftSchema.safeParse(draft).success).toBe(true);
+  });
+
+  test('photoUrl must be a Cloudinary upload', () => {
+    expect(recipeSchema.safeParse(recipe({ photoUrl: 'https://res.cloudinary.com/demo/image/upload/x.jpg' })).success).toBe(true);
+    expect(recipeSchema.safeParse(recipe({ photoUrl: 'https://evil.example/x.jpg' })).success).toBe(false);
   });
 });
 

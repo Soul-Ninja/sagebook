@@ -1,10 +1,11 @@
-import { initializeApp } from 'firebase/app';
+import { FirebaseError, initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   getAuth,
   linkWithPopup,
   onAuthStateChanged,
   signInAnonymously,
+  signInWithCredential,
   signInWithPopup,
   type User as AuthUser,
 } from 'firebase/auth';
@@ -13,6 +14,7 @@ import {
   collection,
   getDocs,
   initializeFirestore,
+  limit,
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
@@ -57,17 +59,37 @@ export function ensureSignedIn(): Promise<AuthUser> {
   });
 }
 
+/** True if this uid authored any recipe (tombstones included) or owns any event. */
+async function hasOwnData(uid: string): Promise<boolean> {
+  const [recipes, events] = await Promise.all([
+    getDocs(query(collection(db, 'recipes'), where('authorId', '==', uid), limit(1))),
+    getDocs(query(collection(db, 'events'), where('ownerId', '==', uid), limit(1))),
+  ]);
+  return !recipes.empty || !events.empty;
+}
+
 /**
  * Google sign-in, popup only (redirect breaks on Safari/mobile with non-Firebase domains).
- * An anonymous user is linked instead of replaced, so their uid and data are kept.
- * Rethrows `auth/credential-already-in-use` (the Google account already has its own uid):
- * the caller must route that to the account-merge utility (Phase 3) instead of signing in, or the anonymous data is orphaned.
+ * A guest (anonymous) user is linked instead of replaced, so their uid and data are kept.
+ * If that Google account already has its own Sagebook uid (`auth/credential-already-in-use`):
+ * - guest has no recipes or events (e.g. a fresh second device) → sign in to the existing account;
+ * - guest has data → rethrow, so the caller offers backup / the Phase 3 merge instead of stranding it.
  */
 export async function signInWithGoogle(): Promise<AuthUser> {
   const provider = new GoogleAuthProvider();
-  const current = auth.currentUser;
-  const cred = current?.isAnonymous ? await linkWithPopup(current, provider) : await signInWithPopup(auth, provider);
-  return cred.user;
+  const guest = auth.currentUser;
+  if (!guest?.isAnonymous) return (await signInWithPopup(auth, provider)).user;
+  try {
+    return (await linkWithPopup(guest, provider)).user;
+  } catch (e) {
+    const credential =
+      e instanceof FirebaseError && e.code === 'auth/credential-already-in-use'
+        ? GoogleAuthProvider.credentialFromError(e)
+        : null;
+    if (!credential || (await hasOwnData(guest.uid))) throw e;
+    // shortcut: the empty guest's auto-created cookbook is left behind; clean it up if guest accounts ever hold more.
+    return (await signInWithCredential(auth, credential)).user;
+  }
 }
 
 export const CLAIM_NUDGE_DAYS = 20;

@@ -94,7 +94,10 @@ export interface RecipeSource {
   startTime?: number;
 }
 
-/** Taste slider multipliers applied to ingredients with a matching tasteTag (1 = unchanged). */
+/**
+ * The recipe's saved default taste: where the Heat/Richness/Aromatic sliders start (1 = unchanged).
+ * A cook's own slider moves are device-local view state and never written back here.
+ */
 export type ScalingProfile = Partial<Record<TasteTag, number>>;
 
 export interface Recipe {
@@ -114,8 +117,15 @@ export interface Recipe {
   /** Denormalized from blocks for array-contains filtering. */
   canonicalIds: string[];
   scalingProfile?: ScalingProfile;
+  /** Cloudinary secure_url of the dish photo (from src/services/images.ts). */
+  photoUrl?: string;
   deleted?: boolean; // soft-delete tombstone
+  /** Server time of the last write; set on every save, never by the form. */
+  updatedAt: Timestamp;
 }
+
+/** What the editor validates before saving: the save stamps updatedAt with server time. */
+export type RecipeDraft = Omit<Recipe, 'updatedAt'>;
 
 // events/{eventId}
 export type EventType = 'party' | 'wedding' | 'gathering';
