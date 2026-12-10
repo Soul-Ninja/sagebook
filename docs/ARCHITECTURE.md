@@ -139,8 +139,12 @@ Let $f = \text{targetServings} / \text{baseServings}$.
   - Known limit: the curve saturates, so at large $f$ (e.g. 100 servings) seasoning stays near `scaleMax`; event-sized batches need a higher explicit `scaleMax`.
 - **`discrete` rounding:** Whole units, never rounding a non-zero amount to 0.
 - **Taste multipliers:** Heat, Richness, and Aromatic sliders (starting at `recipe.scalingProfile`, adjusted per device) multiply only ingredients matching the corresponding `tasteTags`; multiple tags stack, and multipliers apply before `discrete` rounding.
-- **Formatting & minimums:** Cup/spoon units snap to readable fractions (`½`, `⅓`, `¼`) within tolerance; metric units round sensibly (e.g. nearest `5 g`) with per-unit practical minimums.
-- **Unit parsing & classification (`units.ts`, `canonical.ts`):** Deterministic parser extracts fractions/mixed numbers/units from free-text lines and maps normalized names to `canonicalId`, default `scaleMode`, and `tasteTags`.
+- **Formatting & minimums (`format.ts`):** `formatAmount(qty, unit)` → display string (`null` → "to taste").
+  - `tsp`/`tbsp`/`cup` snap to the nearest of ⅛ ¼ ⅓ ½ ⅔ ¾ ("1½ cups"); counts, `oz`, `lb`, unknown units and unitless amounts snap to quarters ("2½").
+  - `g`/`ml`: nearest 1 below 20, 5 below 100, 10 below 1000, then 50. `kg`/`l`: nearest 0.05 below 1, 0.1 below 10, then 1.
+  - Practical minimums: a positive amount never shows as 0 (⅛ tsp, ¼ piece, 1 g, 0.05 kg). Plural labels follow the rounded value; unknown units are shown as written.
+- **Unit parsing (`units.ts`):** `parseIngredientLine("1½ cups flour, sifted")` → `{ qty: 1.5, unit: 'cup', name: 'flour, sifted' }`. Handles integers, decimals, ASCII and fraction-slash fractions, Unicode vulgar fractions, mixed numbers (`1 1/2`, `1½`), attached units (`200g`), `of`, and "a/an" before a unit (`a pinch of hing`). Ranges keep the lower bound (`2-3` → 2). No amount → `qty: null` ("to taste"); never throws. `UNITS` holds the canonical units (stored in `Ingredient.unit`) with kind, aliases and plural display labels.
+- **Classification (`canonical.ts`):** a curated ~45-entry dictionary maps written names to `canonicalId`, default `scaleMode` and `tasteTags` (incl. common Hindi names: jeera, haldi, hing…). Names are normalized (lowercase, notes in parentheses and after commas dropped, plurals folded by `singularKey`); the **longest matching alias wins** ("garlic cloves" → garlic, "cloves" → the spice), ties go to the entry listed first. Unknown names default to `linear` with no `canonicalId`. Deliberately absent: bare "pepper" (bell peppers) and bare "lemon" (whole fruit/zest).
 - **Shopping list conversion (`densities.ts`):** Converts weight ↔ volume only when `canonicalId` has a known grams-per-cup entry. Unknown densities are never guessed — both amounts are shown (e.g., `"200 g + 1 cup flour"`).
 
 ---
