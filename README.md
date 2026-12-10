@@ -38,6 +38,7 @@ See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full setup, Firebase/Clou
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Data model, security rules, scaling math, and importer architecture
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Local setup, environment variables, testing, and deployment
 - [docs/WORKFLOW.md](docs/WORKFLOW.md) — Development workflow, branching, and verification checklist
+- [docs/UI-PLAN.md](docs/UI-PLAN.md) — Phase 1A screens: interaction flows, states, and layout
 
 ## License
 
