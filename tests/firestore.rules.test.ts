@@ -8,7 +8,9 @@ import {
 } from '@firebase/rules-unit-testing';
 import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
-import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import type { z } from 'zod';
+import { cookbookSchema, cookEventSchema, recipeDraftSchema, userSchema } from '../src/schemas/recipe';
 
 const TOKEN = 'tok_AAAAAAAAAAAAAAAAAAAAAAAA'; // 26 chars of [A-Za-z0-9_-]
 const anon = { firebase: { sign_in_provider: 'anonymous' as const } };
@@ -310,5 +312,141 @@ describe('events', () => {
     await assertFails(db('alice').doc('events/e1').update({ ownerId: 'bob' }));
     await assertSucceeds(db('alice').doc('events/e1').update({ guestCount: 30 }));
     await assertSucceeds(db('alice').doc('events/e1').delete());
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Drift guard: src/schemas/recipe.ts must mirror every limit in firestore.rules.
+// The largest values Zod accepts must pass the rules; one step past any limit
+// must fail both. If either side changes alone, this block fails.
+// ---------------------------------------------------------------------------
+describe('Zod and rules agree on limits', () => {
+  const x = (n: number) => 'x'.repeat(n);
+  const urlOf = (len: number) => 'https://example.com/' + x(len - 20);
+  const photoOf = (len: number) => 'https://res.cloudinary.com/' + x(len - 27);
+
+  async function agree(schema: z.ZodType, data: Record<string, unknown>, write: () => Promise<unknown>, ok: boolean) {
+    expect(schema.safeParse(data).success, JSON.stringify(Object.keys(data))).toBe(ok);
+    await (ok ? assertSucceeds(write()) : assertFails(write()));
+  }
+
+  // --- recipes ---
+  const maxRecipe = () =>
+    recipe({
+      id: 'max',
+      title: x(200),
+      baseServings: 1000,
+      prepMinutes: 10_080,
+      cookMinutes: 10_080,
+      makeAheadHours: 720,
+      source: { type: 'url', url: urlOf(2048), startTime: 86_400 },
+      blocks: Array.from({ length: 200 }, (_, i) => ({ type: 'note', id: `n${i}`, text: 'x' })),
+      canonicalIds: Array.from({ length: 300 }, (_, i) => `c${i}`),
+      scalingProfile: { heat: 100, richness: 100, aromatic: 100 },
+      photoUrl: photoOf(2048),
+    });
+  const writeRecipe = (data: Record<string, unknown>) => () => db('alice').doc('recipes/max').set(data);
+  const recipeDraft = (data: Record<string, unknown>) => {
+    const { updatedAt: _serverStamped, ...draft } = data;
+    return draft;
+  };
+
+  test('recipe: Zod\'s maximums pass the rules', async () => {
+    const data = maxRecipe();
+    await agree(recipeDraftSchema, recipeDraft(data), writeRecipe(data), true);
+  });
+
+  test.each([
+    ['title', { title: x(201) }],
+    ['baseServings', { baseServings: 1001 }],
+    ['prepMinutes', { prepMinutes: 10_081 }],
+    ['cookMinutes', { cookMinutes: 10_081 }],
+    ['makeAheadHours', { makeAheadHours: 721 }],
+    ['source.url length', { source: { type: 'url', url: urlOf(2049) } }],
+    ['source.url protocol', { source: { type: 'url', url: 'ftp://example.com/dal' } }],
+    ['source.startTime', { source: { type: 'youtube', startTime: 86_401 } }],
+    ['blocks', { blocks: Array.from({ length: 201 }, (_, i) => ({ type: 'note', id: `n${i}`, text: 'x' })) }],
+    ['canonicalIds', { canonicalIds: Array.from({ length: 301 }, (_, i) => `c${i}`) }],
+    ['scalingProfile', { scalingProfile: { heat: 101 } }],
+    ['photoUrl length', { photoUrl: photoOf(2049) }],
+    ['photoUrl host', { photoUrl: 'https://res.cloudinary.com.evil.io/x.jpg' }],
+    ['cookbookId with /', { cookbookId: 'cb1/x' }],
+  ])('recipe: %s one step over is rejected by both', async (_field, over) => {
+    const data = { ...maxRecipe(), ...over };
+    await agree(recipeDraftSchema, recipeDraft(data), writeRecipe(data), false);
+  });
+
+  // --- cookbooks ---
+  const tokens = (n: number) =>
+    Object.fromEntries(Array.from({ length: n }, (_, i) => [`tok_${String(i).padStart(22, '0')}`, { role: 'viewer', createdAt: past }]));
+  const maxCookbook = () =>
+    cookbook({
+      id: 'maxcb',
+      ownerId: 'bob',
+      title: x(120),
+      description: x(2000),
+      collaboratorIds: Array.from({ length: 50 }, (_, i) => `u${i}`),
+      shareTokens: tokens(20),
+    });
+  const writeCookbook = (data: Record<string, unknown>) => () => db('bob').doc('cookbooks/maxcb').set(data);
+
+  test('cookbook: Zod\'s maximums pass the rules', async () => {
+    const data = maxCookbook();
+    await agree(cookbookSchema, data, writeCookbook(data), true);
+  });
+
+  test.each([
+    ['title', { title: x(121) }],
+    ['description', { description: x(2001) }],
+    ['collaboratorIds', { collaboratorIds: Array.from({ length: 51 }, (_, i) => `u${i}`) }],
+    ['shareTokens', { shareTokens: tokens(21) }],
+    ['owner as collaborator', { collaboratorIds: ['bob'] }],
+  ])('cookbook: %s over the limit is rejected by both', async (_field, over) => {
+    const data = { ...maxCookbook(), ...over };
+    await agree(cookbookSchema, data, writeCookbook(data), false);
+  });
+
+  // --- events ---
+  const maxEvent = () =>
+    event({
+      id: 'maxev',
+      name: x(200),
+      guestCount: 10_000,
+      menuItems: Array.from({ length: 100 }, () => ({ inspiration: { title: 'x' }, course: 'Main', servingsPerGuest: 1 })),
+      prepSchedule: Array.from({ length: 500 }, () => ({ recipeId: 'r1', label: 'Prep', hoursBeforeEvent: 1 })),
+    });
+  const writeEvent = (data: Record<string, unknown>) => () => db('alice').doc('events/maxev').set(data);
+
+  test('event: Zod\'s maximums pass the rules', async () => {
+    const data = maxEvent();
+    await agree(cookEventSchema, data, writeEvent(data), true);
+  });
+
+  test.each([
+    ['name', { name: x(201) }],
+    ['guestCount', { guestCount: 10_001 }],
+    ['menuItems', { menuItems: Array.from({ length: 101 }, () => ({ inspiration: { title: 'x' }, course: 'Main', servingsPerGuest: 1 })) }],
+    ['prepSchedule', { prepSchedule: Array.from({ length: 501 }, () => ({ recipeId: 'r1', label: 'Prep', hoursBeforeEvent: 1 })) }],
+  ])('event: %s over the limit is rejected by both', async (_field, over) => {
+    const data = { ...maxEvent(), ...over };
+    await agree(cookEventSchema, data, writeEvent(data), false);
+  });
+
+  // --- users (createdAt is server-stamped on write, a plain timestamp for Zod) ---
+  const maxUser = { uid: 'bob', displayName: x(100), email: x(254), photoURL: urlOf(2048), isAnonymous: true };
+  const writeUser = (data: Record<string, unknown>) => () =>
+    db('bob').doc('users/bob').set({ ...data, createdAt: serverTime() });
+
+  test('user: Zod\'s maximums pass the rules', async () => {
+    await agree(userSchema, { ...maxUser, createdAt: past }, writeUser(maxUser), true);
+  });
+
+  test.each([
+    ['displayName', { displayName: x(101) }],
+    ['email', { email: x(255) }],
+    ['photoURL', { photoURL: urlOf(2049) }],
+  ])('user: %s over the limit is rejected by both', async (_field, over) => {
+    const data = { ...maxUser, ...over };
+    await agree(userSchema, { ...data, createdAt: past }, writeUser(data), false);
   });
 });

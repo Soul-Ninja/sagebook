@@ -133,7 +133,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 ### Save model
 - **Explicit `Save recipe`** (single primary action, `rule/one-primary-action`). The recipe is committed only on Save, because Firestore + rules require a complete, valid document.
 - **Local draft autosave** (device storage) on every change, so a killed tab, reload or navigation never loses work. Returning to `/new` (or the edit route) with a draft: inline banner "Continue your unsaved recipe "Dal"?" → `Continue editing` / `Discard draft`. No blocking "Leave page?" dialogs (`rule/preserve-user-input`, `rule/time-limit-adjustable` applied to app kills). `coverage gap (proposed) rule/autosave-signals-state`: the editor shows "Draft saved on this device" / "Unsaved changes" so the user knows where their work is.
-- **Validation on Save** (Zod `recipeDraftSchema`; the save adds `updatedAt` as server time): inline field errors + a summary at the top linking to each field; focus moves to the summary; nothing is cleared (`rule/preserve-user-input`, `rule/error-states-recovery`). Zod limits must match `firestore.rules` limits first (Open decision 6), otherwise a form passes Zod and fails with a vague permission error.
+- **Validation on Save** (Zod `recipeDraftSchema`; the save adds `updatedAt` as server time): inline field errors + a summary at the top linking to each field; focus moves to the summary; nothing is cleared (`rule/preserve-user-input`, `rule/error-states-recovery`). Zod mirrors every `firestore.rules` limit (Open decision 6, resolved), so a form that passes Zod never fails with a vague permission error; use the same limits for input `maxLength` and stepper bounds.
 - **Busy:** `Save recipe` keeps its label with a spinner (`rule/loading-stable-labels`).
 - **Saved online:** go to RecipeDetail (replace history so Back doesn't reopen the editor); toast "Saved "Dal"" (`rule/success-state-specific`).
 - **Saved offline:** same navigation; toast "Saved on this device — it will sync when you're online." (pending write, not an error).
@@ -279,7 +279,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 3. ~~Moving recipes between cookbooks~~ — **Resolved:** the author may change `cookbookId` to any cookbook they own or collaborate on (also while tombstoned); collaborators can't move other people's recipes.
 4. ~~`scalingProfile` meaning~~ — **Resolved:** the recipe's saved default taste (slider start positions). A cook's own slider moves and servings are device-local and never written back.
 5. ~~Second-device sign-in~~ — **Resolved:** on `credential-already-in-use`, `signInWithGoogle()` signs in to the existing account when the guest has no recipes or events; otherwise it rethrows.
-6. **Zod vs rules limits** — add the rules' length/range caps to `src/schemas/recipe.ts` before building the editor.
+6. ~~Zod vs rules limits~~ — **Resolved:** `src/schemas/recipe.ts` mirrors every limit in `firestore.rules`; a drift test in `tests/firestore.rules.test.ts` writes Zod's boundary values through the emulator and fails if either side changes alone.
 7. **Background timer alerts** — reliable alerts while the app is closed need Web Push sent at the right time by a server. Accept the in-page limit for 1A (honest copy), or plan a free-tier push path later.
 8. **Claim providers** — Google only in 1A; email/password with Phase 3 linking?
 9. **Default cookbook** — auto-create "My Cookbook" on first run (assumed here).
@@ -287,7 +287,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 11. **Editor block-delete undo for new recipes** — the toast is the only undo before the first Save; acceptable, or keep a per-session editor history?
 
 ## 9. Build order & routing
-1. Resolve Open decision 6 (Zod limits); 1–5 are done.
+1. ~~Resolve Open decisions 1–6~~ — done.
 2. Build `units.ts` + `canonical.ts` (editor parsing and default modes depend on them).
 3. Collect the reference photos/videos → visual direction (`impeccable`), components (`shadcn` if adopted).
 4. Build in this order: shell → CookbookHome → Editor → RecipeDetail/Scaler → Cooking Mode → Settings.

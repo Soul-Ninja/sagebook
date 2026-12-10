@@ -71,6 +71,8 @@ TypeScript shapes live in `src/types/recipe.ts` (the Firestore event type is `Co
 ### Validation & Backup File (`src/schemas/recipe.ts`)
 - **Zod 4, client-side only.** Used to validate recipe/block forms before writing to Firestore and to validate imported backup files. **Never** import it from `functions/` (10 ms CPU ceiling).
 - Each schema is annotated `z.ZodType<T>` against `src/types/recipe.ts`, so `tsc` fails if schema and type drift apart. The types stay the source of truth.
+- **Limits mirror `firestore.rules`** (string lengths, number ranges, list sizes, URL protocol/host, ID pattern), so a form that passes Zod never hits a rules "permission denied". The "Zod and rules agree on limits" block in `tests/firestore.rules.test.ts` writes Zod's maximums through the emulator (must pass) and one-step-over values (must fail both); change a limit in both files together. Zod counts UTF-16 units and the rules count characters, so Zod is never the looser side. Fields inside `blocks`, `menuItems` and `prepSchedule` that rules can't inspect get Zod-only caps (step/note text 5000, names/titles 200).
+- IDs use the rules' pattern (`^[^/]{1,128}$`) and are never trimmed.
 - Rules beyond the types: non-blank titles/names; `baseServings > 0`; whole minutes; `qty ≥ 0` or `null`; `scaleConvergence > 0`; `0 < scaleExponent ≤ 1`; every step `ingredientIds` entry must resolve to an ingredient in the same recipe; video `endTime > startTime` and an 11-char YouTube ID; a menu item has exactly one of `recipeId` / `inspiration`; share-token keys ≥ 22 chars (128-bit floor).
 - Unknown keys are stripped, not rejected, so stray fields in a backup never reach Firestore.
 - **"Download my data" format:**

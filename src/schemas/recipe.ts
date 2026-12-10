@@ -13,10 +13,16 @@ import type {
   User,
 } from '../types/recipe';
 
-const id = z.string().trim().min(1);
-const text = z.string().trim().min(1, 'Required');
-const minutes = z.number().int().nonnegative();
+// Every limit below mirrors firestore.rules, so a form that passes Zod never fails the rules with "permission denied".
+// tests/firestore.rules.test.ts writes Zod's boundary values through the emulator to catch drift.
+// Zod counts UTF-16 units, the rules count characters, so Zod is never looser than the rules.
+
+/** Firestore document ID: no '/' (IDs are interpolated into rule paths), at most 128 chars. Never trimmed. */
+const id = z.string().regex(/^[^/]{1,128}$/, 'Invalid ID');
+const text = (max: number) => z.string().trim().min(1, 'Required').max(max, `At most ${max} characters`);
+const minutes = z.number().int().min(0).max(10_080, 'At most 7 days'); // whole minutes, up to a week
 const seconds = z.number().nonnegative();
+const httpUrl = z.url({ protocol: /^https?$/ }).max(2048);
 
 export const timestampSchema: z.ZodType<Timestamp> = z.object({
   seconds: z.number().int(),
@@ -25,9 +31,9 @@ export const timestampSchema: z.ZodType<Timestamp> = z.object({
 
 export const userSchema: z.ZodType<User> = z.object({
   uid: id,
-  displayName: z.string().nullable(),
-  email: z.string().nullable(),
-  photoURL: z.string().nullable(),
+  displayName: z.string().max(100).nullable(),
+  email: z.string().max(254).nullable(),
+  photoURL: httpUrl.nullable(),
   isAnonymous: z.boolean(),
   createdAt: timestampSchema,
 });
@@ -37,22 +43,29 @@ const shareGrantSchema: z.ZodType<ShareGrant> = z.object({
   createdAt: timestampSchema,
 });
 
-export const cookbookSchema: z.ZodType<Cookbook> = z.object({
-  id,
-  ownerId: id,
-  title: text,
-  description: z.string(),
-  visibility: z.enum(['private', 'shared', 'public']),
-  collaboratorIds: z.array(id),
-  // 22 chars = 16 random bytes in base64url, the ≥128-bit floor.
-  shareTokens: z.record(z.string().min(22), shareGrantSchema),
-});
+export const cookbookSchema: z.ZodType<Cookbook> = z
+  .object({
+    id,
+    ownerId: id,
+    title: text(120),
+    description: z.string().max(2000),
+    visibility: z.enum(['private', 'shared', 'public']),
+    collaboratorIds: z.array(id).max(50, 'At most 50 collaborators'),
+    // 22+ chars of base64url = at least 16 random bytes, the ≥128-bit floor.
+    shareTokens: z
+      .record(z.string().regex(/^[A-Za-z0-9_-]{22,64}$/, 'Invalid share token'), shareGrantSchema)
+      .refine((t) => Object.keys(t).length <= 20, 'At most 20 share links'),
+  })
+  .refine((c) => !c.collaboratorIds.includes(c.ownerId), {
+    message: 'The owner is not a collaborator',
+    path: ['collaboratorIds'],
+  });
 
 export const ingredientSchema: z.ZodType<Ingredient> = z.object({
   id,
   qty: z.number().nonnegative().nullable(),
   unit: z.string().trim().min(1).nullable(),
-  name: text,
+  name: text(200),
   canonicalId: z.string().trim().min(1).optional(),
   scaleMode: z.enum(['linear', 'dampened', 'discrete', 'leavening', 'fixed']),
   scaleMax: z.number().positive().optional(),
@@ -62,11 +75,11 @@ export const ingredientSchema: z.ZodType<Ingredient> = z.object({
 });
 
 export const blockSchema: z.ZodType<Block> = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('ingredient_group'), id, name: text, ingredients: z.array(ingredientSchema) }),
+  z.object({ type: z.literal('ingredient_group'), id, name: text(200), ingredients: z.array(ingredientSchema) }),
   z.object({
     type: z.literal('step'),
     id,
-    text,
+    text: text(5000),
     ingredientIds: z.array(id).optional(),
     timerSeconds: z.number().int().positive().optional(),
   }),
@@ -82,29 +95,34 @@ export const blockSchema: z.ZodType<Block> = z.discriminatedUnion('type', [
       message: 'End must be after start',
       path: ['endTime'],
     }),
-  z.object({ type: z.enum(['note', 'taste_tip']), id, text }),
+  z.object({ type: z.enum(['note', 'taste_tip']), id, text: text(5000) }),
 ]);
 
 const recipeFields = z.object({
   id,
   cookbookId: id,
   authorId: id,
-  title: text,
-  baseServings: z.number().positive(),
+  title: text(200),
+  baseServings: z.number().positive().max(1000),
   prepMinutes: minutes,
   cookMinutes: minutes,
-  makeAheadHours: z.number().nonnegative(),
+  makeAheadHours: z.number().min(0).max(720, 'At most 30 days'),
   holdsWell: z.boolean(),
   source: z.object({
     type: z.enum(['youtube', 'url', 'original']),
-    url: z.url().optional(),
-    startTime: seconds.optional(),
+    url: httpUrl.optional(),
+    startTime: seconds.max(86_400).optional(),
   }),
   forkedFrom: z.object({ recipeId: id, authorId: id }).optional(),
-  blocks: z.array(blockSchema),
-  canonicalIds: z.array(z.string().min(1)),
-  scalingProfile: z.partialRecord(z.enum(['heat', 'richness', 'aromatic']), z.number().positive()).optional(),
-  photoUrl: z.url().regex(/^https:\/\/res\.cloudinary\.com\//, 'Photo must be a Cloudinary upload').optional(),
+  blocks: z.array(blockSchema).max(200, 'At most 200 blocks'),
+  canonicalIds: z.array(z.string().min(1)).max(300),
+  scalingProfile: z
+    .partialRecord(z.enum(['heat', 'richness', 'aromatic']), z.number().positive().max(100))
+    .optional(),
+  photoUrl: z
+    .url({ protocol: /^https$/, hostname: /^res\.cloudinary\.com$/, error: 'Photo must be a Cloudinary upload' })
+    .max(2048)
+    .optional(),
   deleted: z.boolean().optional(),
 });
 
@@ -132,22 +150,28 @@ export const recipeSchema: z.ZodType<Recipe> = recipeFields
 export const cookEventSchema: z.ZodType<CookEvent> = z.object({
   id,
   ownerId: id,
-  name: text,
+  name: text(200),
   type: z.enum(['party', 'wedding', 'gathering']),
-  guestCount: z.number().int().positive(),
-  menuItems: z.array(
-    z
-      .object({
-        recipeId: id.optional(),
-        inspiration: z.object({ title: text, venue: z.string().optional(), notes: z.string().optional() }).optional(),
-        course: text,
-        servingsPerGuest: z.number().positive(),
-      })
-      .refine((m) => (m.recipeId === undefined) !== (m.inspiration === undefined), {
-        message: 'A menu item needs exactly one of recipeId or inspiration',
-      }),
-  ),
-  prepSchedule: z.array(z.object({ recipeId: id, label: text, hoursBeforeEvent: z.number().nonnegative() })),
+  guestCount: z.number().int().min(1).max(10_000),
+  menuItems: z
+    .array(
+      z
+        .object({
+          recipeId: id.optional(),
+          inspiration: z
+            .object({ title: text(200), venue: z.string().max(200).optional(), notes: z.string().max(2000).optional() })
+            .optional(),
+          course: text(100),
+          servingsPerGuest: z.number().positive(),
+        })
+        .refine((m) => (m.recipeId === undefined) !== (m.inspiration === undefined), {
+          message: 'A menu item needs exactly one of recipeId or inspiration',
+        }),
+    )
+    .max(100, 'At most 100 menu items'),
+  prepSchedule: z
+    .array(z.object({ recipeId: id, label: text(200), hoursBeforeEvent: z.number().nonnegative() }))
+    .max(500),
 });
 
 /** "Download my data" file. Bump `version` (and add a migration) whenever the shape changes. */
