@@ -1,6 +1,7 @@
 import { FirebaseError, initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
+  connectAuthEmulator,
   getAuth,
   linkWithPopup,
   onAuthStateChanged,
@@ -12,6 +13,7 @@ import {
 import {
   Timestamp,
   collection,
+  connectFirestoreEmulator,
   getDocs,
   initializeFirestore,
   limit,
@@ -40,6 +42,12 @@ export const auth = getAuth(app);
 export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
+
+// Local development without a Firebase project: `npm run emulators` + VITE_USE_EMULATORS=true.
+if (env.DEV && env.VITE_USE_EMULATORS === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
 
 /**
  * Resolves with the signed-in user, creating an anonymous account on first visit.

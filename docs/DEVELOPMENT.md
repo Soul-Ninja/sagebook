@@ -50,7 +50,21 @@ npm run build        # Typecheck + production build (dist/)
 npm run preview      # Preview production build locally
 npm test             # Run unit tests (Vitest — src/engine/scaler.test.ts, units, etc.)
 npm run typecheck    # TypeScript typecheck (tsc --noEmit)
+npm run emulators    # Local Firebase Auth + Firestore emulators (needs Java)
 ```
+
+### Local development without a Firebase project
+1. `npm run emulators` (Auth on 9099, Firestore on 8080; data resets when stopped).
+2. Create `.env.development.local` (git-ignored) with placeholder Firebase values and `VITE_USE_EMULATORS=true` — see `.env.example`.
+3. `npm run dev`. The app signs in as an emulator guest; `firestore.rules` is enforced exactly as in production.
+
+Without any Firebase config the app shows a "Sagebook isn't configured" page instead of a blank screen.
+
+### UI stack (interim until Phase 3)
+- **shadcn/ui** (`components.json`, style `radix-nova`, Radix + Lucide). Add primitives with `npx shadcn add <name>`; they land in `src/components/ui/`. Installed: button, input, label, card, badge, dialog, popover, skeleton, sonner. The sonner wrapper is edited to drop `next-themes` (Next.js-only).
+- **Routing**: a small History API router in `src/hooks/useRoute.ts` (+ `src/components/Link.tsx`) for the 9 routes in `docs/UI-PLAN.md` §1; swap for react-router if the redesign needs nested routes.
+- **State lives in hooks/services**, components only render: `useAuthState`/`useUser`, `useCookbooks`, `useOnline`, `useRoute`, `useTimers` (store in `src/services/timers.ts`).
+- **PWA** (`vite-plugin-pwa`, `generateSW`): manifest + placeholder icons in `public/`, offline precache, SPA navigation fallback to `index.html` except `/api/*`. `registerType: 'prompt'` with no prompt UI on purpose: a new version activates on the next app launch, never mid-cook. **Never add `public/404.html`.**
 
 ### Firestore rules tests
 ```bash

@@ -1,0 +1,57 @@
+// Minimal History API router for the 9 routes in docs/UI-PLAN.md §1.
+// shortcut: no nested routes, loaders or transitions; swap for react-router if the redesign needs them.
+import { useSyncExternalStore } from 'react';
+
+export type RouteName = 'home' | 'deleted' | 'new' | 'recipe' | 'edit' | 'cook' | 'cookSession' | 'settings' | 'notFound';
+export interface Route {
+  name: RouteName;
+  id?: string; // recipe id for recipe / edit / cookSession
+  search: URLSearchParams;
+}
+
+const PATTERNS: [RouteName, RegExp][] = [
+  ['home', /^\/$/],
+  ['deleted', /^\/deleted$/],
+  ['new', /^\/new$/],
+  ['recipe', /^\/r\/([^/]+)$/],
+  ['edit', /^\/r\/([^/]+)\/edit$/],
+  ['cook', /^\/cook$/],
+  ['cookSession', /^\/cook\/([^/]+)$/],
+  ['settings', /^\/settings$/],
+];
+
+export function matchRoute(url: string): Route {
+  const { pathname, searchParams } = new URL(url, 'http://x');
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname; // "/new/" → "/new"
+  for (const [name, re] of PATTERNS) {
+    const m = path.match(re);
+    if (!m) continue;
+    let id = m[1];
+    try {
+      id = id === undefined ? undefined : decodeURIComponent(id);
+    } catch {
+      return { name: 'notFound', search: searchParams }; // malformed %-escape
+    }
+    return { name, ...(id !== undefined && { id }), search: searchParams };
+  }
+  return { name: 'notFound', search: searchParams };
+}
+
+const subscribe = (onChange: () => void) => {
+  addEventListener('popstate', onChange);
+  return () => removeEventListener('popstate', onChange);
+};
+const currentUrl = () => location.pathname + location.search;
+
+/** The current location; re-renders on navigate() and on Back/Forward. */
+export function useRoute(): Route & { url: string } {
+  const url = useSyncExternalStore(subscribe, currentUrl);
+  return { ...matchRoute(url), url };
+}
+
+export function navigate(to: string, { replace = false } = {}): void {
+  if (to === currentUrl()) return;
+  history[replace ? 'replaceState' : 'pushState'](null, '', to);
+  dispatchEvent(new PopStateEvent('popstate'));
+  scrollTo(0, 0);
+}

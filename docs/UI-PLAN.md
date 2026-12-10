@@ -31,6 +31,8 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 
 ## 1. Navigation shell
 
+*Built:* `src/components/shell/` (AppShell, Nav, Timers), `src/App.tsx` (route stubs for §2–6).
+
 ### Destinations (4)
 `Cookbook` · `Add recipe` · `Cook` · `Settings` — icon **and** text label always visible (`rule/accessible-name-required`).
 
