@@ -34,7 +34,8 @@ Fill in `.env.local` with your Firebase web app config and Cloudinary preset (ne
 ### Cloudflare Pages
 1. Connect the Git repository to Cloudflare Pages.
 2. Build command: `npm run build` · Output directory: `dist`.
-3. **Do not** add a `public/404.html` file — Cloudflare Pages automatically serves `index.html` for unknown routes (SPA deep-link fallback) only when no `404.html` exists at the root.
+3. Set the Functions **compatibility date** in the Pages project settings to the deploy date (there is no Wrangler config file); review Cloudflare's compatibility-date changes before moving it forward.
+4. **Do not** add a `public/404.html` file — Cloudflare Pages automatically serves `index.html` for unknown routes (SPA deep-link fallback) only when no `404.html` exists at the root.
 
 ### Cloudinary
 1. Create an **unsigned upload preset** with fixed dimensions/compression settings so uploads don't rely on on-the-fly URL transformations.
@@ -77,10 +78,12 @@ npm run test:rules   # Starts the Firestore emulator, runs tests/firestore.rules
 
 **Why Vite 7 + `@rollup/wasm-node`:** Windows Smart App Control blocks the unsigned native binaries of Vite 8's rolldown and Rollup. Rolldown's WASM fallback can't read files on Windows, so `package.json` pins Vite 7 and overrides `rollup` with its WASM build (`"overrides": { "rollup": "npm:@rollup/wasm-node@^4" }`). The override also applies on Cloudflare's Linux builds (slightly slower, still seconds). To return to native builds once Smart App Control is off, remove the `overrides` entry and reinstall.
 
-For testing `functions/api/import.ts` locally:
+`functions/api/import.ts` is covered by `npm test` (`tests/import.test.ts`, mocked `fetch`); the test lives outside `functions/` because every file there becomes a route. `npm run dev` does not serve `/api/*`. To run the Function locally against real sites:
 ```bash
+npm run build
 npx wrangler pages dev dist
 ```
+Wrangler is not a project dependency (npx downloads it) and runs the native `workerd` binary, which Windows Smart App Control may block.
 
 ---
 
