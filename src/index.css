@@ -133,8 +133,19 @@
 html {
   scroll-padding-bottom: calc(14rem + env(safe-area-inset-bottom));
 }
+/* Toasts sit above the same chrome: bottom nav + timer chip (top ≈ 8.1rem), or + editor Save bar (≈ 12.1rem). */
+body {
+  --toast-bottom: calc(9rem + env(safe-area-inset-bottom));
+}
+body[data-action-bar] {
+  --toast-bottom: calc(13rem + env(safe-area-inset-bottom));
+}
 @media (min-width: 1024px) {
   html {
     scroll-padding-bottom: 0;
+  }
+  body,
+  body[data-action-bar] {
+    --toast-bottom: 24px;
   }
 }

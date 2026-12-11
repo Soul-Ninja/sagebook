@@ -85,7 +85,8 @@ function Session({ recipe }: { recipe: Recipe }) {
 
   const onReset = () => {
     const undo = s.reset();
-    toast('Progress reset', { action: { label: 'Undo', onClick: undo } });
+    // Top: the bottom dock grows with each running timer, so no bottom offset clears it.
+    toast('Progress reset', { position: 'top-center', action: { label: 'Undo', onClick: undo } });
   };
 
   return (
