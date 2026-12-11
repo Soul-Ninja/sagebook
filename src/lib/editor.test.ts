@@ -1,0 +1,167 @@
+import { describe, expect, test } from 'vitest';
+import type { Recipe } from '@/types/recipe';
+import {
+  emptyDraft,
+  fromRecipe,
+  ingredientFromLine,
+  insertBlock,
+  lineOf,
+  moveBlock,
+  parseClock,
+  parseYouTubeId,
+  qtyText,
+  removeBlock,
+  removeIngredient,
+  setIngredientLine,
+  setScaleMode,
+  toggleStepIngredient,
+  toRecipeDraft,
+  updateBlock,
+  validateDraft,
+  type EditorDraft,
+} from './editor';
+
+const draft = (): EditorDraft => ({ ...emptyDraft('r1', 'u1', 'cb1'), title: 'Dal' });
+
+describe('ingredient lines', () => {
+  test('parse live and take dictionary defaults', () => {
+    const i = ingredientFromLine('1 tsp salt');
+    expect(i).toMatchObject({ qty: 1, unit: 'tsp', name: 'salt', canonicalId: 'salt', scaleMode: 'dampened' });
+  });
+
+  test('a manual mode override survives retyping the line', () => {
+    let d = setIngredientLine(draft(), 0, 0, '1 tsp salt');
+    d = setScaleMode(d, 0, 0, 'fixed');
+    d = setIngredientLine(d, 0, 0, '2 tsp salt');
+    const i = (d.blocks[0] as Extract<EditorDraft['blocks'][number], { type: 'ingredient_group' }>).ingredients[0]!;
+    expect(i).toMatchObject({ qty: 2, scaleMode: 'fixed', modeTouched: true });
+  });
+
+  test('stored amounts round-trip exactly (no display rounding)', () => {
+    expect([qtyText(1.5), qtyText(1 / 3), qtyText(23), qtyText(0.125), qtyText(2.37)]).toEqual(['1½', '⅓', '23', '⅛', '2.37']);
+    expect(lineOf({ id: 'x', qty: null, unit: null, name: 'salt to taste', scaleMode: 'dampened' })).toBe('salt to taste');
+  });
+});
+
+describe('block operations', () => {
+  test('a new recipe starts with an Ingredients group and a step', () => {
+    expect(draft().blocks.map((b) => b.type)).toEqual(['ingredient_group', 'step']);
+  });
+
+  test('insert, move and remove', () => {
+    let d = insertBlock(draft(), 'note', 1);
+    expect(d.blocks.map((b) => b.type)).toEqual(['ingredient_group', 'note', 'step']);
+    d = moveBlock(d, 2, -1);
+    expect(d.blocks.map((b) => b.type)).toEqual(['ingredient_group', 'step', 'note']);
+    expect(moveBlock(d, 0, -1)).toBe(d); // can't move past the top
+    d = removeBlock(d, 2);
+    expect(d.blocks.map((b) => b.type)).toEqual(['ingredient_group', 'step']);
+  });
+
+  test('deleting an ingredient or its group removes it from steps that used it', () => {
+    let d = setIngredientLine(draft(), 0, 0, '1 cup rice');
+    const riceId = (d.blocks[0] as { ingredients: { id: string }[] }).ingredients[0]!.id;
+    d = toggleStepIngredient(d, 1, riceId);
+    expect((d.blocks[1] as { ingredientIds: string[] }).ingredientIds).toEqual([riceId]);
+    expect((removeIngredient(d, 0, 0).blocks[1] as { ingredientIds: string[] }).ingredientIds).toEqual([]);
+    expect((removeBlock(d, 0).blocks[0] as { ingredientIds: string[] }).ingredientIds).toEqual([]);
+  });
+});
+
+describe('save', () => {
+  test('blank rows and blank steps are dropped, not errors', () => {
+    const result = validateDraft(draft());
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.recipe.blocks).toEqual([{ type: 'ingredient_group', id: expect.any(String), name: 'Ingredients', ingredients: [] }]);
+  });
+
+  test('canonicalIds are derived from the ingredients', () => {
+    let d = setIngredientLine(draft(), 0, 0, '3 cloves garlic');
+    d = { ...d, blocks: [...d.blocks.slice(0, 1), ...insertBlock(d, 'step').blocks.slice(1)] };
+    expect(toRecipeDraft(d).recipe.canonicalIds).toEqual(['garlic']);
+  });
+
+  test('errors point at the editor block even after blanks were dropped', () => {
+    let d = insertBlock(draft(), 'note', 0); // blank note at 0 (dropped)
+    d = insertBlock(d, 'video_clip'); // index 3
+    d = updateBlock(d, 3, { url: 'https://example.com/not-youtube' });
+    const result = validateDraft({ ...d, title: '' });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors).toContainEqual({ at: 'title', message: 'Title: Required' });
+      expect(result.errors.map((e) => e.at)).toContain('block:3');
+    }
+  });
+
+  test('a missing amount is "to taste", but a line with no name is an error on that row', () => {
+    let d = setIngredientLine(draft(), 0, 0, 'salt');
+    expect(validateDraft(d).ok).toBe(true);
+    d = setIngredientLine(d, 0, 0, '2'); // an amount with no ingredient name
+    const result = validateDraft(d);
+    expect(!result.ok && result.errors[0]!.at).toBe('block:0:ingredient:0');
+  });
+
+  test('typed numbers are validated, never silently turned into 0', () => {
+    const result = validateDraft({ ...draft(), baseServings: '' });
+    expect(!result.ok && result.errors[0]!.at).toBe('baseServings');
+  });
+
+  test('a saved recipe opens in the editor and saves back unchanged', () => {
+    const recipe: Recipe = {
+      id: 'r1',
+      cookbookId: 'cb1',
+      authorId: 'u1',
+      title: 'Dal',
+      baseServings: 4,
+      prepMinutes: 10,
+      cookMinutes: 30,
+      makeAheadHours: 2,
+      holdsWell: true,
+      source: { type: 'url', url: 'https://example.com/dal' },
+      canonicalIds: ['salt'],
+      scalingProfile: { heat: 1.25 },
+      updatedAt: { seconds: 1, nanoseconds: 0 },
+      blocks: [
+        {
+          type: 'ingredient_group',
+          id: 'g',
+          name: 'Main',
+          ingredients: [{ id: 'i1', qty: 1 / 3, unit: 'cup', name: 'salt', canonicalId: 'salt', scaleMode: 'fixed' }],
+        },
+        { type: 'step', id: 's', text: 'Stir', ingredientIds: ['i1'], timerSeconds: 90 },
+        { type: 'video_clip', id: 'v', youtubeId: 'dQw4w9WgXcQ', startTime: 75, endTime: 130 },
+        { type: 'taste_tip', id: 't', text: 'More lemon' },
+      ],
+    };
+    const result = validateDraft(fromRecipe(recipe));
+    expect(result.ok).toBe(true);
+    const { updatedAt: _ignored, ...expected } = recipe;
+    if (result.ok) expect(result.recipe).toEqual(expected);
+  });
+});
+
+describe('parsers', () => {
+  test.each([
+    ['dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    ['https://youtu.be/dQw4w9WgXcQ?t=42', 'dQw4w9WgXcQ'],
+    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=x', 'dQw4w9WgXcQ'],
+    ['https://youtube.com/shorts/dQw4w9WgXcQ', 'dQw4w9WgXcQ'],
+    ['https://example.com/watch?v=short', ''],
+    ['', ''],
+  ])('youtube id: %s', (input, id) => {
+    expect(parseYouTubeId(input)).toBe(id);
+  });
+
+  test.each([
+    ['1:30', 90],
+    ['90', 90],
+    ['0:05', 5],
+    ['', undefined],
+  ])('clock: %j → %s', (input, seconds) => {
+    expect(parseClock(input)).toBe(seconds);
+  });
+
+  test('nonsense time is NaN so the schema reports it', () => {
+    expect(parseClock('1m30')).toBeNaN();
+  });
+});

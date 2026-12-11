@@ -1,0 +1,44 @@
+import { Link } from '@/components/Link';
+import { toastCommit, toastError } from '@/components/notify';
+import { PageTitle } from '@/components/PageTitle';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useUser } from '@/hooks/useAuth';
+import { useRecipes } from '@/hooks/useCookbook';
+import { restoreRecipe } from '@/services/recipes';
+import type { Recipe } from '@/types/recipe';
+
+/** Tombstoned recipes: the honest recovery path behind every "Deleted … Undo" toast (UI-PLAN §2). */
+export default function DeletedRecipes() {
+  const user = useUser();
+  const { recipes, status } = useRecipes(user.uid);
+  const deleted = recipes.filter((r) => r.deleted).sort((a, b) => a.title.localeCompare(b.title));
+
+  const onRestore = async (r: Recipe) => {
+    try {
+      toastCommit(await restoreRecipe(r.id), `Restored "${r.title}"`);
+    } catch {
+      toastError(`Couldn't restore "${r.title}". Try again.`);
+    }
+  };
+
+  return (
+    <>
+      <PageTitle>Deleted recipes</PageTitle>
+      {status === 'loading' && !recipes.length ? (
+        <Skeleton className="h-16" aria-label="Loading deleted recipes" />
+      ) : !deleted.length ? (
+        <p className="text-muted-foreground">No deleted recipes.</p>
+      ) : (
+        <ul className="space-y-2">
+          {deleted.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+              <Link href={`/r/${encodeURIComponent(r.id)}`} className="flex min-h-11 min-w-0 flex-1 items-center underline" title={r.title}><span className="truncate">{r.title}</span></Link>
+              <Button variant="outline" className="h-11 shrink-0" onClick={() => onRestore(r)}>Restore recipe<span className="sr-only"> {r.title}</span></Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

@@ -8,10 +8,12 @@ import {
   signInAnonymously,
   signInWithCredential,
   signInWithPopup,
+  signOut,
   type User as AuthUser,
 } from 'firebase/auth';
 import {
   Timestamp,
+  clearIndexedDbPersistence,
   collection,
   connectFirestoreEmulator,
   getDocs,
@@ -20,6 +22,8 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
+  terminate,
+  waitForPendingWrites,
   where,
 } from 'firebase/firestore';
 import type { Backup } from '../schemas/recipe';
@@ -40,6 +44,7 @@ export const auth = getAuth(app);
 
 // IndexedDB cache shared across tabs: reads work offline and writes queue until reconnect.
 export const db = initializeFirestore(app, {
+  ignoreUndefinedProperties: true, // optional fields left undefined are simply not written
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
 
@@ -155,4 +160,21 @@ export async function downloadMyData(user: AuthUser): Promise<void> {
   });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1_000); // revoking synchronously can cancel the download in Firefox/Safari
+}
+
+/**
+ * Signs a claimed (non-guest) account out and wipes this device's cached copy (shared-device privacy).
+ * Refuses while writes are still queued offline: clearing the cache would lose them.
+ */
+export async function signOutAndClear(): Promise<'done' | 'unsynced'> {
+  const synced = await Promise.race([
+    waitForPendingWrites(db).then(() => true),
+    new Promise<false>((resolve) => setTimeout(() => resolve(false), 5000)),
+  ]);
+  if (!synced) return 'unsynced';
+  await signOut(auth);
+  await terminate(db);
+  await clearIndexedDbPersistence(db);
+  location.assign('/'); // fresh start: a new guest session
+  return 'done';
 }

@@ -23,6 +23,8 @@ createRoot(document.getElementById('root')!).render(
       </main>
     )}
     {/* Acknowledgement and undo only, never a decision. Sonner's region is aria-live="polite". */}
+    {/* shortcut: toasts can briefly cover the phone timer chip; sonner positions the toast relative to its list
+        unexpectedly with the shadcn wrapper (top-center rendered off-screen), investigate before changing the offset. */}
     <Toaster position="bottom-center" mobileOffset={{ bottom: 'calc(5rem + env(safe-area-inset-bottom))' }} />
   </StrictMode>,
 );

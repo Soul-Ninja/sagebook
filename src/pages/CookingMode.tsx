@@ -1,0 +1,278 @@
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Minus, MoreVertical, Plus, SunMedium } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { Link } from '@/components/Link';
+import { PageTitle } from '@/components/PageTitle';
+import { TimerRow, TimersTray } from '@/components/shell/Timers';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useUser } from '@/hooks/useAuth';
+import { useRecipe, useRecipes } from '@/hooks/useCookbook';
+import { useCookingSession } from '@/hooks/useCookingSession';
+import { useLocal } from '@/hooks/useLocal';
+import { useScalerView } from '@/hooks/useScalerView';
+import { useAlertPermission, useTimers } from '@/hooks/useTimers';
+import { useWakeLock } from '@/hooks/useWakeLock';
+import { clockText } from '@/lib/editor';
+import { cn } from '@/lib/utils';
+import { unlockAudio } from '@/services/alerts';
+import { KEYS, localKeys } from '@/services/device';
+import { startTimer } from '@/services/timers';
+import type { Recipe, StepBlock } from '@/types/recipe';
+
+/** /cook: sessions to resume and running timers (UI-PLAN §5). */
+export function CookTab() {
+  const user = useUser();
+  const { recipes } = useRecipes(user.uid);
+  const { timers } = useTimers();
+  const ids = new Set([...localKeys(KEYS.cookPrefix).map((k) => k.slice(KEYS.cookPrefix.length)), ...timers.map((t) => t.recipeId)]);
+  const sessions = recipes.filter((r) => ids.has(r.id));
+
+  return (
+    <>
+      <PageTitle>Cook</PageTitle>
+      {!sessions.length && !timers.length ? (
+        <section className="rounded-lg border p-6 text-center">
+          <h2 className="text-lg font-semibold">Nothing cooking yet</h2>
+          <Button asChild className="mt-4 h-11"><Link href="/">Pick a recipe</Link></Button>
+        </section>
+      ) : (
+        <>
+          {sessions.length > 0 && (
+            <section aria-labelledby="sessions" className="mb-6">
+              <h2 id="sessions" className="mb-2 font-semibold">In progress</h2>
+              <ul className="space-y-2">
+                {sessions.map((r) => (
+                  <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border p-3">
+                    <span className="truncate">{r.title}</span>
+                    <Button asChild className="h-11"><Link href={`/cook/${encodeURIComponent(r.id)}`}>Resume<span className="sr-only"> {r.title}</span></Link></Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <TimersTray />
+        </>
+      )}
+    </>
+  );
+}
+
+/** /cook/:id: full-screen session (nav hidden by the shell). */
+export function CookingSession({ recipeId }: { recipeId: string }) {
+  const { recipe, status } = useRecipe(recipeId);
+  if (status === 'loading') return <Skeleton className="h-64" aria-label="Loading the recipe" />;
+  if (!recipe) {
+    return (
+      <>
+        <PageTitle>Recipe not found</PageTitle>
+        <Link href="/cook" className="inline-flex min-h-11 items-center underline">Back to Cook</Link>
+      </>
+    );
+  }
+  return <Session recipe={recipe} />;
+}
+
+function Session({ recipe }: { recipe: Recipe }) {
+  const view = useScalerView(recipe);
+  const s = useCookingSession(recipe);
+  const wake = useWakeLock(true);
+  const [hideWakeBanner, setHideWakeBanner] = useState(false);
+  const big = s.progress.larger;
+
+  const onReset = () => {
+    const undo = s.reset();
+    toast('Progress reset', { action: { label: 'Undo', onClick: undo } });
+  };
+
+  return (
+    <div className={cn(big ? 'text-xl' : 'text-lg')}>
+      <header className="mb-4 flex items-center gap-2">
+        <Button asChild variant="ghost" size="icon" className="size-12 shrink-0">
+          <Link href={`/r/${encodeURIComponent(recipe.id)}`} aria-label="Exit cooking mode"><ArrowLeft aria-hidden /></Link>
+        </Button>
+        <h1 tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-semibold outline-none" title={recipe.title}>{recipe.title}</h1>
+        {wake === 'on' && <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:inline-flex"><SunMedium aria-hidden className="size-4" />Screen stays on</span>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-12" aria-label="Cooking options"><MoreVertical aria-hidden /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onReset}>Reset progress</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+
+      {recipe.deleted && <p role="status" className="mb-3 rounded-md border p-3 text-base">This recipe is deleted. Timers still finish.</p>}
+
+      {(wake === 'unsupported' || wake === 'denied') && !hideWakeBanner && (
+        <div role="status" className="mb-3 rounded-md border p-3 text-base">
+          <p>Your screen may turn off while you cook. On iPhone, add Sagebook to your Home Screen or set Auto-Lock to Never.</p>
+          <Button variant="ghost" className="mt-1 h-11" onClick={() => setHideWakeBanner(true)}>Dismiss</Button>
+        </div>
+      )}
+
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
+        <span className="inline-flex items-center gap-1">
+          <Button variant="outline" size="icon" className="size-11" aria-label="Fewer servings" disabled={view.servings <= 1} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
+          <span className="min-w-24 text-center" aria-live="polite">{view.servings} servings</span>
+          <Button variant="outline" size="icon" className="size-11" aria-label="More servings" onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
+        </span>
+        <label className="inline-flex min-h-11 items-center gap-2">
+          <Switch checked={big} onCheckedChange={s.setLarger} /> Larger text
+        </label>
+      </div>
+
+      <Tabs value={s.tab} onValueChange={(v) => s.setTab(v as 'ingredients' | 'steps')}>
+        {s.hasIngredients && (
+          <TabsList className="mb-4 w-full group-data-horizontal/tabs:h-auto">
+            <TabsTrigger value="ingredients" className="h-11 text-base">Ingredients</TabsTrigger>
+            <TabsTrigger value="steps" className="h-11 text-base">Steps</TabsTrigger>
+          </TabsList>
+        )}
+
+        {/* TabsContent defaults to text-sm; Cooking Mode needs its large text. */}
+        <TabsContent value="ingredients" className={big ? 'text-xl' : 'text-lg'}>
+          <ul className="space-y-2">
+            {view.scaled.groups.flatMap((g) =>
+              g.rows.map((row) => {
+                const checked = s.progress.checked.includes(row.ingredient.id);
+                return (
+                  <li key={row.ingredient.id}>
+                    {/* The whole row is the target; checked = icon + strikethrough, not color alone. */}
+                    <button
+                      type="button"
+                      aria-pressed={checked}
+                      onClick={() => s.toggleChecked(row.ingredient.id)}
+                      className={cn('flex min-h-14 w-full items-center gap-3 rounded-lg border p-3 text-left', checked && 'bg-muted text-muted-foreground line-through')}
+                    >
+                      <span className={cn('flex size-6 shrink-0 items-center justify-center rounded border', checked && 'bg-foreground text-background')}>{checked && <Check aria-hidden className="size-4" />}</span>
+                      <span><span className="font-semibold">{row.amount}</span> {row.ingredient.name}</span>
+                    </button>
+                  </li>
+                );
+              }),
+            )}
+          </ul>
+        </TabsContent>
+
+        <TabsContent value="steps" className={big ? 'text-xl' : 'text-lg'}>
+          {s.steps.length === 0 ? (
+            <div className="rounded-lg border p-6 text-center">
+              <p>This recipe has no steps yet.</p>
+              <Button asChild className="mt-3 h-11"><Link href={`/r/${encodeURIComponent(recipe.id)}/edit`}>Edit recipe</Link></Button>
+            </div>
+          ) : (
+            <Steps recipe={recipe} session={s} byId={view.scaled.byId} />
+          )}
+        </TabsContent>
+      </Tabs>
+
+      <div className="sticky bottom-0 z-30 -mx-4 mt-6 space-y-2 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-base">
+        <TimerDock />
+        {s.tab === 'steps' && s.steps.length > 0 && (
+          <nav aria-label="Steps" className="grid grid-cols-2 gap-2">
+            <Button variant="outline" className="h-14 text-base" disabled={s.step === 0} onClick={() => s.goTo(s.step - 1)}><ChevronLeft aria-hidden /> Previous step</Button>
+            <Button className="h-14 text-base" disabled={s.step >= s.steps.length - 1} onClick={() => s.goTo(s.step + 1)}>Next step <ChevronRight aria-hidden /></Button>
+          </nav>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Every timer (this recipe and others), most urgent first, with its controls: visible on every step and tab. */
+function TimerDock() {
+  const { timers, now } = useTimers();
+  if (!timers.length) return null;
+  return (
+    <section aria-label="Timers" className="max-h-[40vh] space-y-2 overflow-y-auto">
+      {timers.map((t) => <TimerRow key={t.id} timer={t} now={now} controls />)}
+    </section>
+  );
+}
+
+function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnType<typeof useCookingSession>; byId: ReturnType<typeof useScalerView>['scaled']['byId'] }) {
+  const [overview, setOverview] = useState(false);
+  const step = s.steps[s.step]!;
+  const done = s.progress.done.includes(step.id);
+
+  if (overview) {
+    return (
+      <>
+        <ol className="space-y-2">
+          {s.steps.map((st, i) => (
+            <li key={st.id}>
+              <button type="button" onClick={() => { s.goTo(i); setOverview(false); }} className={cn('w-full rounded-lg border p-3 text-left', i === s.step && 'border-foreground')}>
+                <span className="font-semibold">Step {i + 1}{s.progress.done.includes(st.id) ? ' · done' : ''}</span>
+                <span className="line-clamp-2 block text-base">{st.text}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <Button variant="outline" className="mt-4 h-12" onClick={() => setOverview(false)}>Back to step {s.step + 1}</Button>
+      </>
+    );
+  }
+
+  return (
+    <div>
+      <p className="text-base text-muted-foreground" aria-live="polite">Step {s.step + 1} of {s.steps.length}{done ? ' · done' : ''}</p>
+      <p className="mt-2 text-[1.5em] leading-snug whitespace-pre-wrap">{step.text}</p>
+
+      {!!step.ingredientIds?.length && (
+        <ul className="mt-4 space-y-1 text-base">
+          {step.ingredientIds.map((id) => {
+            const row = byId.get(id);
+            return row ? <li key={id}><span className="font-semibold">{row.amount}</span> {row.ingredient.name}</li> : null;
+          })}
+        </ul>
+      )}
+
+      <StepTimer recipe={recipe} step={step} index={s.step} />
+
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button variant={done ? 'secondary' : 'outline'} className="h-12" aria-pressed={done} onClick={() => s.toggleDone(step.id)}>{done ? 'Done ✓' : 'Mark step done'}</Button>
+        <Button variant="ghost" className="h-12" onClick={() => setOverview(true)}>All steps</Button>
+      </div>
+    </div>
+  );
+}
+
+function StepTimer({ recipe, step, index }: { recipe: Recipe; step: StepBlock; index: number }) {
+  const { timers } = useTimers();
+  const alerts = useAlertPermission();
+  const [promptVisible, setPromptVisible] = useLocal(KEYS.alertsPromptPending, false);
+  // Step first: labels truncate, and the step number is what tells two timers apart.
+  const label = `Step ${index + 1} · ${recipe.title}`;
+  const running = timers.some((t) => t.recipeId === recipe.id && t.label === label);
+  if (!step.timerSeconds) return null;
+
+  const onStart = () => {
+    unlockAudio(); // this tap is the gesture that allows the finish beep later
+    startTimer(recipe.id, label, step.timerSeconds!);
+    if (alerts.shouldAsk) setPromptVisible(true);
+  };
+
+  return (
+    <div className="mt-6 space-y-3">
+      {running
+        ? <p className="text-base text-muted-foreground">This step's timer is running below.</p>
+        : <Button className="h-12 text-base" onClick={onStart}>Start {clockText(step.timerSeconds)} timer</Button>}
+
+      {promptVisible && alerts.shouldAsk && (
+        <div className="rounded-lg border p-3 text-base">
+          {/* Benefit first, in context of the first timer; honest about the page having to stay alive. */}
+          <p>Get an alert when this timer ends, even if you switch apps. Alerts work while Sagebook is still open in the background.</p>
+          <div className="mt-2 flex gap-2">
+            <Button className="h-11" onClick={async () => { await alerts.request(); setPromptVisible(false); }}>Turn on alerts</Button>
+            <Button variant="ghost" className="h-11" onClick={() => { alerts.notNow(); setPromptVisible(false); }}>Not now</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

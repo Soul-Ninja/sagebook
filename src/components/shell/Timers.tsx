@@ -3,10 +3,12 @@ import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
 import { useTimers } from '@/hooks/useTimers';
 import { cn } from '@/lib/utils';
-import { formatCountdown, isFinished, remainingMs, removeTimer, type Timer } from '@/services/timers';
+import { extendTimer, formatCountdown, isFinished, pauseTimer, remainingMs, removeTimer, resumeTimer, type Timer } from '@/services/timers';
 
-function TimerRow({ timer, now, compact }: { timer: Timer; now: number; compact?: boolean }) {
+/** One timer. `controls` adds +1 min / Pause / Stop (Cooking Mode); otherwise only a finished timer gets Dismiss. */
+export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now: number; compact?: boolean; controls?: boolean }) {
   const done = isFinished(timer, now);
+  const paused = timer.endsAt === null && !done;
   return (
     // A finished timer is an alert until dismissed: announced, never auto-dismissed.
     <div
@@ -25,14 +27,26 @@ function TimerRow({ timer, now, compact }: { timer: Timer; now: number; compact?
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{timer.label}</span>
           <span className="text-sm tabular-nums text-muted-foreground">
-            {timer.endsAt === null && !done ? 'paused · ' : ''}
+            {paused ? 'paused · ' : ''}
             {formatCountdown(remainingMs(timer, now))}
           </span>
         </span>
       </Link>
-      {done && (
-        <Button variant="ghost" className="mr-1 h-11" onClick={() => removeTimer(timer.id)}>
-          Dismiss<span className="sr-only"> {timer.label} timer</span>
+      {controls && (
+        <>
+          <Button variant="outline" className="h-11 shrink-0 px-2" onClick={() => extendTimer(timer.id, 60_000)}>
+            +1 min<span className="sr-only"> on {timer.label}</span>
+          </Button>
+          {!done && (
+            <Button variant="outline" className="h-11 shrink-0 px-2" onClick={() => (paused ? resumeTimer(timer.id) : pauseTimer(timer.id))}>
+              {paused ? 'Resume' : 'Pause'}<span className="sr-only"> {timer.label}</span>
+            </Button>
+          )}
+        </>
+      )}
+      {(done || controls) && (
+        <Button variant={done ? 'default' : 'ghost'} className="mr-1 h-11 shrink-0 px-2" onClick={() => removeTimer(timer.id)}>
+          {done ? 'Dismiss' : 'Stop'}<span className="sr-only"> {timer.label} timer</span>
         </Button>
       )}
     </div>
@@ -45,11 +59,18 @@ export function TimerChip() {
   const first = timers[0];
   if (!first) return null;
   return (
-    <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 lg:hidden">
-      <TimerRow timer={first} now={now} compact />
+    <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 flex gap-2 lg:hidden [body[data-action-bar]_&]:bottom-[calc(8.5rem+env(safe-area-inset-bottom))]">
+      <div className="min-w-0 flex-1">
+        <TimerRow timer={first} now={now} compact />
+      </div>
+      {/* Same row, full height: a 44px+ target without making the chip taller (it must stay inside the scroll padding). */}
       {timers.length > 1 && (
-        <Link href="/cook" className="mt-1 block text-right text-xs text-muted-foreground underline">
-          {timers.length - 1} more {timers.length === 2 ? 'timer' : 'timers'}
+        <Link
+          href="/cook"
+          className="flex min-h-12 min-w-12 items-center justify-center rounded-md border bg-background px-3 text-sm font-medium shadow-lg"
+          aria-label={`${timers.length - 1} more ${timers.length === 2 ? 'timer' : 'timers'}, open Cook`}
+        >
+          +{timers.length - 1}
         </Link>
       )}
     </div>

@@ -1,0 +1,517 @@
+import { ChevronDown, MoreVertical, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
+import { Link } from '@/components/Link';
+import { toastCommit } from '@/components/notify';
+import { PageTitle } from '@/components/PageTitle';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { useUser } from '@/hooks/useAuth';
+import { useRecipe } from '@/hooks/useCookbook';
+import { useCookbooks } from '@/hooks/useCookbooks';
+import { useRecipeEditor, type EditorTarget } from '@/hooks/useRecipeEditor';
+import { navigate, useRoute } from '@/hooks/useRoute';
+import { formatAmount } from '@/engine/format';
+import { scaleQty } from '@/engine/scaler';
+import * as E from '@/lib/editor';
+import { MODE_INFO, TASTE_LABELS } from '@/lib/scaling';
+import type { ScaleMode, TasteTag } from '@/types/recipe';
+
+const BLOCK_LABELS: Record<E.BlockType, string> = {
+  ingredient_group: 'Ingredients group',
+  step: 'Step',
+  video_clip: 'Video clip',
+  note: 'Note',
+  taste_tip: 'Taste tip',
+};
+
+/** /new and /r/:id/edit: resolves what to edit, then hands over to the editor. */
+export default function RecipeEditorPage({ recipeId }: { recipeId?: string }) {
+  const user = useUser();
+  const { search } = useRoute();
+  const { cookbooks, loaded } = useCookbooks(user.uid);
+  const editing = useRecipe(recipeId ?? '');
+
+  if (!recipeId) {
+    const wanted = search.get('cookbook');
+    const cookbookId = cookbooks.find((c) => c.id === wanted)?.id ?? cookbooks[0]?.id;
+    if (!loaded || !cookbookId) return <EditorSkeleton title="Add recipe" />;
+    return <Editor target={{ kind: 'new', authorId: user.uid, cookbookId }} />;
+  }
+  if (editing.status === 'loading') return <EditorSkeleton title="Edit recipe" />;
+  if (!editing.recipe) {
+    return (
+      <>
+        <PageTitle>Recipe not found</PageTitle>
+        <Link href="/" className="inline-flex min-h-11 items-center underline">Go to your cookbook</Link>
+      </>
+    );
+  }
+  if (editing.recipe.deleted) {
+    return (
+      <>
+        <PageTitle>Edit recipe</PageTitle>
+        <p>This recipe is deleted. Restore it before editing.</p>
+        <Link href={`/r/${encodeURIComponent(editing.recipe.id)}`} className="inline-flex min-h-11 items-center underline">Go to the recipe</Link>
+      </>
+    );
+  }
+  return <Editor key={editing.recipe.id} target={{ kind: 'edit', recipe: editing.recipe }} />;
+}
+
+function EditorSkeleton({ title }: { title: string }) {
+  return (
+    <>
+      <PageTitle>{title}</PageTitle>
+      <div aria-label="Loading the editor" className="space-y-3">
+        <Skeleton className="h-11" />
+        <Skeleton className="h-32" />
+      </div>
+    </>
+  );
+}
+
+function Editor({ target }: { target: EditorTarget }) {
+  const user = useUser();
+  const { cookbooks } = useCookbooks(user.uid);
+  const ed = useRecipeEditor(target);
+  const { draft, errors } = ed;
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const [showResumed, setShowResumed] = useState(ed.resumed);
+  const isNew = target.kind === 'new';
+  const errorAt = (at: string) => errors.filter((e) => e.at === at || e.at.startsWith(`${at}:`));
+  const ingredients = E.allEditorIngredients(draft);
+
+  useEffect(() => {
+    if (errors.length) summaryRef.current?.focus();
+  }, [errors]);
+
+  // Lets the timer chip sit above the sticky Save bar instead of covering it.
+  useEffect(() => {
+    document.body.dataset.actionBar = '';
+    return () => void delete document.body.dataset.actionBar;
+  }, []);
+
+  const onSave = async () => {
+    const saved = await ed.save();
+    if (!saved) return;
+    navigate(`/r/${encodeURIComponent(saved.recipeId)}`, { replace: true }); // Back must not reopen the editor
+    toastCommit(saved.result, `Saved "${saved.title}"`);
+  };
+
+  const onDeleteBlock = (i: number) => {
+    const before = draft;
+    ed.update((d) => E.removeBlock(d, i));
+    toast(`Deleted ${BLOCK_LABELS[before.blocks[i]!.type].toLowerCase()}`, {
+      action: { label: 'Undo', onClick: () => ed.update(() => before) },
+    });
+  };
+
+  return (
+    <div className="pb-20 lg:pb-0">
+      <PageTitle>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
+
+      {showResumed && (
+        <div role="status" className="mb-4 rounded-md border p-3">
+          <p>Continue your unsaved recipe{draft.title ? ` "${draft.title}"` : ''}?</p>
+          <div className="mt-2 flex gap-2">
+            <Button variant="outline" className="h-11" onClick={() => setShowResumed(false)}>Continue editing</Button>
+            <Button variant="ghost" className="h-11" onClick={() => { ed.discard(); setShowResumed(false); }}>Discard draft</Button>
+          </div>
+        </div>
+      )}
+
+      {errors.length > 0 && (
+        <div ref={summaryRef} tabIndex={-1} role="alert" className="mb-4 rounded-md border border-destructive p-3 outline-none">
+          <p className="font-semibold">Fix these to save:</p>
+          <ul className="mt-1 list-disc pl-5">
+            {errors.map((e, i) => (
+              <li key={i}>
+                <a href={`#${e.at.startsWith('block:') ? `block-${e.at.split(':')[1]}` : `field-${e.at}`}`} className="inline-flex min-h-11 items-center underline">
+                  {e.at.startsWith('block:') ? `${blockName(draft, Number(e.at.split(':')[1]))}: ` : ''}
+                  {e.message}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {ed.saveError && (
+        <div role="alert" className="mb-4 rounded-md border border-destructive p-3">
+          Couldn't save "{draft.title || 'this recipe'}". Your changes are still here.
+        </div>
+      )}
+
+      <div className="space-y-4">
+        <Field id="title" label="Title" errors={errorAt('title')}>
+          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-11" />
+        </Field>
+
+        {cookbooks.length > 1 && (
+          <Field id="cookbookId" label="Cookbook" errors={errorAt('cookbookId')}>
+            <select
+              id="field-cookbookId"
+              className="h-11 w-full rounded-md border bg-background px-3"
+              value={draft.cookbookId}
+              onChange={(e) => ed.update((d) => ({ ...d, cookbookId: e.target.value }))}
+            >
+              {cookbooks.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+          </Field>
+        )}
+
+        <div className="grid grid-cols-3 gap-3">
+          <NumberField id="baseServings" label="Servings" value={draft.baseServings} errors={errorAt('baseServings')} onChange={(v) => ed.update((d) => ({ ...d, baseServings: v }))} />
+          <NumberField id="prepMinutes" label="Prep (min)" value={draft.prepMinutes} errors={errorAt('prepMinutes')} onChange={(v) => ed.update((d) => ({ ...d, prepMinutes: v }))} />
+          <NumberField id="cookMinutes" label="Cook (min)" value={draft.cookMinutes} errors={errorAt('cookMinutes')} onChange={(v) => ed.update((d) => ({ ...d, cookMinutes: v }))} />
+        </div>
+
+        <details className="rounded-md border p-3" open={errorAt('makeAheadHours').length + errorAt('source').length > 0 || undefined}>
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
+            <ChevronDown aria-hidden className="size-4" /> Planning details
+          </summary>
+          <div className="mt-3 space-y-3">
+            <NumberField id="makeAheadHours" label="Make ahead (hours)" value={draft.makeAheadHours} errors={errorAt('makeAheadHours')} onChange={(v) => ed.update((d) => ({ ...d, makeAheadHours: v }))} />
+            <label className="flex min-h-11 items-center gap-3">
+              <Checkbox checked={draft.holdsWell} onCheckedChange={(v) => ed.update((d) => ({ ...d, holdsWell: v === true }))} />
+              Holds well (fine to make ahead)
+            </label>
+            <Field id="source" label="Source link (optional)" errors={errorAt('source')}>
+              <Input id="field-source" type="url" inputMode="url" placeholder="https://" value={draft.sourceUrl} onChange={(e) => ed.update((d) => ({ ...d, sourceUrl: e.target.value }))} className="h-11" />
+            </Field>
+          </div>
+        </details>
+
+        <ol className="space-y-4">
+          {draft.blocks.map((b, i) => (
+            <li key={b.id} id={`block-${i}`} className="rounded-lg border p-3">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-muted-foreground uppercase">{BLOCK_LABELS[b.type]}</h2>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="size-11" aria-label={`Options for ${blockName(draft, i)}`}>
+                      <MoreVertical aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled={i === 0} onSelect={() => ed.update((d) => E.moveBlock(d, i, -1))}>Move up</DropdownMenuItem>
+                    <DropdownMenuItem disabled={i === draft.blocks.length - 1} onSelect={() => ed.update((d) => E.moveBlock(d, i, 1))}>Move down</DropdownMenuItem>
+                    <DropdownMenuSub>
+                      <DropdownMenuSubTrigger>Insert block below</DropdownMenuSubTrigger>
+                      <DropdownMenuSubContent>
+                        {(Object.keys(BLOCK_LABELS) as E.BlockType[]).map((t) => (
+                          <DropdownMenuItem key={t} onSelect={() => ed.update((d) => E.insertBlock(d, t, i + 1))}>{BLOCK_LABELS[t]}</DropdownMenuItem>
+                        ))}
+                      </DropdownMenuSubContent>
+                    </DropdownMenuSub>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onSelect={() => onDeleteBlock(i)}>Delete block</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              <BlockEditor draft={draft} index={i} update={ed.update} ingredients={ingredients} errors={errorAt(`block:${i}`)} />
+            </li>
+          ))}
+        </ol>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="h-11"><Plus aria-hidden /> Add block</Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {(Object.keys(BLOCK_LABELS) as E.BlockType[]).map((t) => (
+              <DropdownMenuItem key={t} onSelect={() => ed.update((d) => E.insertBlock(d, t))}>{BLOCK_LABELS[t]}</DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-2 border-t bg-background p-3 lg:static lg:mt-6 lg:border-0 lg:p-0">
+        <p className="mr-auto text-xs text-muted-foreground" aria-live="polite">{ed.dirty ? 'Draft saved on this device' : ''}</p>
+        {!isNew && ed.dirty && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="ghost" className="h-11">Discard changes</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogTitle>Discard your changes to "{draft.title || 'this recipe'}"?</AlertDialogTitle>
+              <AlertDialogDescription>The saved recipe stays as it was. Your unsaved edits can't be recovered.</AlertDialogDescription>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Keep editing</AlertDialogCancel>
+                <AlertDialogAction variant="destructive" onClick={ed.discard}>Discard changes</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+        <Button className="h-11 px-6" onClick={onSave} disabled={ed.saving} aria-busy={ed.saving}>
+          Save recipe
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function blockName(d: E.EditorDraft, i: number): string {
+  const b = d.blocks[i];
+  if (!b) return 'Block';
+  if (b.type === 'ingredient_group') return b.name || 'Ingredients group';
+  const sameType = d.blocks.slice(0, i + 1).filter((x) => x.type === b.type).length;
+  return `${BLOCK_LABELS[b.type]} ${sameType}`;
+}
+
+function Field({ id, label, errors, children }: { id: string; label: string; errors: E.FieldError[]; children: React.ReactNode }) {
+  return (
+    <div>
+      <Label htmlFor={`field-${id}`} className="mb-1">{label}</Label>
+      {children}
+      {errors.map((e, i) => <p key={i} className="mt-1 text-sm text-destructive">{e.message}</p>)}
+    </div>
+  );
+}
+
+function NumberField(props: { id: string; label: string; value: string; errors: E.FieldError[]; onChange: (v: string) => void }) {
+  return (
+    <Field id={props.id} label={props.label} errors={props.errors}>
+      <Input id={`field-${props.id}`} inputMode="decimal" value={props.value} onChange={(e) => props.onChange(e.target.value)} className="h-11" />
+    </Field>
+  );
+}
+
+type Update = (change: (d: E.EditorDraft) => E.EditorDraft) => void;
+
+function BlockEditor({ draft, index: i, update, ingredients, errors }: { draft: E.EditorDraft; index: number; update: Update; ingredients: E.EditorIngredient[]; errors: E.FieldError[] }) {
+  const b = draft.blocks[i]!;
+  const blockErrors = errors.filter((e) => !e.at.includes(':ingredient:'));
+  const errorList = blockErrors.map((e, k) => <p key={k} className="mt-1 text-sm text-destructive">{e.message}</p>);
+
+  if (b.type === 'ingredient_group') {
+    return (
+      <div className="space-y-3">
+        <div>
+          <Label htmlFor={`group-${b.id}`} className="mb-1">Group name</Label>
+          <Input id={`group-${b.id}`} value={b.name} maxLength={200} onChange={(e) => update((d) => E.updateBlock(d, i, { name: e.target.value }))} className="h-11" />
+        </div>
+        <ul className="space-y-3">
+          {b.ingredients.map((ing, ii) => (
+            <li key={ing.id}>
+              <IngredientRow
+                ingredient={ing}
+                errors={errors.filter((e) => e.at === `block:${i}:ingredient:${ii}`)}
+                onLine={(line) => update((d) => E.setIngredientLine(d, i, ii, line))}
+                onMode={(m) => update((d) => E.setScaleMode(d, i, ii, m))}
+                onTag={(t) => update((d) => E.toggleTasteTag(d, i, ii, t))}
+                onRemove={() => update((d) => E.removeIngredient(d, i, ii))}
+              />
+            </li>
+          ))}
+        </ul>
+        <Button variant="ghost" className="h-11" onClick={() => update((d) => E.addIngredient(d, i))}><Plus aria-hidden /> Add ingredient</Button>
+        {errorList}
+      </div>
+    );
+  }
+
+  if (b.type === 'step') {
+    const used = ingredients.filter((x) => b.ingredientIds.includes(x.id));
+    return (
+      <div className="space-y-3">
+        <Label htmlFor={`step-${b.id}`} className="sr-only">Instruction</Label>
+        <Textarea id={`step-${b.id}`} placeholder="What to do" value={b.text} maxLength={5000} onChange={(e) => update((d) => E.updateBlock(d, i, { text: e.target.value }))} />
+        <div className="flex flex-wrap items-center gap-2">
+          {used.map((x) => <span key={x.id} className="rounded-full bg-muted px-3 py-1 text-sm">{x.name || x.line}</span>)}
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" className="h-11" disabled={!ingredients.some((x) => x.name)}>Uses…</Button>
+            </PopoverTrigger>
+            <PopoverContent align="start" className="max-h-80 overflow-y-auto">
+              <p className="mb-2 text-sm font-medium">Ingredients this step uses</p>
+              {ingredients.filter((x) => x.name).map((x) => (
+                <label key={x.id} className="flex min-h-11 items-center gap-3">
+                  <Checkbox checked={b.ingredientIds.includes(x.id)} onCheckedChange={() => update((d) => E.toggleStepIngredient(d, i, x.id))} />
+                  {x.name}
+                </label>
+              ))}
+            </PopoverContent>
+          </Popover>
+          <TimerField seconds={b.timerSeconds} onChange={(timerSeconds) => update((d) => E.updateBlock(d, i, { timerSeconds }))} />
+        </div>
+        {errorList}
+      </div>
+    );
+  }
+
+  if (b.type === 'video_clip') {
+    const id = E.parseYouTubeId(b.url);
+    return (
+      <div className="space-y-3">
+        <div>
+          <Label htmlFor={`video-${b.id}`} className="mb-1">YouTube link</Label>
+          <Input id={`video-${b.id}`} type="url" inputMode="url" placeholder="https://youtu.be/…" value={b.url} onChange={(e) => update((d) => E.updateBlock(d, i, { url: e.target.value }))} className="h-11" />
+          {b.url.trim() && !id && <p className="mt-1 text-sm text-destructive">That isn't a YouTube video link.</p>}
+        </div>
+        {id && <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="Video thumbnail" className="w-48 rounded-md" loading="lazy" />}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor={`vs-${b.id}`} className="mb-1">Start (m:ss)</Label>
+            <Input id={`vs-${b.id}`} inputMode="numeric" placeholder="0:00" value={b.start} onChange={(e) => update((d) => E.updateBlock(d, i, { start: e.target.value }))} className="h-11" />
+          </div>
+          <div>
+            <Label htmlFor={`ve-${b.id}`} className="mb-1">End (m:ss)</Label>
+            <Input id={`ve-${b.id}`} inputMode="numeric" placeholder="optional" value={b.end} onChange={(e) => update((d) => E.updateBlock(d, i, { end: e.target.value }))} className="h-11" />
+          </div>
+        </div>
+        {errorList}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <Label htmlFor={`text-${b.id}`} className="sr-only">{BLOCK_LABELS[b.type]}</Label>
+      <Textarea id={`text-${b.id}`} placeholder={b.type === 'taste_tip' ? 'e.g. Taste before adding the last of the salt' : 'Your note'} value={b.text} maxLength={5000} onChange={(e) => update((d) => E.updateBlock(d, i, { text: e.target.value }))} />
+      {errorList}
+    </div>
+  );
+}
+
+function TimerField({ seconds, onChange }: { seconds?: number; onChange: (s: number | undefined) => void }) {
+  const [editing, setEditing] = useState(false);
+  if (seconds !== undefined && !editing) {
+    return (
+      <span className="inline-flex items-center rounded-full bg-muted pl-3 text-sm">
+        Timer {E.clockText(seconds)}
+        <Button variant="ghost" size="icon" className="size-11" aria-label="Remove timer" onClick={() => onChange(undefined)}><X aria-hidden /></Button>
+      </span>
+    );
+  }
+  if (!editing) return <Button variant="outline" className="h-11" onClick={() => setEditing(true)}>Add timer</Button>;
+  return (
+    <form
+      className="flex items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const total = Number(f.get('m') || 0) * 60 + Number(f.get('s') || 0);
+        if (Number.isInteger(total) && total > 0) onChange(total);
+        setEditing(false);
+      }}
+    >
+      <label className="sr-only" htmlFor="timer-m">Minutes</label>
+      <Input id="timer-m" name="m" inputMode="numeric" placeholder="min" className="h-11 w-20" autoFocus />
+      <label className="sr-only" htmlFor="timer-s">Seconds</label>
+      <Input id="timer-s" name="s" inputMode="numeric" placeholder="sec" className="h-11 w-20" />
+      <Button type="submit" className="h-11">Set timer</Button>
+    </form>
+  );
+}
+
+function IngredientRow({
+  ingredient: ing,
+  errors,
+  onLine,
+  onMode,
+  onTag,
+  onRemove,
+}: {
+  ingredient: E.EditorIngredient;
+  errors: E.FieldError[];
+  onLine: (line: string) => void;
+  onMode: (m: ScaleMode) => void;
+  onTag: (t: TasteTag) => void;
+  onRemove: () => void;
+}) {
+  const label = ing.name || 'this ingredient';
+  return (
+    <div>
+      <div className="flex gap-2">
+        <label className="sr-only" htmlFor={`ing-${ing.id}`}>Ingredient, e.g. 1½ cups flour</label>
+        <Input id={`ing-${ing.id}`} placeholder="e.g. 1½ cups flour, sifted" value={ing.line} onChange={(e) => onLine(e.target.value)} className="h-11" />
+        <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label={`Remove ${label}`} onClick={onRemove}><Trash2 aria-hidden /></Button>
+      </div>
+      {ing.line.trim() && (
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+          {/* The parsed readout: what Sagebook understood from the line. */}
+          <span className="text-muted-foreground">
+            {ing.qty === null ? 'to taste' : formatAmount(ing.qty, ing.unit)} · {ing.name || '—'}
+            {ing.canonicalId ? ` · ${ing.canonicalId}` : ''}
+          </span>
+          {ing.qty === null && /\d/.test(ing.line) && <span className="text-destructive">Couldn't read an amount — add one or leave as to taste</span>}
+          <ScaleModePopover ingredient={ing} label={label} onMode={onMode} onTag={onTag} />
+        </div>
+      )}
+      {errors.map((e, k) => <p key={k} className="mt-1 text-sm text-destructive">{e.message}</p>)}
+    </div>
+  );
+}
+
+/** One tap opens all 5 modes with a live 2× preview; one more applies (UI-PLAN §3). */
+function ScaleModePopover({ ingredient: ing, label, onMode, onTag }: { ingredient: E.EditorIngredient; label: string; onMode: (m: ScaleMode) => void; onTag: (t: TasteTag) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" className="h-11 rounded-full px-3" aria-label={`Scaling for ${label}: ${MODE_INFO[ing.scaleMode].label}. Change`}>
+          {MODE_INFO[ing.scaleMode].label}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80">
+        <p className="mb-2 text-sm font-medium">How {label} scales</p>
+        <RadioGroup
+          value={ing.scaleMode}
+          onValueChange={(m) => {
+            onMode(m as ScaleMode);
+            setOpen(false);
+          }}
+        >
+          {(Object.keys(MODE_INFO) as ScaleMode[]).map((m) => (
+            <label key={m} className="flex min-h-11 items-start gap-3 py-1">
+              <RadioGroupItem value={m} className="mt-1" />
+              <span>
+                <span className="font-medium">{MODE_INFO[m].label}</span>
+                {ing.qty !== null && <span className="text-muted-foreground"> — 2× → {formatAmount(scaleQty({ ...ing, scaleMode: m }, 2), ing.unit)}</span>}
+                <span className="block text-xs text-muted-foreground">{MODE_INFO[m].meaning}</span>
+              </span>
+            </label>
+          ))}
+        </RadioGroup>
+        <fieldset className="mt-3 border-t pt-3">
+          <legend className="text-sm font-medium">Taste sliders that affect it</legend>
+          {(Object.keys(TASTE_LABELS) as TasteTag[]).map((t) => (
+            <label key={t} className="flex min-h-11 items-center gap-3">
+              <Checkbox checked={ing.tasteTags?.includes(t) ?? false} onCheckedChange={() => onTag(t)} />
+              {TASTE_LABELS[t]}
+            </label>
+          ))}
+        </fieldset>
+      </PopoverContent>
+    </Popover>
+  );
+}

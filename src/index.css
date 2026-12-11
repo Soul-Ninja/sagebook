@@ -128,3 +128,13 @@
     @apply font-sans;
     }
 }
+/* Keyboard focus must never land behind the fixed bottom chrome on phones (WCAG 2.4.11):
+   bottom nav + editor Save bar + timer chip, or Cooking Mode's timer dock + step buttons. */
+html {
+  scroll-padding-bottom: calc(14rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  html {
+    scroll-padding-bottom: 0;
+  }
+}

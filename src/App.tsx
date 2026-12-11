@@ -1,45 +1,52 @@
 import { Link } from '@/components/Link';
+import { PageErrorBoundary } from '@/components/PageErrorBoundary';
+import { PageTitle } from '@/components/PageTitle';
 import { AppShell } from '@/components/shell/AppShell';
-import { useRoute, type RouteName } from '@/hooks/useRoute';
+import { useRoute } from '@/hooks/useRoute';
+import CookbookHome from '@/pages/CookbookHome';
+import { CookingSession, CookTab } from '@/pages/CookingMode';
+import DeletedRecipes from '@/pages/DeletedRecipes';
+import RecipeDetail from '@/pages/RecipeDetail';
+import RecipeEditorPage from '@/pages/RecipeEditor';
+import Settings from '@/pages/Settings';
 
-// Interim page stubs: each screen in docs/UI-PLAN.md §2–6 replaces its entry.
-const TITLES: Record<RouteName, string> = {
-  home: 'All recipes',
-  deleted: 'Deleted recipes',
-  new: 'Add recipe',
-  recipe: 'Recipe',
-  edit: 'Edit recipe',
-  cook: 'Cook',
-  cookSession: 'Cooking mode',
-  settings: 'Settings',
-  notFound: 'Page not found',
-};
-
-function PageStub({ name }: { name: RouteName }) {
-  return (
-    <>
-      {/* tabIndex -1: the shell moves focus here on route change */}
-      <h1 tabIndex={-1} className="text-2xl font-semibold outline-none">
-        {TITLES[name]}
-      </h1>
-      {name === 'notFound' ? (
-        <p className="mt-2">
-          <Link href="/" className="underline">
-            Go to your cookbook
-          </Link>
-        </p>
-      ) : (
-        <p className="mt-2 text-muted-foreground">This screen isn't built yet.</p>
-      )}
-    </>
-  );
+function Page() {
+  const route = useRoute();
+  const id = route.id ?? '';
+  switch (route.name) {
+    case 'home':
+      return <CookbookHome />;
+    case 'deleted':
+      return <DeletedRecipes />;
+    case 'new':
+      return <RecipeEditorPage />;
+    case 'edit':
+      return <RecipeEditorPage key={id} recipeId={id} />;
+    case 'recipe':
+      return <RecipeDetail key={id} recipeId={id} />;
+    case 'cook':
+      return <CookTab />;
+    case 'cookSession':
+      return <CookingSession key={id} recipeId={id} />;
+    case 'settings':
+      return <Settings />;
+    default:
+      return (
+        <>
+          <PageTitle>Page not found</PageTitle>
+          <Link href="/" className="inline-flex min-h-11 items-center underline">Go to your cookbook</Link>
+        </>
+      );
+  }
 }
 
 export default function App() {
-  const route = useRoute();
+  const { url } = useRoute();
   return (
     <AppShell>
-      <PageStub name={route.name} />
+      <PageErrorBoundary key={url}>
+        <Page />
+      </PageErrorBoundary>
     </AppShell>
   );
 }

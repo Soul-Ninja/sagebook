@@ -7,8 +7,8 @@ import type { Cookbook } from '@/types/recipe';
  * The user's own cookbooks, live (cache first, so this works offline), sorted by title.
  * shortcut: owned cookbooks only; add the collaboratorIds array-contains query with Phase 3 sharing.
  */
-export function useCookbooks(uid: string): { cookbooks: Cookbook[]; error: boolean } {
-  const [state, setState] = useState<{ cookbooks: Cookbook[]; error: boolean }>({ cookbooks: [], error: false });
+export function useCookbooks(uid: string): { cookbooks: Cookbook[]; loaded: boolean; error: boolean } {
+  const [state, setState] = useState({ cookbooks: [] as Cookbook[], loaded: false, error: false });
 
   useEffect(
     () =>
@@ -19,6 +19,7 @@ export function useCookbooks(uid: string): { cookbooks: Cookbook[]; error: boole
             cookbooks: snap.docs
               .map((d) => ({ ...d.data(), id: d.id }) as Cookbook)
               .sort((a, b) => a.title.localeCompare(b.title)),
+            loaded: true,
             error: false,
           }),
         () => setState((s) => ({ ...s, error: true })),

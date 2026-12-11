@@ -33,6 +33,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png}', 'assets/geist-latin-wght-*.woff2'], // other font subsets load on demand
         // SPA offline fallback to index.html, but never for the Pages Functions API (Phase 1B importer).
         navigateFallbackDenylist: [/^\/api\//],
+        importScripts: ['sw-notify.js'], // notification click → focus the app
       },
     }),
   ],

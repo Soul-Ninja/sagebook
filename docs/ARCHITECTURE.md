@@ -170,10 +170,11 @@ cookbook-app/
 ├── src/
 │   ├── components/           # layout/, recipe/ (block editor, embed, timer), scaling/
 │   ├── engine/               # scaler.ts, scaler.test.ts, units.ts, canonical.ts, densities.ts, format.ts
-│   ├── hooks/                # useRoute, useAuth, useCookbooks, useOnline, useTimers (useWakeLock with Cooking Mode)
+│   ├── hooks/                # useRoute, useAuth, useCookbook(s), useOnline, useTimers, useWakeLock, useLocal, useRecipeEditor, useScalerView, useCookingSession, useAccount
+│   ├── lib/                  # pure screen logic: home.ts (search/filters), editor.ts (block editor model), scaling.ts (scaled rows)
 │   ├── pages/                # CookbookHome, RecipeDetail, AddRecipe, CookMode, EventPlanner, Settings
 │   ├── schemas/recipe.ts     # Zod form + backup validation (client-only)
-│   ├── services/             # firebase.ts, images.ts
+│   ├── services/             # firebase.ts, images.ts, recipes.ts (writes), timers.ts, alerts.ts, device.ts (localStorage)
 │   └── types/recipe.ts
 └── firestore.rules
 ```

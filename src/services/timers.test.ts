@@ -85,6 +85,14 @@ describe('timer store', () => {
     expect(T.getTimers().map((t) => t.id)).toEqual([a.id]);
   });
 
+  test('a finished timer is marked notified once; extending re-arms it', () => {
+    const { id } = T.startTimer('r1', 'Tea', 60, NOW);
+    T.markNotified(id);
+    expect(T.getTimers()[0]!.notified).toBe(true);
+    T.extendTimer(id, 60_000, NOW + 120_000);
+    expect(T.getTimers()[0]!.notified).toBe(false);
+  });
+
   test('subscribers hear every change', () => {
     const listener = vi.fn();
     const unsubscribe = T.subscribe(listener);

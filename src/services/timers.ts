@@ -7,6 +7,7 @@ export interface Timer {
   label: string;
   endsAt: number | null; // ms epoch while running; null while paused
   remainingMs: number; // frozen remaining time while paused
+  notified?: boolean; // the finish alert fired (persisted, so a reload doesn't alert again)
 }
 
 const KEY = 'sagebook.timers';
@@ -90,9 +91,14 @@ export function resumeTimer(id: string, now = Date.now()): void {
 
 /** +1 min etc. Extending a finished timer restarts it from now. */
 export function extendTimer(id: string, ms: number, now = Date.now()): void {
-  update(id, (t) =>
-    t.endsAt === null ? { ...t, remainingMs: t.remainingMs + ms } : { ...t, endsAt: Math.max(t.endsAt, now) + ms },
-  );
+  update(id, (t) => ({
+    ...(t.endsAt === null ? { ...t, remainingMs: t.remainingMs + ms } : { ...t, endsAt: Math.max(t.endsAt, now) + ms }),
+    notified: false, // it will finish again
+  }));
+}
+
+export function markNotified(id: string): void {
+  update(id, (t) => ({ ...t, notified: true }));
 }
 
 /** Stop a running timer or dismiss a finished one. */
