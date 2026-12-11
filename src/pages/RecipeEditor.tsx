@@ -1,4 +1,4 @@
-import { ChevronDown, MoreVertical, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, Loader2, MoreVertical, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Link } from '@/components/Link';
@@ -35,11 +35,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { useUser } from '@/hooks/useAuth';
 import { useRecipe } from '@/hooks/useCookbook';
 import { useCookbooks } from '@/hooks/useCookbooks';
+import { useOnline } from '@/hooks/useOnline';
 import { useRecipeEditor, type EditorTarget } from '@/hooks/useRecipeEditor';
 import { navigate, useRoute } from '@/hooks/useRoute';
 import { formatAmount } from '@/engine/format';
 import { scaleQty } from '@/engine/scaler';
 import * as E from '@/lib/editor';
+import { importFromLink } from '@/services/importer';
 import { MODE_INFO, TASTE_LABELS } from '@/lib/scaling';
 import type { ScaleMode, TasteTag } from '@/types/recipe';
 
@@ -83,6 +85,62 @@ export default function RecipeEditorPage({ recipeId }: { recipeId?: string }) {
     );
   }
   return <Editor key={editing.recipe.id} target={{ kind: 'edit', recipe: editing.recipe }} />;
+}
+
+/** UI-PLAN §3 "Import from a link": fills the draft, or explains why not and keeps the link as the source. */
+function ImportFromLink({ update }: { update: (change: (d: E.EditorDraft) => E.EditorDraft) => void }) {
+  const online = useOnline();
+  const [link, setLink] = useState('');
+  const [importing, setImporting] = useState(false);
+  const [error, setError] = useState('');
+
+  const onImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!link.trim() || importing) return;
+    setImporting(true);
+    setError('');
+    const r = await importFromLink(link);
+    setImporting(false);
+    if (!r.ok) {
+      setError(E.importErrorMessage(r.error, 'status' in r ? r.status : undefined));
+      if (r.error !== 'bad_url') update((d) => ({ ...d, sourceUrl: link.trim() }));
+      return;
+    }
+    let before: E.EditorDraft | undefined;
+    update((d) => {
+      before = d;
+      return E.applyImport(d, r);
+    });
+    const message = r.recipe ? `Imported "${r.recipe.title || 'recipe'}" — check the amounts` : 'Added the video — type the ingredients and steps below.';
+    toast(message, { action: { label: 'Undo', onClick: () => before && update(() => before!) } });
+  };
+
+  return (
+    <form onSubmit={onImport} className="mb-6 rounded-md border p-3">
+      <Label htmlFor="import-link" className="mb-1">Import from a link</Label>
+      <div className="flex gap-2">
+        <Input
+          id="import-link"
+          type="url"
+          inputMode="url"
+          placeholder="Recipe page or YouTube link"
+          value={link}
+          readOnly={importing}
+          onChange={(e) => setLink(e.target.value)}
+          aria-describedby="import-hint"
+          aria-invalid={error ? true : undefined}
+          className="h-11 min-w-0 flex-1"
+        />
+        <Button type="submit" variant="outline" className="h-11 shrink-0" disabled={!online || importing || !link.trim()} aria-busy={importing}>
+          {importing && <Loader2 aria-hidden className="size-4 animate-spin" />}
+          Import
+        </Button>
+      </div>
+      <p id="import-hint" role={error ? 'alert' : undefined} className={error ? 'mt-1 text-sm text-destructive' : 'mt-1 text-sm text-muted-foreground'}>
+        {error || (online ? 'Or type the recipe below.' : 'Importing needs a connection. You can type the recipe below.')}
+      </p>
+    </form>
+  );
 }
 
 function EditorSkeleton({ title }: { title: string }) {
@@ -136,6 +194,8 @@ function Editor({ target }: { target: EditorTarget }) {
   return (
     <div className="pb-20 lg:pb-0">
       <PageTitle>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
+
+      {isNew && <ImportFromLink update={ed.update} />}
 
       {showResumed && (
         <div role="status" className="mb-4 rounded-md border p-3">

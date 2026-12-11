@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import type { Recipe } from '@/types/recipe';
 import {
+  applyImport,
   emptyDraft,
+  importErrorMessage,
   fromRecipe,
   ingredientFromLine,
   insertBlock,
@@ -163,5 +165,47 @@ describe('parsers', () => {
 
   test('nonsense time is NaN so the schema reports it', () => {
     expect(parseClock('1m30')).toBeNaN();
+  });
+});
+
+describe('import', () => {
+  const page = {
+    ok: true as const,
+    source: { type: 'url' as const, url: 'https://example.com/dal' },
+    recipe: { title: 'Tadka dal', servings: 6, cookMinutes: 40, ingredients: ['1 cup toor dal', '1 tsp salt'], steps: ['Rinse.', 'Simmer.'] },
+  };
+
+  test('a recipe page replaces the draft content, parsing every line', () => {
+    const before = { ...draft(), prepMinutes: '15', makeAheadHours: '2', holdsWell: true };
+    const d = applyImport(before, page);
+    expect(d).toMatchObject({ title: 'Tadka dal', baseServings: '6', prepMinutes: '15', cookMinutes: '40', sourceUrl: 'https://example.com/dal' });
+    expect(d).toMatchObject({ cookbookId: 'cb1', makeAheadHours: '2', holdsWell: true });
+    expect(d.blocks.map((b) => b.type)).toEqual(['ingredient_group', 'step', 'step']);
+    const group = d.blocks[0];
+    expect(group?.type === 'ingredient_group' && group.ingredients[1]).toMatchObject({ line: '1 tsp salt', qty: 1, unit: 'tsp', canonicalId: 'salt' });
+    expect(validateDraft(d).ok).toBe(true);
+  });
+
+  test('a YouTube import adds the clip at its start time and leaves blanks to type in', () => {
+    const d = applyImport(draft(), {
+      ok: true,
+      source: { type: 'youtube', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', startTime: 65 },
+      video: { youtubeId: 'dQw4w9WgXcQ', title: 'Easy dal', thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg' },
+    });
+    expect(d.title).toBe('Easy dal');
+    expect(d.blocks[0]).toMatchObject({ type: 'video_clip', url: 'https://youtu.be/dQw4w9WgXcQ', start: '1:05' });
+    expect(d.blocks.map((b) => b.type)).toEqual(['video_clip', 'ingredient_group', 'step']);
+    expect(toRecipeDraft(d).recipe.source).toEqual({ type: 'youtube', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+  });
+
+  test('an untitled video keeps the typed title', () => {
+    const d = applyImport(draft(), { ok: true, source: { type: 'youtube', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }, video: { youtubeId: 'dQw4w9WgXcQ', thumbnailUrl: 'x' } });
+    expect(d.title).toBe('Dal');
+  });
+
+  test('error messages point to typing it in', () => {
+    expect(importErrorMessage('no_recipe')).toBe("Couldn't find a recipe on that page. Type the recipe below; the link is saved as its source.");
+    expect(importErrorMessage('fetch_failed', 403)).toContain('(error 403)');
+    expect(importErrorMessage('bad_url')).toBe("That isn't a web link. Type the recipe below.");
   });
 });

@@ -33,7 +33,8 @@ export function useRecipeEditor(target: EditorTarget) {
     errors,
     saving,
     saveError,
-    update: (change: (d: EditorDraft) => EditorDraft) => setStored(change(draft)),
+    // Applies to the latest stored draft, so a change that lands after an await (import) never reverts newer typing.
+    update: (change: (d: EditorDraft) => EditorDraft) => setStored((prev) => change(prev ?? initial)),
     /** Drop the device draft and go back to the saved recipe (or a blank one). */
     discard: () => {
       setStored(undefined);

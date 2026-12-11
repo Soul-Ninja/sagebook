@@ -4,6 +4,7 @@ import { ingredientDefaults } from '@/engine/canonical';
 import { parseIngredientLine } from '@/engine/units';
 import { recipeDraftSchema } from '@/schemas/recipe';
 import type { Block, Ingredient, Recipe, RecipeDraft, ScaleMode, TasteTag } from '@/types/recipe';
+import type { ImportError, ImportResult } from '../../functions/api/import';
 
 export interface EditorIngredient extends Ingredient {
   line: string; // what the cook typed: "1½ cups flour, sifted"
@@ -275,13 +276,62 @@ export function toRecipeDraft(d: EditorDraft): { recipe: RecipeDraft; paths: { b
       cookMinutes: num(d.cookMinutes),
       makeAheadHours: num(d.makeAheadHours),
       holdsWell: d.holdsWell,
-      source: url ? { type: 'url', url } : { type: 'original' },
+      source: url ? { type: isYouTube(url) ? 'youtube' : 'url', url } : { type: 'original' },
       blocks,
       canonicalIds,
       ...d.keep,
     },
     paths,
   };
+}
+
+function isYouTube(url: string): boolean {
+  try {
+    return /(^|\.)(youtube(-nocookie)?\.com|youtu\.be)$/.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+// ---------- import (UI-PLAN §3 "Import from a link") ----------
+
+/** Fills the draft from an import; cookbook and planning details stay, missing fields keep what was there. */
+export function applyImport(d: EditorDraft, r: Extract<ImportResult, { ok: true }>): EditorDraft {
+  const rec = r.recipe;
+  const blocks: EditorBlock[] = [];
+  if (r.video) {
+    const start = clockText(r.source.startTime);
+    blocks.push({ type: 'video_clip', id: uid(), url: `https://youtu.be/${r.video.youtubeId}`, start, end: '' });
+  }
+  const lines = rec?.ingredients.length ? rec.ingredients : [''];
+  blocks.push({ type: 'ingredient_group', id: uid(), name: 'Ingredients', ingredients: lines.map((l) => ingredientFromLine(l)) });
+  for (const text of rec?.steps.length ? rec.steps : ['']) blocks.push({ type: 'step', id: uid(), text, ingredientIds: [] });
+  const str = (n: number | undefined, fallback: string) => (n === undefined ? fallback : String(n));
+  return {
+    ...d,
+    title: rec?.title || r.video?.title || d.title,
+    baseServings: str(rec?.servings, d.baseServings),
+    prepMinutes: str(rec?.prepMinutes, d.prepMinutes),
+    cookMinutes: str(rec?.cookMinutes, d.cookMinutes),
+    sourceUrl: r.source.url ?? d.sourceUrl,
+    blocks,
+  };
+}
+
+const IMPORT_ERRORS: Record<ImportError | 'unreachable', string> = {
+  bad_url: "That isn't a web link.",
+  not_html: "That link isn't a web page.",
+  no_recipe: "Couldn't find a recipe on that page.",
+  too_large: 'That page is too large to read.',
+  timeout: "The site didn't answer in time.",
+  fetch_failed: "The site didn't let us read the page.",
+  unreachable: "Couldn't reach the importer. Check your connection.",
+};
+
+/** Why the import failed, and the way on: typing it in (the link is kept as the source unless it wasn't a link). */
+export function importErrorMessage(error: ImportError | 'unreachable', status?: number): string {
+  const why = error === 'fetch_failed' && status ? `The site didn't let us read the page (error ${status}).` : IMPORT_ERRORS[error];
+  return `${why} Type the recipe below${error === 'bad_url' ? '.' : '; the link is saved as its source.'}`;
 }
 
 export interface FieldError {

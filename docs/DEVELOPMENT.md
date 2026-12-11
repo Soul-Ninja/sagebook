@@ -78,7 +78,7 @@ npm run test:rules   # Starts the Firestore emulator, runs tests/firestore.rules
 
 **Why Vite 7 + `@rollup/wasm-node`:** Windows Smart App Control blocks the unsigned native binaries of Vite 8's rolldown and Rollup. Rolldown's WASM fallback can't read files on Windows, so `package.json` pins Vite 7 and overrides `rollup` with its WASM build (`"overrides": { "rollup": "npm:@rollup/wasm-node@^4" }`). The override also applies on Cloudflare's Linux builds (slightly slower, still seconds). To return to native builds once Smart App Control is off, remove the `overrides` entry and reinstall.
 
-`functions/api/import.ts` is covered by `npm test` (`tests/import.test.ts`, mocked `fetch`); the test lives outside `functions/` because every file there becomes a route. `npm run dev` does not serve `/api/*`. To run the Function locally against real sites:
+`functions/api/import.ts` is covered by `npm test` (`tests/import.test.ts`, mocked `fetch`); the test lives outside `functions/` because every file there becomes a route. `npm run dev` serves `/api/import` by running the Function in Node (a dev-only middleware in `vite.config.ts`), so the editor's `Import from a link` works locally against real sites. To run it in Cloudflare's own runtime instead:
 ```bash
 npm run build
 npx wrangler pages dev dist

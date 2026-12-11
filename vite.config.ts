@@ -8,6 +8,24 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
   plugins: [
+    {
+      // Dev only: runs the importer Pages Function in Node, so /new can import without Wrangler.
+      name: 'dev-api-import',
+      apply: 'serve',
+      configureServer(server) {
+        server.middlewares.use('/api/import', async (req, res, next) => {
+          try {
+            const fn = (await server.ssrLoadModule('/functions/api/import.ts')) as typeof import('./functions/api/import');
+            const r = await fn.onRequestGet({ request: new Request(new URL(req.originalUrl ?? '/', 'http://localhost')) });
+            res.statusCode = r.status;
+            r.headers.forEach((v, k) => res.setHeader(k, v));
+            res.end(await r.text());
+          } catch (e) {
+            next(e);
+          }
+        });
+      },
+    },
     react(),
     tailwindcss(),
     VitePWA({

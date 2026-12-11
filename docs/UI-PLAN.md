@@ -143,6 +143,13 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 - **Edit → `Discard changes`** (secondary): returns to the last saved recipe; one named confirmation only when there are unsaved changes, because discarding a draft is permanent (`rule/irreversible-action-safeguard`).
 - **Deleting a block** inside the editor: immediate, with an undo toast; honest because nothing is committed until Save and `Discard changes` restores the saved version. For a brand-new recipe the toast is the only undo — acceptable for a single block, flagged in Open decision 11.
 
+### Import from a link (Phase 1B, `/new` only)
+- **Where:** an `Import from a link` field + `Import` button above Title on a new recipe; inline, never a modal (`rule/inline-before-modal`). The editor below *is* the manual-entry fallback, so every outcome leaves the cook one scroll from typing it in. Not shown when editing a saved recipe.
+- **Action:** `Import` reads the page (`/api/import`) and **replaces** the draft's title, servings, prep/cook minutes, source link and blocks: one `Ingredients` group with every line parsed live by `units.ts` + `canonical.ts`, one step per instruction (no `Uses` links). Cookbook, make-ahead and holds-well are kept. Reversible: toast `Imported "Dal" — check the amounts` + `Undo` restores the exact previous draft. Toast-only undo matches block delete on a new recipe (Open decision 11) (`rule/undo-only-when-honest`).
+- **YouTube link:** fills Title (video title), adds a `Video clip` block with the link's start time, keeps the empty Ingredients group and step for typing, and sets the source link (saved as `source.type: 'youtube'`). Toast `Added the video — type the ingredients and steps below.`
+- **Busy:** button keeps its label with a spinner, field read-only (`rule/loading-stable-labels`). **Offline:** button disabled, hint "Importing needs a connection. You can type the recipe below."
+- **Failure:** inline message under the field, draft untouched except the link is copied into Source link (`rule/no-redundant-entry`), each ending "Type the recipe below; the link is saved as its source." (`rule/error-states-recovery`): not a web link · not a web page · no recipe found on that page · page too large · the site didn't answer in time · the site refused (with its HTTP status) · couldn't reach the importer. Field keeps the link for a retry (`rule/preserve-user-input`).
+
 ---
 
 ## 4. RecipeDetail + Smart Scaler (`/r/:id`)
