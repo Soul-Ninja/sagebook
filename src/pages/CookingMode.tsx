@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Minus, MoreVertical, Plus, SunMedium } from 'lucide-react';
+import { ArrowLeft, Check, X, ChevronLeft, ChevronRight, Minus, MoreVertical, Plus, SunMedium } from 'lucide-react';
 import { useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Link } from '@/components/Link';
@@ -80,7 +80,7 @@ function Session({ recipe }: { recipe: Recipe }) {
   const view = useScalerView(recipe);
   const s = useCookingSession(recipe);
   const wake = useWakeLock(true);
-  const [hideWakeBanner, setHideWakeBanner] = useState(false);
+  const [hideWakeBanner, setHideWakeBanner] = useLocal(KEYS.wakeNoticeDismissed, false);
   const big = s.progress.larger;
 
   // The Sage's display: the whole page (and menus/toasts it opens) switches to the dark readout, before first paint.
@@ -116,16 +116,16 @@ function Session({ recipe }: { recipe: Recipe }) {
       {recipe.deleted && <p role="status" className="mb-3 rounded-md border p-3 text-base">This recipe is deleted. Timers still finish.</p>}
 
       {(wake === 'unsupported' || wake === 'denied') && !hideWakeBanner && (
-        <div role="status" className="mb-3 rounded-md border p-3 text-base">
-          <p>Your screen may turn off while you cook. On iPhone, add Sagebook to your Home Screen or set Auto-Lock to Never.</p>
-          <Button variant="ghost" className="mt-1 h-11" onClick={() => setHideWakeBanner(true)}>Dismiss</Button>
+        <div role="status" className="sage-note mb-3 flex items-center gap-2 py-1 pr-1 pl-3 text-sm">
+          <p className="min-w-0 flex-1">Screen may turn off. On iPhone, add Sagebook to your Home Screen.</p>
+          <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Dismiss screen notice" onClick={() => setHideWakeBanner(true)}><X aria-hidden /></Button>
         </div>
       )}
 
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
         <span className="inline-flex items-center gap-1">
           <Button variant="outline" size="icon" className="size-11" aria-label="Fewer servings" disabled={view.servings <= 1} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
-          <span className="min-w-24 text-center font-mono" aria-live="polite">{view.servings} servings</span>
+          <span className="min-w-24 text-center" aria-live="polite"><span className="font-mono font-semibold">{view.servings}</span> servings</span>
           <Button variant="outline" size="icon" className="size-11" aria-label="More servings" onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
         </span>
         <label className="inline-flex min-h-11 items-center gap-2">
@@ -240,7 +240,7 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
         ))}
       </ol>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-heading text-xl font-bold" aria-live="polite">Step {s.step + 1} <span className="font-mono text-base font-normal text-sage">/ {s.steps.length}{done ? ' · done' : ''}</span></h2>
+        <h2 className="text-xl font-bold" aria-live="polite">Step {s.step + 1} <span className="font-mono text-base font-normal text-sage">/ {s.steps.length}{done ? ' · done' : ''}</span></h2>
         <Button variant="ghost" className="-mr-2 h-11 text-sage underline underline-offset-4" onClick={() => setOverview(true)}>All steps</Button>
       </div>
       <p className="mt-3 text-[1.5em] leading-snug font-medium whitespace-pre-wrap">{step.text}</p>
@@ -249,7 +249,7 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
         <ul className="sage-note mt-5 space-y-2 p-3 text-base">
           {step.ingredientIds.map((id) => {
             const row = byId.get(id);
-            return row ? <li key={id} className="flex items-center gap-2"><span aria-hidden className="pin-head size-3!" /><span className="font-mono font-semibold">{row.amount}</span> {row.ingredient.name}</li> : null;
+            return row ? <li key={id} className="flex items-center gap-2"><span aria-hidden className="size-2 shrink-0 rounded-full bg-pin" /><span className="font-mono font-semibold">{row.amount}</span> {row.ingredient.name}</li> : null;
           })}
         </ul>
       )}
@@ -286,11 +286,11 @@ function StepTimer({ recipe, step, index }: { recipe: Recipe; step: StepBlock; i
   return (
     <div className="mt-6 space-y-3">
       {running
-        ? <p className="text-base text-muted-foreground">This step's timer is running below.</p>
+        ? <p className="text-base text-muted-foreground">This step's timer is in the bar below.</p>
         : <Button className="h-12 bg-sage text-base text-sage-foreground hover:bg-sage/85" onClick={onStart}>Start <span className="font-mono">{clockText(step.timerSeconds)}</span> timer</Button>}
 
       {promptVisible && alerts.shouldAsk && (
-        <div className="sticky-note rounded-sm p-3 text-base" data-tone="yellow">
+        <div className="sage-note p-3 text-base">
           {/* Benefit first, in context of the first timer; honest about the page having to stay alive. */}
           <p>Get an alert when this timer ends, even if you switch apps. Alerts work while Sagebook is still open in the background.</p>
           <div className="mt-2 flex gap-2">

@@ -36,7 +36,7 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
       role={done ? 'alert' : undefined}
       className={cn(
         'flex items-center gap-2 rounded-md border',
-        done ? 'border-pin bg-note-pink text-walnut' : 'border-sage bg-sage-tint',
+        done ? (controls ? 'border-2 border-pin bg-pin/15 text-foreground' : 'border-pin bg-note-pink text-walnut') : 'border-sage bg-sage-tint',
         compact ? 'shadow-lg' : '',
       )}
     >
@@ -45,7 +45,7 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
         className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-3 py-1.5"
       >
         {controls ? (
-          <SageDial timer={timer} now={now} className={cn('size-11', done ? 'text-walnut' : 'text-sage')} />
+          <SageDial timer={timer} now={now} className={cn('size-11', done ? 'text-pin' : 'text-sage')} />
         ) : done ? (
           <BellRing aria-hidden className="size-4 shrink-0" />
         ) : (
@@ -53,7 +53,7 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
         )}
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{timer.label}</span>
-          <span className={cn('font-mono tabular-nums', done ? 'text-walnut' : 'text-sage', controls ? 'text-lg font-semibold' : 'text-sm')}>
+          <span className={cn('font-mono tabular-nums', done ? (controls ? 'text-[#ff8a80]' : 'text-walnut') : 'text-sage', controls ? 'text-lg font-semibold' : 'text-sm')}>
             {paused ? 'paused · ' : ''}
             {formatCountdown(remainingMs(timer, now))}
           </span>

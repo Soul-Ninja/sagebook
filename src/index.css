@@ -274,7 +274,7 @@ body[data-action-bar] {
   --sage: #7fd0dc;
   --sage-tint: #123b43;
   --sage-foreground: #0c1f23;
-  --background: #112a2f;
+  --background: #0c1f23; /* same as the field, so the dock and outline buttons don't read as slabs */
   --foreground: #eef1ec;
   --card: #133038;
   --card-foreground: #eef1ec;

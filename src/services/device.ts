@@ -47,4 +47,5 @@ export const KEYS = {
   claimSnoozedUntil: 'sagebook.claimSnoozedUntil',
   alertsAsked: 'sagebook.alertsAsked',
   alertsPromptPending: 'sagebook.alertsPromptPending', // the first timer started: show the alerts prompt
+  wakeNoticeDismissed: 'sagebook.wakeNoticeDismissed', // Cooking Mode's "screen may turn off" notice
 };
