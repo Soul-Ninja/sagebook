@@ -1,4 +1,4 @@
-import { Clock, MoreVertical, Search, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, Clock, MoreVertical, Plus, Search, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
@@ -32,7 +32,9 @@ import { createCookbook, deleteCookbook, renameCookbook } from '@/services/recip
 import type { Cookbook } from '@/types/recipe';
 
 const chip = (active: boolean) =>
-  cn('inline-flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm', active ? 'border-foreground bg-foreground text-background' : 'bg-background');
+  cn('inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm transition-colors', active
+    ? 'border-primary bg-primary font-medium text-primary-foreground'
+    : 'bg-card hover:bg-accent hover:text-accent-foreground');
 
 export default function CookbookHome() {
   const user = useUser();
@@ -97,24 +99,31 @@ export default function CookbookHome() {
     <>
       <PageTitle
         actions={
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="size-11" aria-label="Cookbook options">
-                <MoreVertical aria-hidden />
+          <>
+            {empty !== 'never' && empty !== 'scope' && (
+              <Button asChild className="h-11 px-3 sm:px-4">
+                <Link href={newHref}><Plus aria-hidden />Add recipe</Link>
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link href="/deleted">Deleted recipes</Link>
-              </DropdownMenuItem>
-              {scope && <DropdownMenuItem onSelect={() => setRenaming(true)}>Rename cookbook</DropdownMenuItem>}
-              {scope && (
-                <DropdownMenuItem disabled={!!deleteBlocked} onSelect={() => setConfirmDelete(true)}>
-                  Delete cookbook
+            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="size-11 bg-card" aria-label="Cookbook options">
+                  <MoreVertical aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link href="/deleted">Deleted recipes</Link>
                 </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                {scope && <DropdownMenuItem onSelect={() => setRenaming(true)}>Rename cookbook</DropdownMenuItem>}
+                {scope && (
+                  <DropdownMenuItem disabled={!!deleteBlocked} onSelect={() => setConfirmDelete(true)}>
+                    Delete cookbook
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
         }
       >
         {scope ? scope.title : 'All recipes'}
@@ -123,16 +132,16 @@ export default function CookbookHome() {
       {scope && deleteBlocked && <p className="sr-only">Delete cookbook is unavailable: {deleteBlocked}</p>}
 
       {renaming && scope && (
-        <form onSubmit={(e) => onRename(e, scope)} className="mb-4 flex gap-2">
+        <form onSubmit={(e) => onRename(e, scope)} className="mb-4 flex flex-wrap gap-2">
           <label className="sr-only" htmlFor="rename-cookbook">Cookbook name</label>
-          <Input id="rename-cookbook" name="title" defaultValue={scope.title} maxLength={120} required autoFocus className="h-11" />
+          <Input id="rename-cookbook" name="title" defaultValue={scope.title} maxLength={120} required autoFocus className="h-11 min-w-0 flex-1 basis-36" />
           <Button type="submit" className="h-11">Save</Button>
           <Button type="button" variant="ghost" className="h-11" onClick={() => setRenaming(false)}>Cancel</Button>
         </form>
       )}
 
       {nudge.show && (
-        <section aria-labelledby="claim-card" className="mb-4 rounded-lg border p-4">
+        <section aria-labelledby="claim-card" className="mb-4 rounded-lg border bg-card p-4">
           <h2 id="claim-card" className="font-semibold">Keep your recipes safe — claim your account</h2>
           <p className="mt-1 text-sm text-muted-foreground">You're using Sagebook as a guest. If you lose this device or clear its data, your recipes are gone.</p>
           <div className="mt-3 flex gap-2">
@@ -142,13 +151,13 @@ export default function CookbookHome() {
         </section>
       )}
 
-      <div className="relative mb-3">
+      <div className="relative mb-4">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <label htmlFor="recipe-search" className="sr-only">Search recipes and ingredients</label>
-        <Input id="recipe-search" type="search" placeholder="Search recipes or ingredients" value={query} onChange={(e) => setQuery(e.target.value)} className="h-11 pl-9" />
+        <Input id="recipe-search" type="search" placeholder="Search recipes or ingredients" value={query} onChange={(e) => setQuery(e.target.value)} className="h-12 bg-card pl-9" />
       </div>
 
-      <nav aria-label="Cookbooks" className="-mx-4 mb-2 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden">
+      <nav aria-label="Cookbooks" className="mb-3 flex gap-2 overflow-x-auto px-1 py-1 lg:hidden">
         <Link href="/" aria-current={!cookbookId ? 'page' : undefined} className={chip(!cookbookId)}>All</Link>
         {cookbooks.map((c) => (
           <Link key={c.id} href={`/?cookbook=${encodeURIComponent(c.id)}`} aria-current={c.id === cookbookId ? 'page' : undefined} className={cn(chip(c.id === cookbookId), 'max-w-[16rem]')} title={c.title}>
@@ -157,20 +166,25 @@ export default function CookbookHome() {
         ))}
         {!creating && <button type="button" className={chip(false)} onClick={() => setCreating(true)}>+ New cookbook</button>}
       </nav>
-      {creating ? (
-        <form onSubmit={onCreate} className="mb-3 flex gap-2">
+      {creating && (
+        <form onSubmit={onCreate} className="mb-3 flex flex-wrap gap-2">
           <label className="sr-only" htmlFor="new-cookbook">New cookbook name</label>
-          <Input id="new-cookbook" name="title" placeholder="Cookbook name" maxLength={120} required autoFocus className="h-11" />
+          <Input id="new-cookbook" name="title" placeholder="Cookbook name" maxLength={120} required autoFocus className="h-11 min-w-0 flex-1 basis-36" />
           <Button type="submit" className="h-11">Create cookbook</Button>
           <Button type="button" variant="ghost" className="h-11" onClick={() => setCreating(false)}>Cancel</Button>
         </form>
-      ) : (
-        <Button variant="ghost" className="mb-2 hidden h-11 lg:inline-flex" onClick={() => setCreating(true)}>+ New cookbook</Button>
       )}
 
-      <div role="group" aria-label="Filters" className="mb-4 flex gap-2">
-        <button type="button" aria-pressed={quick} className={chip(quick)} onClick={() => setQuick(!quick)}>≤ 30 min</button>
-        <button type="button" aria-pressed={makeAhead} className={chip(makeAhead)} onClick={() => setMakeAhead(!makeAhead)}>Make-ahead</button>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b pb-4 sm:mb-6">
+        <div role="group" aria-label="Filters" className="flex flex-wrap gap-2">
+          <button type="button" aria-pressed={quick} className={chip(quick)} onClick={() => setQuick(!quick)}>≤ 30 min</button>
+          <button type="button" aria-pressed={makeAhead} className={chip(makeAhead)} onClick={() => setMakeAhead(!makeAhead)}>Make-ahead</button>
+        </div>
+        {!creating && (
+          <Button variant="ghost" className="hidden h-11 lg:inline-flex" onClick={() => setCreating(true)}>
+            <Plus aria-hidden />New cookbook
+          </Button>
+        )}
       </div>
 
       {status === 'error' && (
@@ -181,23 +195,24 @@ export default function CookbookHome() {
       )}
 
       {status === 'loading' && !recipes.length ? (
-        <div aria-label="Loading your recipes" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}
+        <div aria-label="Loading your recipes" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => <Skeleton key={i} className="h-36" />)}
         </div>
       ) : empty === 'never' ? (
-        <section className="rounded-lg border p-6 text-center">
-          <h2 className="text-lg font-semibold">Your cookbook is empty</h2>
+        <section className="rounded-lg border bg-card px-5 py-9 text-center sm:py-12">
+          <BookOpen aria-hidden className="mx-auto mb-3 size-7 text-primary" />
+          <h2 className="font-cookbook text-2xl">Your cookbook is empty</h2>
           <p className="mt-1 text-muted-foreground">Add a recipe once, then scale it and cook it hands-free.</p>
           <Button asChild className="mt-4 h-auto min-h-11 max-w-full whitespace-normal py-2"><Link href={newHref}>Add your first recipe</Link></Button>
         </section>
       ) : empty === 'scope' ? (
-        <section className="rounded-lg border p-6 text-center">
-          <h2 className="text-lg font-semibold break-words">No recipes in {scope?.title ?? 'this cookbook'} yet</h2>
+        <section className="rounded-lg border bg-card px-5 py-8 text-center">
+          <h2 className="font-cookbook text-2xl wrap-anywhere">No recipes in {scope?.title ?? 'this cookbook'} yet</h2>
           <Button asChild className="mt-4 h-auto min-h-11 max-w-full whitespace-normal py-2"><Link href={newHref}>Add a recipe to {scope?.title ?? 'this cookbook'}</Link></Button>
         </section>
       ) : empty === 'filtered' ? (
-        <section className="rounded-lg border p-6 text-center">
-          <h2 className="text-lg font-semibold break-words">{query.trim() ? `No recipes match "${query.trim()}"` : 'No recipes match these filters'}</h2>
+        <section className="rounded-lg border bg-card px-5 py-8 text-center">
+          <h2 className="font-cookbook text-2xl wrap-anywhere">{query.trim() ? `No recipes match "${query.trim()}"` : 'No recipes match these filters'}</h2>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {query && <Button variant="outline" className="h-11" onClick={() => setQuery('')}>Clear search</Button>}
             {(quick || makeAhead) && <Button variant="outline" className="h-11" onClick={() => { setQuick(false); setMakeAhead(false); }}>Clear filters</Button>}
@@ -205,19 +220,22 @@ export default function CookbookHome() {
           </div>
         </section>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((r) => (
             <li key={r.id}>
-              <Link href={`/r/${encodeURIComponent(r.id)}`} className="flex h-full gap-3 rounded-lg border p-3 hover:bg-muted">
-                {r.photoUrl && <img src={r.photoUrl} alt="" className="size-20 shrink-0 rounded-md object-cover" loading="lazy" />}
-                <span className="flex min-w-0 flex-col gap-1">
-                  <span className="line-clamp-2 font-semibold break-words" title={r.title}>{r.title}</span>
-                  <span className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-                    <span className="inline-flex items-center gap-1"><Clock aria-hidden className="size-3.5" />{totalMinutes(r)} min</span>
-                    <span className="inline-flex items-center gap-1"><Users aria-hidden className="size-3.5" />{r.baseServings} servings</span>
-                  </span>
-                  {!cookbookId && cookbooks.length > 1 && <span className="truncate text-xs text-muted-foreground">{titleOf(r.cookbookId)}</span>}
-                </span>
+              <Link href={`/r/${encodeURIComponent(r.id)}`} className="group flex h-full min-h-36 flex-col rounded-lg border bg-card p-4 text-card-foreground transition-colors hover:border-primary">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {r.photoUrl && <img src={r.photoUrl} alt="" width={56} height={56} className="size-14 shrink-0 rounded-md object-cover" loading="lazy" />}
+                  <div className="min-w-0 flex-1">
+                    <h2 className="font-cookbook text-2xl leading-tight wrap-anywhere">{r.title}</h2>
+                    {!cookbookId && cookbooks.length > 1 && <p className="mt-1 truncate text-xs text-muted-foreground">{titleOf(r.cookbookId)}</p>}
+                  </div>
+                  <ArrowRight aria-hidden className="mt-1 size-4 shrink-0 text-primary" />
+                </div>
+                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-sm text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5"><Clock aria-hidden className="size-3.5" />{totalMinutes(r)} min</span>
+                  <span className="inline-flex items-center gap-1.5"><Users aria-hidden className="size-3.5" />{r.baseServings} servings</span>
+                </div>
               </Link>
             </li>
           ))}

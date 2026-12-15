@@ -30,10 +30,12 @@ Fill in `.env.local` with your Firebase web app config and Cloudinary preset (ne
    - `yourapp.pages.dev` (production)
    - Any preview subdomain pattern used when testing auth on branch deploys.
 5. Enable **Cloud Firestore** in production mode and deploy `firestore.rules`.
+6. Optional: **Google Analytics** (Project settings → Integrations). Put the web app's `measurementId` (`G-…`) in `VITE_FIREBASE_MEASUREMENT_ID`; analytics loads only in production builds and stays off when the variable is empty. It sets cookies, so visitors from regions that require consent (EU/UK) need a consent banner before it is relied on.
 
 ### Cloudflare Pages
 1. Connect the Git repository to Cloudflare Pages.
 2. Build command: `npm run build` · Output directory: `dist`.
+   Add every `VITE_FIREBASE_*` value from `.env.example` as a Pages environment variable before the first deploy: they are baked in at build time, so changing one needs a redeploy.
 3. Set the Functions **compatibility date** in the Pages project settings to the deploy date (there is no Wrangler config file); review Cloudflare's compatibility-date changes before moving it forward.
 4. **Do not** add a `public/404.html` file — Cloudflare Pages automatically serves `index.html` for unknown routes (SPA deep-link fallback) only when no `404.html` exists at the root.
 

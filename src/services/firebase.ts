@@ -38,6 +38,7 @@ export const app = initializeApp({
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId: env.VITE_FIREBASE_APP_ID,
+  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID,
 });
 
 export const auth = getAuth(app);
@@ -52,6 +53,14 @@ export const db = initializeFirestore(app, {
 if (env.DEV && env.VITE_USE_EMULATORS === 'true') {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
+}
+
+// Google Analytics: deployed builds only, and only when a measurement ID is set. Loaded as its own chunk so it
+// never delays the app; isSupported() is false where cookies/IndexedDB are blocked.
+if (env.PROD && env.VITE_FIREBASE_MEASUREMENT_ID) {
+  void import('firebase/analytics').then(async ({ getAnalytics, isSupported }) => {
+    if (await isSupported()) getAnalytics(app);
+  });
 }
 
 /**

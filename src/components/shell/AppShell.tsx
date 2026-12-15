@@ -1,4 +1,4 @@
-import { WifiOff } from 'lucide-react';
+import { BookOpen, WifiOff } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
 import { TimerChip } from '@/components/shell/Timers';
@@ -80,13 +80,19 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
       {!cooking && (
         <Sidebar {...status} cookbooks={cookbooks} activeCookbookId={route.search.get('cookbook')} />
       )}
+      {!cooking && (
+        <header className="flex items-center gap-2.5 border-b bg-sidebar px-4 py-3 text-sidebar-foreground lg:hidden">
+          <BookOpen aria-hidden className="size-5 text-sidebar-primary" />
+          <span className="font-cookbook text-xl leading-none">Sagebook</span>
+        </header>
+      )}
       {!online && (
         <p role="status" className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-muted px-4 py-1.5 text-sm">
           <WifiOff aria-hidden className="size-4 shrink-0" />
           Offline — changes are saved on this device and sync when you reconnect.
         </p>
       )}
-      <main className={cooking ? 'mx-auto max-w-5xl px-4 pt-4' : 'mx-auto max-w-5xl px-4 pt-6 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-10'}>
+      <main className={cooking ? 'mx-auto max-w-5xl px-4 pt-4' : 'mx-auto max-w-5xl px-4 pt-6 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-8 lg:pt-10 lg:pb-10'}>
         {children}
       </main>
       {!cooking && route.name !== 'cook' && <TimerChip />}{/* the Cook tab lists every timer itself */}

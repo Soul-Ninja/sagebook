@@ -50,7 +50,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="grid grid-cols-4">
         {NAV.map((item) => {
@@ -62,10 +62,10 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs',
-                  active ? 'font-semibold text-foreground' : 'text-muted-foreground',
+                  active ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground',
                 )}
               >
-                {active && <span aria-hidden className="absolute inset-x-6 top-0 h-0.5 rounded-full bg-foreground" />}
+                {active && <span aria-hidden className="absolute top-0 left-1/2 h-0.5 w-7 -translate-x-1/2 rounded-full bg-primary" />}
                 <span className="flex items-center gap-1">
                   <item.icon aria-hidden className="size-5" />
                   <Marker item={item} timerCount={timerCount} claimNudge={claimNudge} />
@@ -89,8 +89,11 @@ export function Sidebar({
   activeCookbookId,
 }: NavStatus & { cookbooks: Cookbook[]; activeCookbookId: string | null }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 overflow-y-auto border-r bg-sidebar p-4 text-sidebar-foreground lg:flex">
-      <p className="px-3 text-lg font-semibold">Sagebook</p>
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 overflow-y-auto border-r border-sidebar-border bg-sidebar p-5 text-sidebar-foreground lg:flex">
+      <p className="flex items-center gap-3 px-2 pt-3 pb-2 font-cookbook text-3xl leading-none tracking-tight">
+        <BookOpen aria-hidden className="size-6 shrink-0 text-sidebar-primary" />
+        Sagebook
+      </p>
       <nav aria-label="Main">
         <ul className="flex flex-col gap-1">
           {NAV.map((item) => {
@@ -101,8 +104,8 @@ export function Sidebar({
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-11 items-center gap-3 rounded-md border-l-2 px-3',
-                    active ? 'border-foreground bg-sidebar-accent font-semibold' : 'border-transparent hover:bg-sidebar-accent',
+                    'flex min-h-11 items-center gap-3 rounded-md border px-3',
+                    active ? 'border-sidebar-border bg-sidebar-accent font-semibold text-sidebar-accent-foreground' : 'border-transparent hover:bg-sidebar-accent',
                   )}
                 >
                   <item.icon aria-hidden className="size-5" />
@@ -117,7 +120,7 @@ export function Sidebar({
 
       {cookbooks.length > 0 && (
         <nav aria-labelledby="sidebar-cookbooks">
-          <h2 id="sidebar-cookbooks" className="px-3 pb-1 text-xs font-medium text-muted-foreground uppercase">
+          <h2 id="sidebar-cookbooks" className="border-t border-sidebar-border px-3 pt-5 pb-2 text-xs font-semibold text-muted-foreground uppercase">
             Cookbooks
           </h2>
           <ul className="flex flex-col gap-1">
