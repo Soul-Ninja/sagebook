@@ -1,4 +1,5 @@
 import { BookOpen, ChefHat, CirclePlus, Settings, type LucideIcon } from 'lucide-react';
+import { Logo } from '@/components/shell/Logo';
 import { Link } from '@/components/Link';
 import { TimersTray } from '@/components/shell/Timers';
 import type { RouteName } from '@/hooks/useRoute';
@@ -29,7 +30,7 @@ export interface NavStatus {
 function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavStatus, 'route'>) {
   if (item.href === '/cook' && timerCount > 0) {
     return (
-      <span className="rounded-full bg-primary px-1.5 text-xs leading-5 font-semibold text-primary-foreground">
+      <span className="rounded-full bg-note-yellow px-1.5 font-mono text-xs leading-5 font-semibold text-walnut">
         {timerCount}
         <span className="sr-only"> {timerCount === 1 ? 'timer' : 'timers'}</span>
       </span>
@@ -37,7 +38,7 @@ function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavSt
   }
   if (item.href === '/settings' && claimNudge) {
     return (
-      <span className="size-2 rounded-full bg-destructive">
+      <span className="size-2 rounded-full bg-note-pink">
         <span className="sr-only">(claim your account)</span>
       </span>
     );
@@ -50,7 +51,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 bg-walnut pb-[env(safe-area-inset-bottom)] text-walnut-foreground shadow-[0_-6px_16px_-8px_rgb(42_29_21/0.5)] lg:hidden"
     >
       <ul className="grid grid-cols-4">
         {NAV.map((item) => {
@@ -61,11 +62,11 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs',
-                  active ? 'bg-accent font-semibold text-accent-foreground' : 'text-muted-foreground',
+                  'relative flex min-h-15 flex-col items-center justify-center gap-1 px-1 text-xs',
+                  active ? 'font-semibold text-white' : 'text-walnut-foreground/80 hover:text-white',
                 )}
               >
-                {active && <span aria-hidden className="absolute top-0 left-1/2 h-0.5 w-7 -translate-x-1/2 rounded-full bg-primary" />}
+                {active && <span aria-hidden className="pin-head absolute top-1 left-[calc(50%+0.8rem)] size-2.5!" />}
                 <span className="flex items-center gap-1">
                   <item.icon aria-hidden className="size-5" />
                   <Marker item={item} timerCount={timerCount} claimNudge={claimNudge} />
@@ -89,10 +90,9 @@ export function Sidebar({
   activeCookbookId,
 }: NavStatus & { cookbooks: Cookbook[]; activeCookbookId: string | null }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 overflow-y-auto border-r border-sidebar-border bg-sidebar p-5 text-sidebar-foreground lg:flex">
-      <p className="flex items-center gap-3 px-2 pt-3 pb-2 font-cookbook text-3xl leading-none tracking-tight">
-        <BookOpen aria-hidden className="size-6 shrink-0 text-sidebar-primary" />
-        Sagebook
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 overflow-y-auto bg-sidebar p-5 text-sidebar-foreground shadow-[6px_0_18px_-10px_rgb(42_29_21/0.6)] lg:flex">
+      <p className="px-2 pt-3 pb-2 text-[1.75rem] leading-none">
+        <Logo markClassName="size-9" />
       </p>
       <nav aria-label="Main">
         <ul className="flex flex-col gap-1">
@@ -105,7 +105,7 @@ export function Sidebar({
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex min-h-11 items-center gap-3 rounded-md border px-3',
-                    active ? 'border-sidebar-border bg-sidebar-accent font-semibold text-sidebar-accent-foreground' : 'border-transparent hover:bg-sidebar-accent',
+                    active ? 'border-sidebar-border bg-sidebar-accent font-semibold text-sidebar-accent-foreground' : 'border-transparent text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-white',
                   )}
                 >
                   <item.icon aria-hidden className="size-5" />
@@ -120,7 +120,7 @@ export function Sidebar({
 
       {cookbooks.length > 0 && (
         <nav aria-labelledby="sidebar-cookbooks">
-          <h2 id="sidebar-cookbooks" className="border-t border-sidebar-border px-3 pt-5 pb-2 text-xs font-semibold text-muted-foreground uppercase">
+          <h2 id="sidebar-cookbooks" className="border-t border-sidebar-border px-3 pt-5 pb-2 font-heading text-base font-bold text-sidebar-foreground">
             Cookbooks
           </h2>
           <ul className="flex flex-col gap-1">
@@ -133,7 +133,7 @@ export function Sidebar({
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'block min-h-11 truncate rounded-md px-3 py-2.5',
-                      active ? 'bg-sidebar-accent font-semibold' : 'hover:bg-sidebar-accent',
+                      active ? 'bg-sidebar-accent font-semibold text-white' : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-white',
                     )}
                     title={c.title}
                   >

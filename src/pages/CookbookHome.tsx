@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, Clock, MoreVertical, Plus, Search, Users } from 'lucide-react';
+import { Clock, MoreVertical, Plus, Search, Users } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
@@ -32,9 +32,9 @@ import { createCookbook, deleteCookbook, renameCookbook } from '@/services/recip
 import type { Cookbook } from '@/types/recipe';
 
 const chip = (active: boolean) =>
-  cn('inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm transition-colors', active
-    ? 'border-primary bg-primary font-medium text-primary-foreground'
-    : 'bg-card hover:bg-accent hover:text-accent-foreground');
+  cn('inline-flex min-h-11 shrink-0 items-center rounded-sm border px-3.5 text-sm shadow-[0_2px_4px_-1px_rgb(42_29_21/0.3)] transition-colors', active
+    ? 'border-walnut bg-note-yellow font-semibold text-walnut'
+    : 'border-transparent bg-card hover:bg-note-yellow/60');
 
 export default function CookbookHome() {
   const user = useUser();
@@ -141,9 +141,9 @@ export default function CookbookHome() {
       )}
 
       {nudge.show && (
-        <section aria-labelledby="claim-card" className="mb-4 rounded-lg border bg-card p-4">
-          <h2 id="claim-card" className="font-semibold">Keep your recipes safe — claim your account</h2>
-          <p className="mt-1 text-sm text-muted-foreground">You're using Sagebook as a guest. If you lose this device or clear its data, your recipes are gone.</p>
+        <section aria-labelledby="claim-card" className="sticky-note mb-5 rounded-sm p-4" data-tone="yellow">
+          <h2 id="claim-card" className="font-heading text-lg font-bold">Keep your recipes safe — claim your account</h2>
+          <p className="mt-1 text-sm">You're using Sagebook as a guest. If you lose this device or clear its data, your recipes are gone.</p>
           <div className="mt-3 flex gap-2">
             <Button asChild className="h-11"><Link href="/settings">Claim account</Link></Button>
             <Button variant="ghost" className="h-11" onClick={nudge.snooze}>Not now</Button>
@@ -164,7 +164,7 @@ export default function CookbookHome() {
             <span className="truncate">{c.title}</span>
           </Link>
         ))}
-        {!creating && <button type="button" className={chip(false)} onClick={() => setCreating(true)}>+ New cookbook</button>}
+        {!creating && <button type="button" className={cn(chip(false), 'gap-1')} onClick={() => setCreating(true)}><Plus aria-hidden className="size-4" />New cookbook</button>}
       </nav>
       {creating && (
         <form onSubmit={onCreate} className="mb-3 flex flex-wrap gap-2">
@@ -175,7 +175,7 @@ export default function CookbookHome() {
         </form>
       )}
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b pb-4 sm:mb-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-7">
         <div role="group" aria-label="Filters" className="flex flex-wrap gap-2">
           <button type="button" aria-pressed={quick} className={chip(quick)} onClick={() => setQuick(!quick)}>≤ 30 min</button>
           <button type="button" aria-pressed={makeAhead} className={chip(makeAhead)} onClick={() => setMakeAhead(!makeAhead)}>Make-ahead</button>
@@ -199,20 +199,21 @@ export default function CookbookHome() {
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-36" />)}
         </div>
       ) : empty === 'never' ? (
-        <section className="rounded-lg border bg-card px-5 py-9 text-center sm:py-12">
-          <BookOpen aria-hidden className="mx-auto mb-3 size-7 text-primary" />
-          <h2 className="font-cookbook text-2xl">Your cookbook is empty</h2>
+        <section className="index-card mx-auto max-w-xl px-5 pt-10 pb-9 text-center sm:pb-12">
+          <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
+          <h2 className="font-heading text-2xl font-bold">Your cookbook is empty</h2>
           <p className="mt-1 text-muted-foreground">Add a recipe once, then scale it and cook it hands-free.</p>
           <Button asChild className="mt-4 h-auto min-h-11 max-w-full whitespace-normal py-2"><Link href={newHref}>Add your first recipe</Link></Button>
         </section>
       ) : empty === 'scope' ? (
-        <section className="rounded-lg border bg-card px-5 py-8 text-center">
-          <h2 className="font-cookbook text-2xl wrap-anywhere">No recipes in {scope?.title ?? 'this cookbook'} yet</h2>
+        <section className="index-card mx-auto max-w-xl px-5 py-8 text-center">
+          <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
+          <h2 className="font-heading text-2xl font-bold wrap-anywhere">No recipes in {scope?.title ?? 'this cookbook'} yet</h2>
           <Button asChild className="mt-4 h-auto min-h-11 max-w-full whitespace-normal py-2"><Link href={newHref}>Add a recipe to {scope?.title ?? 'this cookbook'}</Link></Button>
         </section>
       ) : empty === 'filtered' ? (
-        <section className="rounded-lg border bg-card px-5 py-8 text-center">
-          <h2 className="font-cookbook text-2xl wrap-anywhere">{query.trim() ? `No recipes match "${query.trim()}"` : 'No recipes match these filters'}</h2>
+        <section className="index-card mx-auto max-w-xl px-5 py-8 text-center">
+          <h2 className="font-heading text-2xl font-bold wrap-anywhere">{query.trim() ? `No recipes match "${query.trim()}"` : 'No recipes match these filters'}</h2>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {query && <Button variant="outline" className="h-11" onClick={() => setQuery('')}>Clear search</Button>}
             {(quick || makeAhead) && <Button variant="outline" className="h-11" onClick={() => { setQuick(false); setMakeAhead(false); }}>Clear filters</Button>}
@@ -220,21 +221,23 @@ export default function CookbookHome() {
           </div>
         </section>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-x-5 gap-y-6 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((r) => (
             <li key={r.id}>
-              <Link href={`/r/${encodeURIComponent(r.id)}`} className="group flex h-full min-h-36 flex-col rounded-lg border bg-card p-4 text-card-foreground transition-colors hover:border-primary">
-                <div className="flex min-w-0 flex-1 items-start gap-3">
-                  {r.photoUrl && <img src={r.photoUrl} alt="" width={56} height={56} className="size-14 shrink-0 rounded-md object-cover" loading="lazy" />}
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-cookbook text-2xl leading-tight wrap-anywhere">{r.title}</h2>
-                    {!cookbookId && cookbooks.length > 1 && <p className="mt-1 truncate text-xs text-muted-foreground">{titleOf(r.cookbookId)}</p>}
-                  </div>
-                  <ArrowRight aria-hidden className="mt-1 size-4 shrink-0 text-primary" />
+              <Link
+                href={`/r/${encodeURIComponent(r.id)}`}
+                className="index-card group flex h-full min-h-40 flex-col px-4 pt-5 pb-4 transition-[translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_24px_-10px_rgb(42_29_21/0.45)]"
+              >
+                <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
+                <div className="index-card-rule flex min-w-0 items-start gap-3 pb-2">
+                  <h2 className="min-w-0 flex-1 font-heading text-2xl leading-tight font-bold wrap-anywhere">{r.title}</h2>
+                  {r.photoUrl && <img src={r.photoUrl} alt="" width={56} height={56} className="size-14 shrink-0 rotate-2 rounded-sm border-4 border-white object-cover shadow" loading="lazy" />}
                 </div>
-                <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-sm text-muted-foreground">
+                {r.riddle && <p className="mt-2 line-clamp-2 font-hand text-sm italic">{r.riddle}</p>}
+                <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 font-mono text-sm text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5"><Clock aria-hidden className="size-3.5" />{totalMinutes(r)} min</span>
                   <span className="inline-flex items-center gap-1.5"><Users aria-hidden className="size-3.5" />{r.baseServings} servings</span>
+                  {!cookbookId && cookbooks.length > 1 && <span className="ml-auto truncate font-sans text-xs">{titleOf(r.cookbookId)}</span>}
                 </div>
               </Link>
             </li>

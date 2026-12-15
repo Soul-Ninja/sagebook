@@ -105,6 +105,8 @@ export interface Recipe {
   cookbookId: string;
   authorId: string;
   title: string;
+  /** Optional rhyme or tagline shown on the recipe card. */
+  riddle?: string;
   baseServings: number;
   prepMinutes: number;
   cookMinutes: number;

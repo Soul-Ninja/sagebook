@@ -103,6 +103,7 @@ const recipeFields = z.object({
   cookbookId: id,
   authorId: id,
   title: text(200),
+  riddle: z.string().trim().max(280, 'At most 280 characters').optional(),
   baseServings: z.number().positive().max(1000),
   prepMinutes: minutes,
   cookMinutes: minutes,

@@ -151,7 +151,7 @@ function Session({ recipe }: { recipe: Recipe }) {
                       className={cn('flex min-h-14 w-full items-center gap-3 rounded-lg border p-3 text-left', checked && 'bg-muted text-muted-foreground line-through')}
                     >
                       <span className={cn('flex size-6 shrink-0 items-center justify-center rounded border', checked && 'bg-foreground text-background')}>{checked && <Check aria-hidden className="size-4" />}</span>
-                      <span><span className="font-semibold">{row.amount}</span> {row.ingredient.name}</span>
+                      <span><span className="font-mono font-semibold">{row.amount}</span> {row.ingredient.name}</span>
                     </button>
                   </li>
                 );
@@ -207,7 +207,7 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
         <ol className="space-y-2">
           {s.steps.map((st, i) => (
             <li key={st.id}>
-              <button type="button" onClick={() => { s.goTo(i); setOverview(false); }} className={cn('w-full rounded-lg border p-3 text-left', i === s.step && 'border-foreground')}>
+              <button type="button" onClick={() => { s.goTo(i); setOverview(false); }} className={cn('w-full rounded-md border p-3 text-left', i === s.step && 'border-2 border-pin')}>
                 <span className="font-semibold">Step {i + 1}{s.progress.done.includes(st.id) ? ' · done' : ''}</span>
                 <span className="line-clamp-2 block text-base">{st.text}</span>
               </button>
@@ -221,24 +221,31 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
 
   return (
     <div>
-      <p className="text-base text-muted-foreground" aria-live="polite">Step {s.step + 1} of {s.steps.length}{done ? ' · done' : ''}</p>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-heading text-xl font-bold" aria-live="polite">Step {s.step + 1} <span className="font-mono text-base font-normal text-sage">/ {s.steps.length}{done ? ' · done' : ''}</span></h2>
+        <Button variant="ghost" className="-mr-2 h-11 text-sage underline underline-offset-4" onClick={() => setOverview(true)}>All steps</Button>
+      </div>
       <p className="mt-2 text-[1.5em] leading-snug whitespace-pre-wrap">{step.text}</p>
 
       {!!step.ingredientIds?.length && (
-        <ul className="mt-4 space-y-1 text-base">
+        <ul className="sage-note mt-5 space-y-2 p-3 text-base">
           {step.ingredientIds.map((id) => {
             const row = byId.get(id);
-            return row ? <li key={id}><span className="font-semibold">{row.amount}</span> {row.ingredient.name}</li> : null;
+            return row ? <li key={id} className="flex items-center gap-2"><span aria-hidden className="pin-head size-3!" /><span className="font-mono font-semibold">{row.amount}</span> {row.ingredient.name}</li> : null;
           })}
         </ul>
       )}
 
       <StepTimer recipe={recipe} step={step} index={s.step} />
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        <Button variant={done ? 'secondary' : 'outline'} className="h-12" aria-pressed={done} onClick={() => s.toggleDone(step.id)}>{done ? 'Done ✓' : 'Mark step done'}</Button>
-        <Button variant="ghost" className="h-12" onClick={() => setOverview(true)}>All steps</Button>
-      </div>
+      <Button
+        variant="outline"
+        className={cn('mt-6 h-12 w-full border-2 border-sage text-base text-sage hover:bg-sage-tint', done && 'bg-sage-tint')}
+        aria-pressed={done}
+        onClick={() => s.toggleDone(step.id)}
+      >
+        <Check aria-hidden className="size-5!" />{done ? 'Done' : 'Mark step done'}
+      </Button>
     </div>
   );
 }
@@ -262,10 +269,10 @@ function StepTimer({ recipe, step, index }: { recipe: Recipe; step: StepBlock; i
     <div className="mt-6 space-y-3">
       {running
         ? <p className="text-base text-muted-foreground">This step's timer is running below.</p>
-        : <Button className="h-12 text-base" onClick={onStart}>Start {clockText(step.timerSeconds)} timer</Button>}
+        : <Button className="h-12 bg-sage text-base text-white hover:bg-sage/85" onClick={onStart}>Start <span className="font-mono">{clockText(step.timerSeconds)}</span> timer</Button>}
 
       {promptVisible && alerts.shouldAsk && (
-        <div className="rounded-lg border p-3 text-base">
+        <div className="sticky-note rounded-sm p-3 text-base" data-tone="yellow">
           {/* Benefit first, in context of the first timer; honest about the page having to stay alive. */}
           <p>Get an alert when this timer ends, even if you switch apps. Alerts work while Sagebook is still open in the background.</p>
           <div className="mt-2 flex gap-2">

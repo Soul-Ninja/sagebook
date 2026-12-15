@@ -31,6 +31,7 @@ flowchart LR
   - `canonicalIds: string[]` (indexed for ingredient-level filtering)
   - `scalingProfile?: Partial<Record<TasteTag, number>>` — the recipe's saved default taste (where the sliders start, 1 = unchanged). A cook's own slider moves and chosen servings are device-local view state and are never written back.
   - `photoUrl?: string` (Cloudinary `secure_url` from `src/services/images.ts`; rules accept only `https://res.cloudinary.com/…`)
+  - `riddle?: string` (≤ 280 chars): optional rhyme or tagline shown on the recipe card and in the recipe's sticky note
   - `deleted?: boolean` (soft-delete tombstone)
   - `updatedAt: Timestamp` — server time of the last write (`serverTimestamp()` on every create and update; rules require `== request.time`). Powers "recently edited" sorting. Editor forms validate a `RecipeDraft` (no `updatedAt`) with `recipeDraftSchema`; stored/backup recipes use `recipeSchema`.
 - **`events/{eventId}`**:

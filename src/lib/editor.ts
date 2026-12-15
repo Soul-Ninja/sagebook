@@ -26,6 +26,7 @@ export interface EditorDraft {
   authorId: string;
   cookbookId: string;
   title: string;
+  riddle: string;
   baseServings: string;
   prepMinutes: string;
   cookMinutes: string;
@@ -88,6 +89,7 @@ export function emptyDraft(id: string, authorId: string, cookbookId: string): Ed
     authorId,
     cookbookId,
     title: '',
+    riddle: '',
     baseServings: '4',
     prepMinutes: '0',
     cookMinutes: '0',
@@ -121,6 +123,7 @@ export function fromRecipe(r: Recipe): EditorDraft {
     authorId: r.authorId,
     cookbookId: r.cookbookId,
     title: r.title,
+    riddle: r.riddle ?? '',
     baseServings: String(r.baseServings),
     prepMinutes: String(r.prepMinutes),
     cookMinutes: String(r.cookMinutes),
@@ -265,12 +268,14 @@ export function toRecipeDraft(d: EditorDraft): { recipe: RecipeDraft; paths: { b
     ...new Set(blocks.flatMap((b) => (b.type === 'ingredient_group' ? b.ingredients.flatMap((i) => i.canonicalId ?? []) : []))),
   ];
   const url = d.sourceUrl.trim();
+  const riddle = (d.riddle ?? '').trim(); // drafts saved on this device before the riddle field have none
   return {
     recipe: {
       id: d.id,
       cookbookId: d.cookbookId,
       authorId: d.authorId,
       title: d.title,
+      ...(riddle ? { riddle } : {}),
       baseServings: num(d.baseServings),
       prepMinutes: num(d.prepMinutes),
       cookMinutes: num(d.cookMinutes),
@@ -342,6 +347,7 @@ export interface FieldError {
 
 const FIELD_LABELS: Record<string, string> = {
   title: 'Title',
+  riddle: 'Riddle',
   baseServings: 'Servings',
   prepMinutes: 'Prep minutes',
   cookMinutes: 'Cook minutes',

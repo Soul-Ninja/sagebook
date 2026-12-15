@@ -1,5 +1,6 @@
-import { BookOpen, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Logo } from '@/components/shell/Logo';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
 import { TimerChip } from '@/components/shell/Timers';
 import { Button } from '@/components/ui/button';
@@ -13,7 +14,14 @@ import { ensureDefaultCookbook } from '@/services/recipes';
 import type { User } from 'firebase/auth';
 
 function FullScreen({ children }: { children: ReactNode }) {
-  return <main className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">{children}</main>;
+  return (
+    <main className="flex min-h-dvh flex-col items-center justify-center p-6">
+      <div className="index-card flex max-w-sm flex-col items-center gap-4 px-6 py-8 text-center">
+        <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
+        {children}
+      </div>
+    </main>
+  );
 }
 
 /** Sign-in gate, then the shell. Pages render only once there is a user (guest or Google). */
@@ -30,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (auth.status === 'error') {
     return (
       <FullScreen>
-        <h1 className="text-xl font-semibold">
+        <h1 className="font-heading text-2xl font-bold">
           {auth.offline ? 'Sagebook needs a connection the first time it opens' : "Couldn't open Sagebook"}
         </h1>
         <p className="max-w-sm text-muted-foreground">
@@ -58,6 +66,7 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   const { timers } = useTimers();
   const status = { route: route.name, timerCount: timers.length, claimNudge: shouldNudgeClaim(user) };
   const cooking = route.name === 'cookSession'; // full-screen HUD: no nav, no chip
+  const board = route.name === 'home' || route.name === 'recipe'; // these lay out their own cards on the cork
   useTimerAlerts();
 
   // First run: a default cookbook, so the first recipe has somewhere to go (UI-PLAN §0).
@@ -81,19 +90,25 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
         <Sidebar {...status} cookbooks={cookbooks} activeCookbookId={route.search.get('cookbook')} />
       )}
       {!cooking && (
-        <header className="flex items-center gap-2.5 border-b bg-sidebar px-4 py-3 text-sidebar-foreground lg:hidden">
-          <BookOpen aria-hidden className="size-5 text-sidebar-primary" />
-          <span className="font-cookbook text-xl leading-none">Sagebook</span>
+        <header className="flex items-center bg-walnut px-4 py-2.5 text-walnut-foreground lg:hidden">
+          <Logo className="text-xl" markClassName="size-7" />
         </header>
       )}
       {!online && (
-        <p role="status" className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-muted px-4 py-1.5 text-sm">
+        <p role="status" className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-note-yellow px-4 py-1.5 text-sm text-walnut shadow-sm">
           <WifiOff aria-hidden className="size-4 shrink-0" />
           Offline — changes are saved on this device and sync when you reconnect.
         </p>
       )}
       <main className={cooking ? 'mx-auto max-w-5xl px-4 pt-4' : 'mx-auto max-w-5xl px-4 pt-6 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-8 lg:pt-10 lg:pb-10'}>
-        {children}
+        {board ? (
+          children
+        ) : (
+          <div className="index-card px-4 pt-6 pb-8 sm:px-8">
+            <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
+            {children}
+          </div>
+        )}
       </main>
       {!cooking && route.name !== 'cook' && <TimerChip />}{/* the Cook tab lists every timer itself */}
       {!cooking && <BottomNav {...status} />}

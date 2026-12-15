@@ -231,7 +231,19 @@ function Editor({ target }: { target: EditorTarget }) {
 
       <div className="space-y-4">
         <Field id="title" label="Title" errors={errorAt('title')}>
-          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-11" />
+          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-11 font-heading text-lg" />
+        </Field>
+
+        <Field id="riddle" label="Riddle (optional)" errors={errorAt('riddle')}>
+          <Textarea
+            id="field-riddle"
+            value={draft.riddle ?? ''}
+            maxLength={280}
+            rows={2}
+            placeholder="A rhyme or note for this recipe, shown on its card"
+            onChange={(e) => ed.update((d) => ({ ...d, riddle: e.target.value }))}
+            className="sticky-note font-hand text-base"
+          />
         </Field>
 
         {cookbooks.length > 1 && (
@@ -271,9 +283,9 @@ function Editor({ target }: { target: EditorTarget }) {
 
         <ol className="space-y-4">
           {draft.blocks.map((b, i) => (
-            <li key={b.id} id={`block-${i}`} className="rounded-lg border p-3">
+            <li key={b.id} id={`block-${i}`} className="rounded-md bg-muted p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold text-muted-foreground uppercase">{BLOCK_LABELS[b.type]}</h2>
+                <h2 className="font-heading text-base font-bold">{BLOCK_LABELS[b.type]}</h2>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="size-11" aria-label={`Options for ${blockName(draft, i)}`}>

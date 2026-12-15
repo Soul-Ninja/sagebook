@@ -15,7 +15,7 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
       role={done ? 'alert' : undefined}
       className={cn(
         'flex items-center gap-2 rounded-md border',
-        done ? 'border-destructive bg-destructive/10' : 'bg-background',
+        done ? 'border-pin bg-note-pink text-walnut' : 'border-sage bg-sage-tint',
         compact ? 'shadow-lg' : '',
       )}
     >
@@ -26,7 +26,7 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
         {done ? <BellRing aria-hidden className="size-4 shrink-0" /> : <TimerIcon aria-hidden className="size-4 shrink-0" />}
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{timer.label}</span>
-          <span className="text-sm tabular-nums text-muted-foreground">
+          <span className="font-mono text-sm tabular-nums text-sage">
             {paused ? 'paused · ' : ''}
             {formatCountdown(remainingMs(timer, now))}
           </span>
@@ -67,7 +67,7 @@ export function TimerChip() {
       {timers.length > 1 && (
         <Link
           href="/cook"
-          className="flex min-h-12 min-w-12 items-center justify-center rounded-md border bg-background px-3 text-sm font-medium shadow-lg"
+          className="flex min-h-12 min-w-12 items-center justify-center rounded-md border border-sage bg-sage-tint px-3 font-mono text-sm font-semibold text-sage shadow-lg"
           aria-label={`${timers.length - 1} more ${timers.length === 2 ? 'timer' : 'timers'}, open Cook`}
         >
           +{timers.length - 1}
@@ -83,7 +83,7 @@ export function TimersTray() {
   if (!timers.length) return null;
   return (
     <section aria-labelledby="sidebar-timers" className="mt-auto">
-      <h2 id="sidebar-timers" className="px-3 pb-1 text-xs font-medium text-muted-foreground uppercase">
+      <h2 id="sidebar-timers" className="px-3 pb-1 font-heading text-base font-bold text-sidebar-foreground">
         Timers
       </h2>
       <ul className="flex flex-col gap-2">

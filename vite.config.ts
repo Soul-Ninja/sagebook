@@ -37,8 +37,8 @@ export default defineConfig({
         name: 'Sagebook',
         short_name: 'Sagebook',
         description: 'Your personal cookbook with smart scaling and hands-free cooking.',
-        theme_color: '#3b2a1a',
-        background_color: '#ffffff',
+        theme_color: '#2a1d15',
+        background_color: '#c99a68',
         display: 'standalone',
         start_url: '/',
         icons: [

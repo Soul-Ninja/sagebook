@@ -335,6 +335,7 @@ describe('Zod and rules agree on limits', () => {
     recipe({
       id: 'max',
       title: x(200),
+      riddle: x(280),
       baseServings: 1000,
       prepMinutes: 10_080,
       cookMinutes: 10_080,
@@ -358,6 +359,7 @@ describe('Zod and rules agree on limits', () => {
 
   test.each([
     ['title', { title: x(201) }],
+    ['riddle', { riddle: x(281) }],
     ['baseServings', { baseServings: 1001 }],
     ['prepMinutes', { prepMinutes: 10_081 }],
     ['cookMinutes', { cookMinutes: 10_081 }],

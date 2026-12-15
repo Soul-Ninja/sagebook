@@ -1,14 +1,27 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "./assets/fonts/fonts.css";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Geist Variable', sans-serif;
-    --font-cookbook: Georgia, 'Times New Roman', serif;
+    --font-heading: 'Shantell Sans', 'Comic Sans MS', cursive;
+    --font-hand: 'Shantell Sans', 'Comic Sans MS', cursive;
+    --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+    --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
+    --font-cookbook: var(--font-heading);
+    --color-cork: var(--cork);
+    --color-cork-deep: var(--cork-deep);
+    --color-walnut: var(--walnut);
+    --color-walnut-foreground: var(--walnut-foreground);
+    --color-pin: var(--pin);
+    --color-sage: var(--sage);
+    --color-sage-tint: var(--sage-tint);
+    --color-note-green: var(--note-green);
+    --color-note-pink: var(--note-pink);
+    --color-note-yellow: var(--note-yellow);
+    --color-rule: var(--rule);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -50,38 +63,51 @@
 }
 
 :root {
-    --background: #faf6ed;
-    --foreground: #30271e;
-    --card: #fffcf5;
-    --card-foreground: #30271e;
-    --popover: #fffcf5;
-    --popover-foreground: #30271e;
-    --primary: #354b3c;
-    --primary-foreground: #fffaf0;
-    --secondary: #ede4d3;
-    --secondary-foreground: #453528;
-    --muted: #eee6d7;
-    --muted-foreground: #665748;
-    --accent: #e7ecdf;
-    --accent-foreground: #293e31;
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: #dfd1b9;
-    --input: #9b876e;
-    --ring: #52705a;
+    /* The Case Board: cork ground, walnut frame, index cards, pin red, Sage teal, sticky notes. */
+    --cork: #c99a68;
+    --cork-deep: #b8875a;
+    --walnut: #2a1d15;
+    --walnut-foreground: #f3e6d3;
+    --pin: #b8322a;
+    --sage: #1a6874;
+    --sage-tint: #e6f2f3;
+    --note-green: #a6d97a;
+    --note-pink: #f6b3cf;
+    --note-yellow: #f7dd72;
+    --rule: #eba7a2;
+
+    --background: #fbfaf6; /* components sit on card stock; the cork is only the page behind them */
+    --foreground: #2a1d15;
+    --card: #fbfaf6;
+    --card-foreground: #2a1d15;
+    --popover: #fbfaf6;
+    --popover-foreground: #2a1d15;
+    --primary: var(--pin);
+    --primary-foreground: #fffaf4;
+    --secondary: #efe8dc;
+    --secondary-foreground: #3b2a1e;
+    --muted: #f1ebe1;
+    --muted-foreground: #4d3727;
+    --accent: #f4e3dc;
+    --accent-foreground: #6e1e18;
+    --destructive: #a3241c;
+    --border: #e2d7c7;
+    --input: #8f7a66;
+    --ring: var(--sage);
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: #f0e7d7;
-    --sidebar-foreground: #3a3025;
-    --sidebar-primary: #354b3c;
-    --sidebar-primary-foreground: #fffaf0;
-    --sidebar-accent: #e1e7d9;
-    --sidebar-accent-foreground: #293e31;
-    --sidebar-border: #d9c8ad;
-    --sidebar-ring: #52705a;
+    --radius: 0.375rem;
+    --sidebar: var(--walnut);
+    --sidebar-foreground: var(--walnut-foreground);
+    --sidebar-primary: var(--pin);
+    --sidebar-primary-foreground: #fffaf4;
+    --sidebar-accent: #3d2b1f;
+    --sidebar-accent-foreground: #fffaf4;
+    --sidebar-border: #4a3628;
+    --sidebar-ring: #7fc7d1;
 }
 
 .dark {
@@ -123,7 +149,24 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-cork text-foreground;
+    /* cork grain: two offset dot fields, so the board reads as cork rather than flat tan */
+    background-image:
+      radial-gradient(var(--cork-deep) 0.9px, transparent 1.3px),
+      radial-gradient(color-mix(in oklab, var(--cork), white 18%) 0.8px, transparent 1.2px);
+    background-size: 7px 7px, 11px 11px;
+    background-position: 0 0, 3px 5px;
+    -webkit-tap-highlight-color: transparent;
+    }
+  ::selection {
+    background: var(--note-yellow);
+    color: var(--walnut);
+    }
+  :focus-visible {
+    outline-color: var(--sage);
+    }
+  h1, h2, h3 {
+    text-wrap: balance;
     }
   html {
     @apply font-sans;
@@ -149,4 +192,75 @@ body[data-action-bar] {
   body[data-action-bar] {
     --toast-bottom: 24px;
   }
+}
+
+/* ---------- The Case Board ---------- */
+.font-hand { font-family: var(--font-hand); }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* An index card pinned to the board: white stock, a soft lift, one pale red rule under the heading. */
+.index-card {
+  position: relative;
+  background: var(--card);
+  color: var(--card-foreground);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--cork-deep), black 18%), 0 8px 18px -6px rgb(42 29 21 / 0.35);
+}
+.index-card-rule {
+  border-bottom: 2px solid var(--rule);
+}
+
+/* A push pin: a domed red head. */
+.pin-head {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 30%, #e86a5f 0 22%, var(--pin) 55%, #7d1d17 100%);
+  box-shadow: 0 2px 2px rgb(42 29 21 / 0.35);
+  flex: none;
+}
+.pin-head[data-state='unused'] {
+  background: transparent;
+  border: 2px dashed var(--pin);
+  box-shadow: none;
+}
+
+/* Sticky notes keep their colour and a slight peel shadow. */
+.sticky-note {
+  background: var(--note-green);
+  color: var(--walnut);
+  box-shadow: 0 6px 10px -4px rgb(42 29 21 / 0.35);
+}
+.sticky-note[data-tone='pink'] { background: var(--note-pink); }
+.sticky-note[data-tone='yellow'] { background: var(--note-yellow); }
+
+/* The Sage: analysis notes framed in teal. */
+.sage-note {
+  border: 2px solid var(--sage);
+  background: var(--sage-tint);
+  border-radius: 6px;
+}
+.sage-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sage);
+}
+
+/* Thread: drawn once along its path. */
+.thread-path {
+  stroke: var(--pin);
+  stroke-width: 2;
+  fill: none;
+  stroke-linecap: round;
+  stroke-dasharray: var(--len, 1000);
+  stroke-dashoffset: var(--len, 1000);
+  animation: thread-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes thread-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .thread-path { animation: none; stroke-dashoffset: 0; }
 }

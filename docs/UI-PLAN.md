@@ -65,7 +65,8 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 3. **Search field** — matches recipe title and ingredient names (client-side over the cached list; Firestore has no full-text and the data set is small; works offline).
 4. **Cookbook chips** (horizontal scroll): `All` · each cookbook · `+ New cookbook`. Single-select (`rule/control-matches-cardinality`: few, visible options).
 5. **Filter chips** (multi-select toggles): `≤ 30 min` (prep + cook) · `Make-ahead` (`holdsWell`). Nothing else in 1A (`rule/smallest-intervention`).
-6. **Recipe list**: card = title, total time, servings, cookbook name (only under `All`), photo when `photoUrl` is set, otherwise a typographic card. Whole card is one link to `/r/:id`.
+6. **Recipe list**: pinned index card = title, riddle (when set), total time, servings, cookbook name (only under `All`), photo when `photoUrl` is set. Whole card is one link to `/r/:id`.
+   - **Ingredient threads (recipe page):** each ingredient has a pin; tapping it lists "Used in Step 2 · Step 4" and draws a thread to those steps. A step uses an ingredient when the editor links it or its text names it (`src/lib/threads.ts`); an unused ingredient shows a dashed pin.
 7. Overflow menu: `Deleted recipes`, `Rename cookbook`, `Delete cookbook` (empty cookbooks only).
 
 Desktop: cookbook chips move to the sidebar; list becomes a responsive grid; search + filters stay above it.

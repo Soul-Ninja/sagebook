@@ -60,6 +60,7 @@ rules_version = '2';
 //               move it, and only to a cookbook they own or collaborate on)
 //   authorId: string (== creator uid, immutable)
 //   title: string (1–200)
+//   riddle?: string (≤ 280)
 //   baseServings: number (> 0, ≤ 1000)
 //   prepMinutes, cookMinutes: int (0–10080)
 //   makeAheadHours: number (0–720)
@@ -194,7 +195,7 @@ service cloud.firestore {
       return hasExactly(d,
           ['id', 'cookbookId', 'authorId', 'title', 'baseServings', 'prepMinutes', 'cookMinutes',
            'makeAheadHours', 'holdsWell', 'source', 'blocks', 'canonicalIds', 'updatedAt'],
-          ['forkedFrom', 'scalingProfile', 'photoUrl', 'deleted'])
+          ['forkedFrom', 'scalingProfile', 'photoUrl', 'deleted', 'riddle'])
         && d.id == recipeId
         && isId(d.cookbookId)
         && isId(d.authorId)
@@ -213,6 +214,7 @@ service cloud.firestore {
         && (!('scalingProfile' in d) || isValidScalingProfile(d.scalingProfile))
         && (!('photoUrl' in d) || (isUrl(d.photoUrl) && d.photoUrl.matches('^https://res\\.cloudinary\\.com/.+')))
         && (!('deleted' in d) || d.deleted is bool)
+        && (!('riddle' in d) || isText(d.riddle, 0, 280))
         && d.updatedAt == request.time;
     }
 
