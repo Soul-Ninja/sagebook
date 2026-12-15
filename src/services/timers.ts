@@ -8,6 +8,7 @@ export interface Timer {
   endsAt: number | null; // ms epoch while running; null while paused
   remainingMs: number; // frozen remaining time while paused
   notified?: boolean; // the finish alert fired (persisted, so a reload doesn't alert again)
+  totalMs?: number; // full length, for the Sage dial; absent on timers started before it existed
 }
 
 const KEY = 'sagebook.timers';
@@ -16,6 +17,12 @@ let cache: Timer[] | null = null;
 
 export function remainingMs(t: Timer, now: number): number {
   return t.endsAt === null ? t.remainingMs : t.endsAt - now;
+}
+
+/** Share of the timer used up, 0–1; null when the full length isn't known. */
+export function elapsedFraction(t: Timer, now: number): number | null {
+  if (!t.totalMs) return null;
+  return Math.min(1, Math.max(0, 1 - remainingMs(t, now) / t.totalMs));
 }
 
 export function isFinished(t: Timer, now: number): boolean {
@@ -72,7 +79,7 @@ export function subscribe(listener: () => void): () => void {
 }
 
 export function startTimer(recipeId: string, label: string, seconds: number, now = Date.now()): Timer {
-  const timer: Timer = { id: crypto.randomUUID(), recipeId, label, endsAt: now + seconds * 1000, remainingMs: 0 };
+  const timer: Timer = { id: crypto.randomUUID(), recipeId, label, endsAt: now + seconds * 1000, remainingMs: 0, totalMs: seconds * 1000 };
   save([...getTimers(), timer]);
   return timer;
 }
@@ -91,10 +98,11 @@ export function resumeTimer(id: string, now = Date.now()): void {
 
 /** +1 min etc. Extending a finished timer restarts it from now. */
 export function extendTimer(id: string, ms: number, now = Date.now()): void {
-  update(id, (t) => ({
-    ...(t.endsAt === null ? { ...t, remainingMs: t.remainingMs + ms } : { ...t, endsAt: Math.max(t.endsAt, now) + ms }),
-    notified: false, // it will finish again
-  }));
+  update(id, (t) => {
+    const next = t.endsAt === null ? { ...t, remainingMs: t.remainingMs + ms } : { ...t, endsAt: Math.max(t.endsAt, now) + ms };
+    const left = remainingMs(next, now);
+    return { ...next, notified: false, ...(t.totalMs !== undefined && { totalMs: Math.max(t.totalMs, left) }) }; // it will finish again
+  });
 }
 
 export function markNotified(id: string): void {

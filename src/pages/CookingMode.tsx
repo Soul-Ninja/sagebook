@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Minus, MoreVertical, Plus, SunMedium } from 'lucide-react';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
@@ -83,6 +83,12 @@ function Session({ recipe }: { recipe: Recipe }) {
   const [hideWakeBanner, setHideWakeBanner] = useState(false);
   const big = s.progress.larger;
 
+  // The Sage's display: the whole page (and menus/toasts it opens) switches to the dark readout, before first paint.
+  useLayoutEffect(() => {
+    document.body.classList.add('sage-hud');
+    return () => document.body.classList.remove('sage-hud');
+  }, []);
+
   const onReset = () => {
     const undo = s.reset();
     // Top: the bottom dock grows with each running timer, so no bottom offset clears it.
@@ -95,8 +101,8 @@ function Session({ recipe }: { recipe: Recipe }) {
         <Button asChild variant="ghost" size="icon" className="size-12 shrink-0">
           <Link href={`/r/${encodeURIComponent(recipe.id)}`} aria-label="Exit cooking mode"><ArrowLeft aria-hidden /></Link>
         </Button>
-        <h1 tabIndex={-1} className="min-w-0 flex-1 truncate text-xl font-semibold outline-none" title={recipe.title}>{recipe.title}</h1>
-        {wake === 'on' && <span className="hidden items-center gap-1 text-xs text-muted-foreground sm:inline-flex"><SunMedium aria-hidden className="size-4" />Screen stays on</span>}
+        <h1 tabIndex={-1} className="min-w-0 flex-1 truncate font-heading text-2xl font-bold outline-none" title={recipe.title}>{recipe.title}</h1>
+        {wake === 'on' && <span className="hidden items-center gap-1 font-mono text-xs text-sage sm:inline-flex"><SunMedium aria-hidden className="size-4" />Screen stays on</span>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-12" aria-label="Cooking options"><MoreVertical aria-hidden /></Button>
@@ -119,7 +125,7 @@ function Session({ recipe }: { recipe: Recipe }) {
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
         <span className="inline-flex items-center gap-1">
           <Button variant="outline" size="icon" className="size-11" aria-label="Fewer servings" disabled={view.servings <= 1} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
-          <span className="min-w-24 text-center" aria-live="polite">{view.servings} servings</span>
+          <span className="min-w-24 text-center font-mono" aria-live="polite">{view.servings} servings</span>
           <Button variant="outline" size="icon" className="size-11" aria-label="More servings" onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
         </span>
         <label className="inline-flex min-h-11 items-center gap-2">
@@ -150,7 +156,7 @@ function Session({ recipe }: { recipe: Recipe }) {
                       onClick={() => s.toggleChecked(row.ingredient.id)}
                       className={cn('flex min-h-14 w-full items-center gap-3 rounded-lg border p-3 text-left', checked && 'bg-muted text-muted-foreground line-through')}
                     >
-                      <span className={cn('flex size-6 shrink-0 items-center justify-center rounded border', checked && 'bg-foreground text-background')}>{checked && <Check aria-hidden className="size-4" />}</span>
+                      <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-sage', checked && 'bg-sage text-sage-foreground')}>{checked && <Check aria-hidden className="size-4" />}</span>
                       <span><span className="font-mono font-semibold">{row.amount}</span> {row.ingredient.name}</span>
                     </button>
                   </li>
@@ -221,11 +227,23 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
 
   return (
     <div>
+      {/* The Sage's step track: done steps filled, the current one pinned. The heading carries the same count in words. */}
+      <ol aria-hidden className="mb-4 flex gap-1.5">
+        {s.steps.map((st, i) => (
+          <li
+            key={st.id}
+            className={cn(
+              'h-1.5 flex-1 rounded-full',
+              i === s.step ? 'bg-primary' : s.progress.done.includes(st.id) ? 'bg-sage' : 'bg-sage/20',
+            )}
+          />
+        ))}
+      </ol>
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-heading text-xl font-bold" aria-live="polite">Step {s.step + 1} <span className="font-mono text-base font-normal text-sage">/ {s.steps.length}{done ? ' · done' : ''}</span></h2>
         <Button variant="ghost" className="-mr-2 h-11 text-sage underline underline-offset-4" onClick={() => setOverview(true)}>All steps</Button>
       </div>
-      <p className="mt-2 text-[1.5em] leading-snug whitespace-pre-wrap">{step.text}</p>
+      <p className="mt-3 text-[1.5em] leading-snug font-medium whitespace-pre-wrap">{step.text}</p>
 
       {!!step.ingredientIds?.length && (
         <ul className="sage-note mt-5 space-y-2 p-3 text-base">
@@ -269,7 +287,7 @@ function StepTimer({ recipe, step, index }: { recipe: Recipe; step: StepBlock; i
     <div className="mt-6 space-y-3">
       {running
         ? <p className="text-base text-muted-foreground">This step's timer is running below.</p>
-        : <Button className="h-12 bg-sage text-base text-white hover:bg-sage/85" onClick={onStart}>Start <span className="font-mono">{clockText(step.timerSeconds)}</span> timer</Button>}
+        : <Button className="h-12 bg-sage text-base text-sage-foreground hover:bg-sage/85" onClick={onStart}>Start <span className="font-mono">{clockText(step.timerSeconds)}</span> timer</Button>}
 
       {promptVisible && alerts.shouldAsk && (
         <div className="sticky-note rounded-sm p-3 text-base" data-tone="yellow">

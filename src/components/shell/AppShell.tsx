@@ -66,7 +66,7 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   const { timers } = useTimers();
   const status = { route: route.name, timerCount: timers.length, claimNudge: shouldNudgeClaim(user) };
   const cooking = route.name === 'cookSession'; // full-screen HUD: no nav, no chip
-  const board = route.name === 'home' || route.name === 'recipe'; // these lay out their own cards on the cork
+  const board = route.name === 'home' || route.name === 'recipe' || cooking; // these lay out their own surfaces
   useTimerAlerts();
 
   // First run: a default cookbook, so the first recipe has somewhere to go (UI-PLAN §0).

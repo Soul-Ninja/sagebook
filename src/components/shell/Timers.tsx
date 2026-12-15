@@ -3,7 +3,28 @@ import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
 import { useTimers } from '@/hooks/useTimers';
 import { cn } from '@/lib/utils';
-import { extendTimer, formatCountdown, isFinished, pauseTimer, remainingMs, removeTimer, resumeTimer, type Timer } from '@/services/timers';
+import { elapsedFraction, extendTimer, formatCountdown, isFinished, pauseTimer, remainingMs, removeTimer, resumeTimer, type Timer } from '@/services/timers';
+
+/** The Sage's dial: twelve clock ticks round a ring that fills as the timer runs. Decorative; the countdown text carries the value. */
+export function SageDial({ timer, now, className }: { timer: Timer; now: number; className?: string }) {
+  const done = isFinished(timer, now);
+  const used = done ? 1 : (elapsedFraction(timer, now) ?? 0);
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden className={cn('shrink-0', className)}>
+      <circle cx="24" cy="24" r="22.5" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1" />
+      {Array.from({ length: 12 }, (_, i) => (
+        <line key={i} x1="24" y1="2.5" x2="24" y2={i % 3 ? 5 : 7} stroke="currentColor" strokeOpacity={i % 3 ? 0.4 : 0.8} strokeWidth="1" transform={`rotate(${i * 30} 24 24)`} />
+      ))}
+      <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="3" />
+      <circle
+        cx="24" cy="24" r="15" fill="none" stroke={done ? 'var(--pin)' : 'currentColor'} strokeWidth="3" strokeLinecap="round"
+        pathLength={1} strokeDasharray={`${used} 1`} transform="rotate(-90 24 24)"
+        className="transition-[stroke-dasharray] duration-1000 ease-linear motion-reduce:transition-none"
+      />
+      <circle cx="24" cy="24" r="2.5" fill={done ? 'var(--pin)' : 'currentColor'} />
+    </svg>
+  );
+}
 
 /** One timer. `controls` adds +1 min / Pause / Stop (Cooking Mode); otherwise only a finished timer gets Dismiss. */
 export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now: number; compact?: boolean; controls?: boolean }) {
@@ -23,10 +44,16 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
         href={`/cook/${encodeURIComponent(timer.recipeId)}`}
         className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-3 py-1.5"
       >
-        {done ? <BellRing aria-hidden className="size-4 shrink-0" /> : <TimerIcon aria-hidden className="size-4 shrink-0" />}
+        {controls ? (
+          <SageDial timer={timer} now={now} className={cn('size-11', done ? 'text-walnut' : 'text-sage')} />
+        ) : done ? (
+          <BellRing aria-hidden className="size-4 shrink-0" />
+        ) : (
+          <TimerIcon aria-hidden className="size-4 shrink-0" />
+        )}
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{timer.label}</span>
-          <span className="font-mono text-sm tabular-nums text-sage">
+          <span className={cn('font-mono tabular-nums', done ? 'text-walnut' : 'text-sage', controls ? 'text-lg font-semibold' : 'text-sm')}>
             {paused ? 'paused · ' : ''}
             {formatCountdown(remainingMs(timer, now))}
           </span>

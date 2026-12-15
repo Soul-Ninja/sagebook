@@ -18,6 +18,7 @@
     --color-pin: var(--pin);
     --color-sage: var(--sage);
     --color-sage-tint: var(--sage-tint);
+    --color-sage-foreground: var(--sage-foreground);
     --color-note-green: var(--note-green);
     --color-note-pink: var(--note-pink);
     --color-note-yellow: var(--note-yellow);
@@ -71,6 +72,7 @@
     --pin: #b8322a;
     --sage: #1a6874;
     --sage-tint: #e6f2f3;
+    --sage-foreground: #ffffff;
     --note-green: #a6d97a;
     --note-pink: #f6b3cf;
     --note-yellow: #f7dd72;
@@ -264,3 +266,40 @@ body[data-action-bar] {
 @media (prefers-reduced-motion: reduce) {
   .thread-path { animation: none; stroke-dashoffset: 0; }
 }
+
+/* ---------- The Sage's display (Cooking Mode) ----------
+   The board goes dark: a slate-teal field with faint concentric rings, light ink, bright Sage teal.
+   Set on <body> so menus and toasts opened from Cooking Mode share it. */
+.sage-hud {
+  --sage: #7fd0dc;
+  --sage-tint: #123b43;
+  --sage-foreground: #0c1f23;
+  --background: #112a2f;
+  --foreground: #eef1ec;
+  --card: #133038;
+  --card-foreground: #eef1ec;
+  --popover: #133038;
+  --popover-foreground: #eef1ec;
+  --primary: #c93b31;
+  --primary-foreground: #ffffff;
+  --secondary: #17363d;
+  --secondary-foreground: #eef1ec;
+  --muted: #17363d;
+  --muted-foreground: #a8c9cc;
+  --accent: #1b4049;
+  --accent-foreground: #ffffff;
+  --border: #2b5961;
+  --input: #4d8790;
+  --ring: #7fd0dc;
+  color-scheme: dark;
+}
+body.sage-hud {
+  background-color: #0c1f23;
+  background-image:
+    repeating-radial-gradient(circle at 92% -4%, transparent 0 63px, rgb(127 208 220 / 0.09) 64px 65px),
+    repeating-radial-gradient(circle at -6% 104%, transparent 0 95px, rgb(127 208 220 / 0.06) 96px 97px);
+  background-size: auto;
+  background-attachment: fixed;
+  color: var(--foreground);
+}
+body.sage-hud ::selection { background: var(--sage); color: #0c1f23; }

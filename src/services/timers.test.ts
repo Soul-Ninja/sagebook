@@ -75,6 +75,17 @@ describe('timer store', () => {
     expect(T.getTimers()[0]!.remainingMs).toBe(120_000);
   });
 
+  test('elapsed fraction follows the full length, which grows when extended past it', () => {
+    const { id } = T.startTimer('r1', 'Rice', 600, NOW);
+    expect(T.elapsedFraction(T.getTimers()[0]!, NOW + 150_000)).toBe(0.25);
+    expect(T.elapsedFraction(T.getTimers()[0]!, NOW + 900_000)).toBe(1);
+    T.extendTimer(id, 60_000, NOW + 590_000); // 10 s left → 70 s, still under 600 s
+    expect(T.getTimers()[0]!.totalMs).toBe(600_000);
+    T.extendTimer(id, 600_000, NOW + 590_000); // 670 s left → the dial's full length becomes 670 s
+    expect(T.getTimers()[0]!.totalMs).toBe(670_000);
+    expect(T.elapsedFraction({ id: 'old', recipeId: 'r', label: 'x', endsAt: NOW + 1000, remainingMs: 0 }, NOW)).toBeNull();
+  });
+
   test('finished, ordering and removal', () => {
     const a = T.startTimer('r1', 'Long', 900, NOW);
     const b = T.startTimer('r1', 'Short', 60, NOW);
