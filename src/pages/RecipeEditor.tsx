@@ -231,7 +231,7 @@ function Editor({ target }: { target: EditorTarget }) {
 
       <div className="space-y-4">
         <Field id="title" label="Title" errors={errorAt('title')}>
-          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-11 font-heading text-lg" />
+          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-11 font-hand text-xl" />
         </Field>
 
         <Field id="riddle" label="Riddle (optional)" errors={errorAt('riddle')}>
@@ -285,7 +285,7 @@ function Editor({ target }: { target: EditorTarget }) {
           {draft.blocks.map((b, i) => (
             <li key={b.id} id={`block-${i}`} className="rounded-md bg-muted p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="font-heading text-base font-bold">{BLOCK_LABELS[b.type]}</h2>
+                <h2 className="font-hand-caps text-lg">{BLOCK_LABELS[b.type]}</h2>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="size-11" aria-label={`Options for ${blockName(draft, i)}`}>
@@ -326,7 +326,7 @@ function Editor({ target }: { target: EditorTarget }) {
       </div>
 
       {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-2 border-t bg-background p-3 lg:static lg:mt-6 lg:border-0 lg:p-0">
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 hud-panel-mobile flex items-center justify-end gap-2 border-t bg-background p-3 lg:static lg:mt-6 lg:border-0 lg:p-0">
         <p className="mr-auto text-xs text-muted-foreground" aria-live="polite">{ed.dirty ? 'Draft saved on this device' : ''}</p>
         {!isNew && ed.dirty && (
           <AlertDialog>

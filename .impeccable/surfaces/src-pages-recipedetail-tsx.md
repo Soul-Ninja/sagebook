@@ -6,21 +6,21 @@ related_targets: ["src/components/shell/AppShell.tsx","src/pages/CookbookHome.ts
 ---
 
 ## Scope
-The whole Sagebook app (Operate mode): shell and navigation, Home, recipe page, editor, Cooking Mode, Settings. Recipe page is the lead surface.
+The whole Sagebook app (Operate mode): shell, Home, recipe page (lead), editor, Settings, Cooking Mode. Replaces the Case Board world.
 
 ## Audience and job
-Home cooks, phone on the counter, messy hands; desktop for browsing and editing. Find a recipe, scale it, cook it.
+Home cooks, phone on the counter; desktop for browsing and editing. Find a recipe, scale it, cook it.
 
 ## Constraints
-Standard web controls only; keep every existing behaviour, route, label and state. Self-hosted fonts (offline PWA). Light theme: kitchen daylight.
+Standard web controls; keep every route, behaviour, label and state. Self-hosted fonts. Keep ingredient threads, the Sage scaler note and the dark Cooking Mode (user, 2026-12-17). No show logos, characters, artwork or fictional ingredient names.
 
 ## Direction contract
-THESIS: Your recipes are cards pinned to a corkboard and the sage strings each ingredient to the steps that use it. Refuses the category default of a white page, hero photo and checklist.
-OWN-WORLD: Cork ground #c99a68 with a fine dot grain; walnut frame #2a1d15 for nav and sidebar; index-card white #fbfaf6 with one pale red rule under the title; pin red #c2352b for primary and selection; Sage teal #1d6f7a for analysis notes; sticky-note green #9bd36d and pink #f5a8c8 for riddles and step tags. Shantell Sans for titles and riddles, Atkinson Hyperlegible Next for UI, Atkinson Hyperlegible Mono for amounts and the sage's maths.
-STORY: The cook sees their recipe as a personal card, understands why each amount changed, taps an ingredient to see where it goes, and starts cooking.
-FIRST VIEWPORT: Phone: walnut-framed cork board; recipe index card fills the width; marker title top-left, riddle sticky note to its right; Sage servings note with stepper and the "×2 · garlic ×1.6" readout; ingredient rows with a red pin each; Start cooking is the red primary button directly under the meta line.
-FORM: The Case Board, candidate 5 of 7. seed:570b6a27f73a0aa9. Signature interaction: ingredient threads, tap a pin and red thread runs to the steps that use it (solid used, dashed unused). Motion: the thread draws in once along its path.
+THESIS: A Great-Sage analysis world (Tensura opening: slate, lilac-white, rings, diagonal cuts, rare signal colour) that holds handwritten Just Add Magic recipe pages. Refuses the plain log-book card list.
+OWN-WORLD: Slate field #0d1219 with a faint diamond lattice and slowly turning hairline rings with clock numerals; slate panels #151d28 with steel hairlines and one cut corner; recipe pages in lilac-white #ece8f5 with ink #1b1f2b. Signals used rarely and by job: crimson #e5354d action and threads, cyan #5ce6f2 the Sage's analysis, violet #9a6cf2 riddles, gold #f2cf3a timers, azure #3d9cf0 focus. Cabin Sketch for drawn titles and the wordmark, Patrick Hand / Patrick Hand SC for recipe writing, Atkinson Hyperlegible Next for UI, Atkinson Hyperlegible Mono for the Sage's numbers.
+STORY: The cook opens a recipe like a page from a magic recipe book, reads its rhyme, lets the Sage scale it and show where each ingredient goes, then cooks from the Sage's display.
+FIRST VIEWPORT: Phone: slate top bar with a diagonal lower cut and the Sagebook wordmark; a lilac-white page fills the width: drawn title centred over a faint ring, the riddle in hand-printed caps beneath, meta line, crimson Start cooking; the 《Sage》 servings message below in a slate panel with a cyan hairline.
+FORM: seed: none (pinned). "i need you to use logo and way of writing the recipe of just add magic but the style and color dynamic and effect should be of tensura reincarnated as a slime"; recipe = "Light page on dark world". Signature: ingredient threads as glowing crimson analysis lines; the background rings turn once a minute.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 ## Unresolved
-Recipe riddle field added in this build; app icon PNGs still the old ones (no image converter on this machine).
+App icon PNGs not regenerated (no image converter on this machine).

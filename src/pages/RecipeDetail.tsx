@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
+import { Dial } from '@/components/shell/SageRings';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -46,7 +47,6 @@ export default function RecipeDetail({ recipeId }: { recipeId: string }) {
     // Same message for missing and not-yours: no existence leak.
     return (
       <div className="index-card px-4 pt-7 pb-6 sm:px-8">
-        <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
         <PageTitle>Recipe not found</PageTitle>
         <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-4">Go to your cookbook</Link>
       </div>
@@ -97,74 +97,69 @@ function Detail({ recipe }: { recipe: Recipe }) {
   const selectedSteps = new Set((selected && threads.get(selected)?.map((s) => s.id)) || []);
 
   return (
-    <article className="index-card relative px-4 pt-7 pb-8 sm:px-8 lg:px-10">
-      <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
-      <div className="index-card-rule mb-4">
-        <PageTitle
-          actions={
-            !recipe.deleted && isAuthor ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="size-11" aria-label="Recipe options"><MoreVertical aria-hidden /></Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem asChild><Link href={`${href}/edit`}>Edit recipe</Link></DropdownMenuItem>
-                  {otherCookbooks.length > 0 && (
-                    <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>Move to cookbook</DropdownMenuSubTrigger>
-                      <DropdownMenuSubContent>
-                        {otherCookbooks.map((c) => <DropdownMenuItem key={c.id} onSelect={() => onMove(c)}>{c.title}</DropdownMenuItem>)}
-                      </DropdownMenuSubContent>
-                    </DropdownMenuSub>
-                  )}
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onSelect={onDelete}>Delete recipe</DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : undefined
-          }
-        >
-          {recipe.title}
-        </PageTitle>
-      </div>
+    <article className="index-card relative px-4 pt-8 pb-10 sm:px-10 lg:px-14">
+      {!recipe.deleted && isAuthor && (
+        <div className="absolute top-3 right-6">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-11" aria-label="Recipe options"><MoreVertical aria-hidden /></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem asChild><Link href={`${href}/edit`}>Edit recipe</Link></DropdownMenuItem>
+              {otherCookbooks.length > 0 && (
+                <DropdownMenuSub>
+                  <DropdownMenuSubTrigger>Move to cookbook</DropdownMenuSubTrigger>
+                  <DropdownMenuSubContent>
+                    {otherCookbooks.map((c) => <DropdownMenuItem key={c.id} onSelect={() => onMove(c)}>{c.title}</DropdownMenuItem>)}
+                  </DropdownMenuSubContent>
+                </DropdownMenuSub>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={onDelete}>Delete recipe</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
+
+      {/* The recipe's own page: a drawn title over a faint analysis ring, its rhyme beneath, as a magic recipe book writes it. */}
+      <header className="relative mb-6 px-8 text-center">
+        <Dial size={260} className="pointer-events-none absolute top-1/2 left-1/2 -z-0 -translate-x-1/2 -translate-y-1/2 text-[#8d87a6] opacity-25" />
+        <h1 tabIndex={-1} className="relative font-heading text-4xl leading-[1.05] font-bold wrap-anywhere outline-none sm:text-5xl">{recipe.title}</h1>
+        {recipe.riddle && (
+          <p className="relative mx-auto mt-4 max-w-md font-hand-caps text-lg leading-snug whitespace-pre-line text-sig-violet">{recipe.riddle}</p>
+        )}
+        <p className="tabular relative mt-4 text-sm text-muted-foreground">
+          <span className="whitespace-nowrap">{totalMinutes(recipe)} min</span> · <span className="whitespace-nowrap">serves {recipe.baseServings}</span>{cookbookTitle ? <span> · {cookbookTitle}</span> : null}
+        </p>
+      </header>
+      <div aria-hidden className="index-card-rule mb-6" />
 
       {recipe.deleted && (
-        <div role="status" className="sticky-note mb-4 rounded-sm p-3" data-tone="pink">
+        <div role="status" className="sticky-note mb-4 p-3" data-tone="pink">
           <p>This recipe is deleted.</p>
           <Button className="mt-2 h-11" onClick={onRestore}>Restore recipe</Button>
         </div>
       )}
 
-      <p className="mb-4 font-mono text-sm text-muted-foreground">
-        <span className="whitespace-nowrap">{totalMinutes(recipe)} min</span> · <span className="whitespace-nowrap">serves {recipe.baseServings}</span>{cookbookTitle ? <span className="font-sans"> · {cookbookTitle}</span> : null}
-      </p>
-      <div className="mb-6 flex items-start justify-between gap-4 sm:gap-5">
-        <div className="min-w-0 flex-1">
-          {!recipe.deleted && (
-            <Button asChild className="h-12 w-full text-base sm:w-auto sm:px-8">
-              <Link href={`/cook/${encodeURIComponent(recipe.id)}`}><ChefHat aria-hidden className="size-5!" />Start cooking</Link>
-            </Button>
-          )}
+      {!recipe.deleted && (
+        <div className="mb-8 flex justify-center">
+          <Button asChild className="h-12 w-full text-base sm:w-auto sm:px-10">
+            <Link href={`/cook/${encodeURIComponent(recipe.id)}`}><ChefHat aria-hidden className="size-5!" />Start cooking</Link>
+          </Button>
         </div>
-        {recipe.riddle && (
-          <p className="sticky-note relative w-[9.5rem] shrink-0 rotate-[2deg] px-3 pt-4 pb-3 font-hand text-[0.95rem] leading-snug italic sm:w-72 sm:rotate-[1.5deg] sm:px-4 sm:pt-5 sm:pb-4 sm:text-[1.05rem]">
-            <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2 size-3!" />
-            {recipe.riddle}
-          </p>
-        )}
-      </div>
-      {recipe.photoUrl && <img src={recipe.photoUrl} alt="" className="mb-6 max-h-80 w-full rounded-sm border-8 border-white object-cover shadow-md" />}
+      )}
+      {recipe.photoUrl && <img src={recipe.photoUrl} alt="" className="mb-8 max-h-80 w-full object-cover shadow-md" />}
 
       <ThreadBoard selected={selected} steps={selectedSteps}>
-        <div className="gap-10 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="gap-12 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <section aria-labelledby="ingredients-heading" className="mb-10">
             <Scaler recipe={recipe} view={view} />
-            <h2 id="ingredients-heading" className="mt-7 mb-1 font-heading text-2xl font-bold">Ingredients</h2>
-            <p className="mb-3 text-sm text-muted-foreground">Tap a pin to see which steps use it.</p>
+            <h2 id="ingredients-heading" className="mt-8 mb-1 font-hand-caps text-2xl">Ingredients:</h2>
+            <p className="mb-3 text-sm text-muted-foreground">Tap a diamond to see which steps use it.</p>
             {view.scaled.groups.length === 0 && <p className="text-muted-foreground">No ingredients yet.</p>}
             {view.scaled.groups.map((g) => (
               <div key={g.id} className="mb-5">
-                {view.scaled.groups.length > 1 && <h3 className="mb-1 font-heading text-lg font-bold">{g.name}</h3>}
+                {view.scaled.groups.length > 1 && <h3 className="mb-1 font-hand-caps text-lg text-muted-foreground">{g.name}</h3>}
                 <ul>
                   {g.rows.map((row) => (
                     <IngredientLine
@@ -182,7 +177,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
           </section>
 
           <section aria-labelledby="method-heading">
-            <h2 id="method-heading" className="mb-4 font-heading text-2xl font-bold">Method</h2>
+            <h2 id="method-heading" className="mb-4 font-hand-caps text-2xl">Directions:</h2>
             <div className="space-y-6">
               <RecipeBlocks recipe={recipe} highlight={selected ? { steps: selectedSteps, name: names.get(selected) ?? '' } : undefined} />
             </div>
@@ -271,21 +266,21 @@ function Scaler({ recipe, view }: { recipe: Recipe; view: ReturnType<typeof useS
   };
 
   return (
-    <div className="sage-note p-2.5 sm:p-4">
-      <p className="sage-label mb-2">Sage · Servings</p>
+    <div className="hud-panel sage-note bg-[#10262e]! p-3 sm:p-4">
+      <p className="sage-label mb-2">《Sage》 Servings</p>
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="icon" className="size-11 rounded-full border-sage bg-white text-sage hover:bg-sage hover:text-white" aria-label="Fewer servings" disabled={view.servings <= MIN_SERVINGS} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
+        <Button variant="outline" size="icon" className="size-11 rounded-full border-sage bg-transparent text-sage hover:bg-sage hover:text-sage-foreground" aria-label="Fewer servings" disabled={view.servings <= MIN_SERVINGS} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
         <label htmlFor="servings" className="sr-only">Servings</label>
         <Input
           id="servings"
           inputMode="numeric"
-          className="h-11 w-20 border-sage/50 bg-white text-center font-mono text-xl font-semibold"
+          className="h-11 w-20 border-sage/50 bg-[#0d1219] text-center font-mono text-xl font-semibold"
           value={typed ?? String(view.servings)}
           onChange={(e) => setTyped(e.target.value)}
           onBlur={commitTyped}
           onKeyDown={(e) => e.key === 'Enter' && commitTyped()}
         />
-        <Button variant="outline" size="icon" className="size-11 rounded-full border-sage bg-white text-sage hover:bg-sage hover:text-white" aria-label="More servings" disabled={view.servings >= MAX_SERVINGS} onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
+        <Button variant="outline" size="icon" className="size-11 rounded-full border-sage bg-transparent text-sage hover:bg-sage hover:text-sage-foreground" aria-label="More servings" disabled={view.servings >= MAX_SERVINGS} onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
         <span className="ml-1 font-mono text-sm text-sage" aria-live="polite">
           servings · {factorText(view.scaled.factor)}
         </span>
@@ -345,8 +340,8 @@ function IngredientLine({ row, factor, steps, selected, onSelect }: { row: Scale
         >
           <span data-pin={i.id} data-state={used ? undefined : 'unused'} className={cn('pin-head transition-transform', selected && 'scale-125 ring-4 ring-pin/20')} />
         </button>
-        <span className="min-w-0 flex-1 py-2.5 break-words">
-          <span className={cn('font-mono', row.changed && 'font-semibold')}>{row.amount}</span>
+        <span className="min-w-0 flex-1 py-2.5 font-hand text-xl leading-snug break-words">
+          <span className={cn('font-hand text-xl leading-none', row.changed && 'text-pin')}>{row.amount}</span>
           {row.changed && i.qty !== null && <s className="ml-1 font-mono text-xs text-muted-foreground"><span className="sr-only">was </span>{row.base}</s>}{' '}
           {i.name}
           {nonLinear && <span className="ml-1.5 rounded-sm border border-sage/40 px-1 text-xs text-sage">{MODE_INFO[i.scaleMode].label}</span>}
@@ -397,12 +392,12 @@ export function RecipeBlocks({ recipe, highlight }: { recipe: Recipe; highlight?
             const lit = highlight?.steps.has(b.id);
             return (
               <div key={b.id} id={`step-${b.id}`} className="scroll-mt-24">
-                <h3 className="flex flex-wrap items-center gap-2 font-heading text-lg font-bold">
-                  <span data-step-pin={b.id} aria-hidden className={cn('pin-head size-3!', !lit && 'opacity-40 grayscale')} />
-                  Step {stepNo}
+                <h3 className="flex flex-wrap items-center gap-2 font-hand-caps text-lg text-muted-foreground">
+                  <span data-step-pin={b.id} aria-hidden className={cn('pin-head size-2.5!', !lit && 'opacity-30 grayscale')} />
+                  <span><span className="sr-only">Step </span>{stepNo})</span>
                   {lit && <span className="sticky-note rounded-sm px-1.5 font-sans text-xs font-semibold" data-tone="pink">{highlight!.name.split(',')[0]}</span>}
                 </h3>
-                <p className="mt-1 pl-5 whitespace-pre-wrap">{b.text}</p>
+                <p className="mt-0.5 pl-5 font-hand text-xl leading-snug whitespace-pre-wrap">{b.text}</p>
                 {b.timerSeconds && <p className="mt-2 ml-5 inline-flex items-center gap-1.5 rounded-sm border border-sage/40 bg-sage-tint px-2 py-0.5 font-mono text-sm text-sage"><TimerIcon aria-hidden className="size-4" /> {clockText(b.timerSeconds)} timer</p>}
               </div>
             );
@@ -410,10 +405,10 @@ export function RecipeBlocks({ recipe, highlight }: { recipe: Recipe; highlight?
           case 'video_clip':
             return <VideoClip key={b.id} clip={b} />;
           case 'note':
-            return <p key={b.id} className="sticky-note rounded-sm p-3 whitespace-pre-wrap" data-tone="yellow">{b.text}</p>;
+            return <p key={b.id} className="sticky-note p-3 font-hand text-lg whitespace-pre-wrap" data-tone="yellow">{b.text}</p>;
           case 'taste_tip':
             return (
-              <aside key={b.id} className="sticky-note -rotate-1 rounded-sm p-3 font-hand italic" data-tone="green">
+              <aside key={b.id} className="sticky-note p-3 font-hand text-lg" data-tone="green">
                 <span className="font-sans font-semibold not-italic">Taste tip: </span>{b.text}
               </aside>
             );

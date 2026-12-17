@@ -1,6 +1,7 @@
 import { WifiOff } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/shell/Logo';
+import { SageRings } from '@/components/shell/SageRings';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
 import { TimerChip } from '@/components/shell/Timers';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,6 @@ function FullScreen({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center p-6">
       <div className="index-card flex max-w-sm flex-col items-center gap-4 px-6 py-8 text-center">
-        <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
         {children}
       </div>
     </main>
@@ -86,16 +86,17 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
 
   return (
     <div className={cooking ? 'min-h-dvh' : 'min-h-dvh lg:pl-64'}>
+      <SageRings />
       {!cooking && (
         <Sidebar {...status} cookbooks={cookbooks} activeCookbookId={route.search.get('cookbook')} />
       )}
       {!cooking && (
-        <header className="flex items-center bg-walnut px-4 py-2.5 text-walnut-foreground lg:hidden">
+        <header className="cut-bottom flex items-center bg-panel px-4 pt-2.5 pb-4 text-night-foreground lg:hidden">
           <Logo className="text-xl" markClassName="size-7" />
         </header>
       )}
       {!online && (
-        <p role="status" className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-note-yellow px-4 py-1.5 text-sm text-walnut shadow-sm">
+        <p role="status" className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-sig-gold px-4 py-1.5 text-sm text-night shadow-sm">
           <WifiOff aria-hidden className="size-4 shrink-0" />
           Offline — changes are saved on this device and sync when you reconnect.
         </p>
@@ -105,7 +106,6 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
           children
         ) : (
           <div className="index-card px-4 pt-6 pb-8 sm:px-8">
-            <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
             {children}
           </div>
         )}

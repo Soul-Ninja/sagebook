@@ -30,7 +30,7 @@ export interface NavStatus {
 function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavStatus, 'route'>) {
   if (item.href === '/cook' && timerCount > 0) {
     return (
-      <span className="rounded-full bg-note-yellow px-1.5 font-mono text-xs leading-5 font-semibold text-walnut">
+      <span className="rounded-full bg-sig-gold px-1.5 font-mono text-xs leading-5 font-semibold text-night">
         {timerCount}
         <span className="sr-only"> {timerCount === 1 ? 'timer' : 'timers'}</span>
       </span>
@@ -38,7 +38,7 @@ function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavSt
   }
   if (item.href === '/settings' && claimNudge) {
     return (
-      <span className="size-2 rounded-full bg-note-pink">
+      <span className="size-2 rounded-full bg-sig-crimson">
         <span className="sr-only">(claim your account)</span>
       </span>
     );
@@ -51,7 +51,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 bg-walnut pb-[env(safe-area-inset-bottom)] text-walnut-foreground shadow-[0_-6px_16px_-8px_rgb(42_29_21/0.5)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 bg-night pb-[env(safe-area-inset-bottom)] text-night-foreground shadow-[0_-6px_16px_-8px_rgb(42_29_21/0.5)] lg:hidden"
     >
       <ul className="grid grid-cols-4">
         {NAV.map((item) => {
@@ -63,10 +63,10 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex min-h-15 flex-col items-center justify-center gap-1 px-1 text-xs',
-                  active ? 'font-semibold text-white' : 'text-walnut-foreground/80 hover:text-white',
+                  active ? 'font-semibold text-white' : 'text-night-foreground/80 hover:text-white',
                 )}
               >
-                {active && <span aria-hidden className="pin-head absolute top-1 left-[calc(50%+0.8rem)] size-2.5!" />}
+                {active && <span aria-hidden className="absolute bottom-1.5 left-1/2 h-0.5 w-6 -translate-x-1/2 bg-azure" />}
                 <span className="flex items-center gap-1">
                   <item.icon aria-hidden className="size-5" />
                   <Marker item={item} timerCount={timerCount} claimNudge={claimNudge} />
@@ -120,7 +120,7 @@ export function Sidebar({
 
       {cookbooks.length > 0 && (
         <nav aria-labelledby="sidebar-cookbooks">
-          <h2 id="sidebar-cookbooks" className="border-t border-sidebar-border px-3 pt-5 pb-2 font-heading text-base font-bold text-sidebar-foreground">
+          <h2 id="sidebar-cookbooks" className="border-t border-sidebar-border px-3 pt-5 pb-2 font-hand-caps text-lg text-sidebar-foreground">
             Cookbooks
           </h2>
           <ul className="flex flex-col gap-1">

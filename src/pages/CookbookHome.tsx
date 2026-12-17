@@ -32,9 +32,9 @@ import { createCookbook, deleteCookbook, renameCookbook } from '@/services/recip
 import type { Cookbook } from '@/types/recipe';
 
 const chip = (active: boolean) =>
-  cn('inline-flex min-h-11 shrink-0 items-center rounded-sm border px-3.5 text-sm shadow-[0_2px_4px_-1px_rgb(42_29_21/0.3)] transition-colors', active
-    ? 'border-walnut bg-note-yellow font-semibold text-walnut'
-    : 'border-transparent bg-card hover:bg-note-yellow/60');
+  cn('inline-flex min-h-11 shrink-0 items-center border px-3.5 text-sm transition-colors [clip-path:polygon(0_0,calc(100%-8px)_0,100%_8px,100%_100%,0_100%)]', active
+    ? 'border-sage bg-sage-tint font-semibold text-sage'
+    : 'border-border bg-panel text-foreground hover:border-sage/60');
 
 export default function CookbookHome() {
   const user = useUser();
@@ -142,7 +142,7 @@ export default function CookbookHome() {
 
       {nudge.show && (
         <section aria-labelledby="claim-card" className="sticky-note mb-5 rounded-sm p-4" data-tone="yellow">
-          <h2 id="claim-card" className="font-heading text-lg font-bold">Keep your recipes safe — claim your account</h2>
+          <h2 id="claim-card" className="font-hand-caps text-xl">Keep your recipes safe — claim your account</h2>
           <p className="mt-1 text-sm">You're using Sagebook as a guest. If you lose this device or clear its data, your recipes are gone.</p>
           <div className="mt-3 flex gap-2">
             <Button asChild className="h-11"><Link href="/settings">Claim account</Link></Button>
@@ -200,14 +200,12 @@ export default function CookbookHome() {
         </div>
       ) : empty === 'never' ? (
         <section className="index-card mx-auto max-w-xl px-5 pt-10 pb-9 text-center sm:pb-12">
-          <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
           <h2 className="font-heading text-2xl font-bold">Your cookbook is empty</h2>
           <p className="mt-1 text-muted-foreground">Add a recipe once, then scale it and cook it hands-free.</p>
           <Button asChild className="mt-4 h-auto min-h-11 max-w-full whitespace-normal py-2"><Link href={newHref}>Add your first recipe</Link></Button>
         </section>
       ) : empty === 'scope' ? (
         <section className="index-card mx-auto max-w-xl px-5 py-8 text-center">
-          <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
           <h2 className="font-heading text-2xl font-bold wrap-anywhere">No recipes in {scope?.title ?? 'this cookbook'} yet</h2>
           <Button asChild className="mt-4 h-auto min-h-11 max-w-full whitespace-normal py-2"><Link href={newHref}>Add a recipe to {scope?.title ?? 'this cookbook'}</Link></Button>
         </section>
@@ -226,14 +224,13 @@ export default function CookbookHome() {
             <li key={r.id}>
               <Link
                 href={`/r/${encodeURIComponent(r.id)}`}
-                className="index-card group flex h-full min-h-40 flex-col px-4 pt-5 pb-4 transition-[translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[0_14px_24px_-10px_rgb(42_29_21/0.45)]"
+                className="index-card group flex h-full min-h-40 flex-col px-5 pt-5 pb-4 transition-[translate] duration-200 ease-out hover:-translate-y-1"
               >
-                <span aria-hidden className="pin-head absolute -top-1.5 left-1/2 -translate-x-1/2" />
                 <div className="index-card-rule flex min-w-0 items-start gap-3 pb-2">
                   <h2 className="min-w-0 flex-1 font-heading text-2xl leading-tight font-bold wrap-anywhere">{r.title}</h2>
                   {r.photoUrl && <img src={r.photoUrl} alt="" width={56} height={56} className="size-14 shrink-0 rotate-2 rounded-sm border-4 border-white object-cover shadow" loading="lazy" />}
                 </div>
-                {r.riddle && <p className="mt-2 line-clamp-2 font-hand text-sm italic">{r.riddle}</p>}
+                {r.riddle && <p className="mt-2 line-clamp-2 font-hand-caps text-base leading-snug text-sig-violet">{r.riddle}</p>}
                 <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 font-mono text-sm text-muted-foreground">
                   <span className="inline-flex items-center gap-1.5"><Clock aria-hidden className="size-3.5" />{totalMinutes(r)} min</span>
                   <span className="inline-flex items-center gap-1.5"><Users aria-hidden className="size-3.5" />{r.baseServings} servings</span>

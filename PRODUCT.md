@@ -37,6 +37,7 @@ A recipe book with a knowledgeable assistant inside it. The book holds personal,
 - Strong, original homage to two references, confirmed by the user:
   - *Just Add Magic*: a warm, handmade, enchanted family recipe book; each recipe a page with its own character.
   - *That Time I Got Reincarnated as a Slime* (Great Sage / Raphael): a crisp analytical voice and HUD for knowledge, scaling readouts and Cooking Mode.
+- Binding split (user, 2026-12-17): the logo idea and the way a recipe is written come from *Just Add Magic* (a hand-lettered recipe page: drawn title, a rhyme, "Ingredients:", "Directions:"); the style, colour dynamic and effects come from the *Tensura* season-4 opening (slate and lilac-white, hairline rings and clock numerals, diamond lattices, hard diagonal cuts, rare signal colours). Recipes are light pages on the dark world. The cork-board "Case Board" look was rejected as too plain.
 - Never copy either show's logos, characters, artwork or fictional ingredient names.
 - Each recipe can carry a short riddle or tagline, like the show's recipe rhymes; designs make room for it.
 - Reference material: `frontend-material/` (Tensura season 4 opening video) and reference images the user shared in chat (show recipe pages, spice jars, a promo poster).

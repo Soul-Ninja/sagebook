@@ -36,7 +36,7 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
       role={done ? 'alert' : undefined}
       className={cn(
         'flex items-center gap-2 rounded-md border',
-        done ? (controls ? 'border-2 border-pin bg-pin/15 text-foreground' : 'border-pin bg-note-pink text-walnut') : 'border-sage bg-sage-tint',
+        done ? (controls ? 'border-2 border-pin bg-pin/15 text-foreground' : 'border-pin bg-sig-crimson text-night') : 'border-sage bg-sage-tint',
         compact ? 'shadow-lg' : '',
       )}
     >
@@ -53,7 +53,7 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
         )}
         <span className="flex min-w-0 flex-col">
           <span className="truncate font-medium">{timer.label}</span>
-          <span className={cn('font-mono tabular-nums', done ? (controls ? 'text-[#ff8a80]' : 'text-walnut') : 'text-sage', controls ? 'text-lg font-semibold' : 'text-sm')}>
+          <span className={cn('font-mono tabular-nums', done ? (controls ? 'text-[#ff8a80]' : 'text-night') : 'text-sage', controls ? 'text-lg font-semibold' : 'text-sm')}>
             {paused ? 'paused · ' : ''}
             {formatCountdown(remainingMs(timer, now))}
           </span>
@@ -110,7 +110,7 @@ export function TimersTray() {
   if (!timers.length) return null;
   return (
     <section aria-labelledby="sidebar-timers" className="mt-auto">
-      <h2 id="sidebar-timers" className="px-3 pb-1 font-heading text-base font-bold text-sidebar-foreground">
+      <h2 id="sidebar-timers" className="px-3 pb-1 font-hand-caps text-lg text-sidebar-foreground">
         Timers
       </h2>
       <ul className="flex flex-col gap-2">
