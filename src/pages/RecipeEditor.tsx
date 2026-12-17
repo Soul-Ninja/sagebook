@@ -326,7 +326,7 @@ function Editor({ target }: { target: EditorTarget }) {
       </div>
 
       {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 hud-panel-mobile flex items-center justify-end gap-2 border-t bg-background p-3 lg:static lg:mt-6 lg:border-0 lg:p-0">
+      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 hud-panel-mobile flex items-center justify-end gap-2 border-t bg-background p-3 lg:static lg:mt-6 lg:border-0 lg:p-0">
         <p className="mr-auto text-xs text-muted-foreground" aria-live="polite">{ed.dirty ? 'Draft saved on this device' : ''}</p>
         {!isNew && ed.dirty && (
           <AlertDialog>

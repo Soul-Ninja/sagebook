@@ -51,7 +51,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 bg-night pb-[env(safe-area-inset-bottom)] text-night-foreground shadow-[0_-6px_16px_-8px_rgb(42_29_21/0.5)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 bg-night pb-[env(safe-area-inset-bottom)] text-night-foreground shadow-[0_-6px_16px_-8px_rgb(0_0_0/0.5)] lg:hidden"
     >
       <ul className="grid grid-cols-4">
         {NAV.map((item) => {
@@ -90,7 +90,7 @@ export function Sidebar({
   activeCookbookId,
 }: NavStatus & { cookbooks: Cookbook[]; activeCookbookId: string | null }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 overflow-y-auto bg-sidebar p-5 text-sidebar-foreground shadow-[6px_0_18px_-10px_rgb(42_29_21/0.6)] lg:flex">
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 overflow-y-auto bg-sidebar p-5 text-sidebar-foreground shadow-[6px_0_18px_-10px_rgb(0_0_0/0.6)] lg:flex">
       <p className="px-2 pt-3 pb-2 text-[1.75rem] leading-none">
         <Logo markClassName="size-9" />
       </p>

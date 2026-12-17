@@ -123,7 +123,7 @@ function Detail({ recipe }: { recipe: Recipe }) {
 
       {/* The recipe's own page: a drawn title over a faint analysis ring, its rhyme beneath, as a magic recipe book writes it. */}
       <header className="relative mb-6 px-8 text-center">
-        <Dial size={260} className="pointer-events-none absolute top-1/2 left-1/2 -z-0 -translate-x-1/2 -translate-y-1/2 text-[#8d87a6] opacity-25" />
+        <Dial size={260} className="pointer-events-none absolute top-1/2 left-1/2 -z-0 -translate-x-1/2 -translate-y-1/2 text-input opacity-25" />
         <h1 tabIndex={-1} className="relative font-heading text-4xl leading-[1.05] font-bold wrap-anywhere outline-none sm:text-5xl">{recipe.title}</h1>
         {recipe.riddle && (
           <p className="relative mx-auto mt-4 max-w-md font-hand-caps text-lg leading-snug whitespace-pre-line text-sig-violet">{recipe.riddle}</p>
@@ -266,7 +266,7 @@ function Scaler({ recipe, view }: { recipe: Recipe; view: ReturnType<typeof useS
   };
 
   return (
-    <div className="hud-panel sage-note bg-[#10262e]! p-3 sm:p-4">
+    <div className="hud-panel sage-note p-3 sm:p-4">
       <p className="sage-label mb-2">《Sage》 Servings</p>
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="icon" className="size-11 rounded-full border-sage bg-transparent text-sage hover:bg-sage hover:text-sage-foreground" aria-label="Fewer servings" disabled={view.servings <= MIN_SERVINGS} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
@@ -274,7 +274,7 @@ function Scaler({ recipe, view }: { recipe: Recipe; view: ReturnType<typeof useS
         <Input
           id="servings"
           inputMode="numeric"
-          className="h-11 w-20 border-sage/50 bg-[#0d1219] text-center font-mono text-xl font-semibold"
+          className="h-11 w-20 border-sage/50 bg-field text-center font-mono text-xl font-semibold"
           value={typed ?? String(view.servings)}
           onChange={(e) => setTyped(e.target.value)}
           onBlur={commitTyped}

@@ -1,437 +1,601 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T16:12:36+00:00",
+  "generatedAt": "2026-12-17T13:32:07.004Z",
   "title": "Design System: Sagebook",
   "extensions": {
     "colorMeta": {
-      "cork": {
+      "field": {
         "role": "neutral",
-        "displayName": "Cork",
-        "canonical": "#c99a68",
+        "displayName": "Slate Field",
+        "canonical": "#0d1219",
         "tonalRamp": [
-          "oklch(15% 0.037 67)",
-          "oklch(27% 0.067 67)",
-          "oklch(39% 0.087 67)",
-          "oklch(51% 0.087 67)",
-          "oklch(63% 0.087 67)",
-          "oklch(75% 0.062 67)",
-          "oklch(86% 0.035 67)",
-          "oklch(95% 0.012 67)"
+          "oklch(15% 0.004 257)",
+          "oklch(27% 0.009 257)",
+          "oklch(39% 0.016 257)",
+          "oklch(51% 0.016 257)",
+          "oklch(63% 0.016 257)",
+          "oklch(75% 0.014 257)",
+          "oklch(86% 0.008 257)",
+          "oklch(95% 0.004 257)"
         ]
       },
-      "cork-deep": {
+      "field-deep": {
         "role": "neutral",
-        "displayName": "Deep Cork",
-        "canonical": "#b8875a",
+        "displayName": "Deep Field",
+        "canonical": "#090e14",
         "tonalRamp": [
-          "oklch(15% 0.037 63)",
-          "oklch(27% 0.066 63)",
-          "oklch(39% 0.085 63)",
-          "oklch(51% 0.085 63)",
-          "oklch(63% 0.085 63)",
-          "oklch(75% 0.061 63)",
-          "oklch(86% 0.034 63)",
-          "oklch(95% 0.012 63)"
+          "oklch(15% 0.004 253)",
+          "oklch(27% 0.009 253)",
+          "oklch(39% 0.015 253)",
+          "oklch(51% 0.015 253)",
+          "oklch(63% 0.015 253)",
+          "oklch(75% 0.013 253)",
+          "oklch(86% 0.007 253)",
+          "oklch(95% 0.004 253)"
         ]
       },
-      "walnut": {
+      "panel": {
         "role": "neutral",
-        "displayName": "Walnut",
-        "canonical": "#2a1d15",
+        "displayName": "Slate Panel",
+        "canonical": "#151d28",
         "tonalRamp": [
-          "oklch(15% 0.011 53)",
-          "oklch(27% 0.019 53)",
-          "oklch(39% 0.025 53)",
-          "oklch(51% 0.025 53)",
-          "oklch(63% 0.025 53)",
-          "oklch(75% 0.018 53)",
-          "oklch(86% 0.010 53)",
-          "oklch(95% 0.004 53)"
+          "oklch(15% 0.006 256)",
+          "oklch(27% 0.014 256)",
+          "oklch(39% 0.024 256)",
+          "oklch(51% 0.025 256)",
+          "oklch(63% 0.025 256)",
+          "oklch(75% 0.020 256)",
+          "oklch(86% 0.011 256)",
+          "oklch(95% 0.006 256)"
         ]
       },
-      "walnut-foreground": {
+      "night": {
         "role": "neutral",
-        "displayName": "Walnut Cream",
-        "canonical": "#f3e6d3",
+        "displayName": "Night",
+        "canonical": "#0a0f15",
         "tonalRamp": [
-          "oklch(15% 0.012 78)",
-          "oklch(27% 0.022 78)",
-          "oklch(39% 0.029 78)",
-          "oklch(51% 0.029 78)",
-          "oklch(63% 0.029 78)",
-          "oklch(75% 0.021 78)",
-          "oklch(86% 0.012 78)",
-          "oklch(95% 0.004 78)"
+          "oklch(15% 0.004 253)",
+          "oklch(27% 0.008 253)",
+          "oklch(39% 0.014 253)",
+          "oklch(51% 0.015 253)",
+          "oklch(63% 0.015 253)",
+          "oklch(75% 0.012 253)",
+          "oklch(86% 0.007 253)",
+          "oklch(95% 0.004 253)"
         ]
       },
-      "pin": {
-        "role": "primary",
-        "displayName": "Push-Pin Red",
-        "canonical": "#b8322a",
-        "tonalRamp": [
-          "oklch(15% 0.074 28)",
-          "oklch(27% 0.133 28)",
-          "oklch(39% 0.172 28)",
-          "oklch(51% 0.172 28)",
-          "oklch(63% 0.172 28)",
-          "oklch(75% 0.123 28)",
-          "oklch(86% 0.069 28)",
-          "oklch(95% 0.025 28)"
-        ]
-      },
-      "primary-foreground": {
-        "role": "primary",
-        "displayName": "Warm Paper White",
-        "canonical": "#fffaf4",
-        "tonalRamp": [
-          "oklch(15% 0.004 73)",
-          "oklch(27% 0.007 73)",
-          "oklch(39% 0.010 73)",
-          "oklch(51% 0.010 73)",
-          "oklch(63% 0.010 73)",
-          "oklch(75% 0.007 73)",
-          "oklch(86% 0.004 73)",
-          "oklch(95% 0.001 73)"
-        ]
-      },
-      "sage": {
-        "role": "secondary",
-        "displayName": "Sage Teal",
-        "canonical": "#1a6874",
-        "tonalRamp": [
-          "oklch(15% 0.032 210)",
-          "oklch(27% 0.057 210)",
-          "oklch(39% 0.074 210)",
-          "oklch(51% 0.074 210)",
-          "oklch(63% 0.074 210)",
-          "oklch(75% 0.053 210)",
-          "oklch(86% 0.030 210)",
-          "oklch(95% 0.011 210)"
-        ]
-      },
-      "sage-tint": {
-        "role": "secondary",
-        "displayName": "Sage Tint",
-        "canonical": "#e6f2f3",
-        "tonalRamp": [
-          "oklch(15% 0.005 203)",
-          "oklch(27% 0.010 203)",
-          "oklch(39% 0.013 203)",
-          "oklch(51% 0.013 203)",
-          "oklch(63% 0.013 203)",
-          "oklch(75% 0.009 203)",
-          "oklch(86% 0.005 203)",
-          "oklch(95% 0.002 203)"
-        ]
-      },
-      "note-green": {
-        "role": "tertiary",
-        "displayName": "Sticky Green",
-        "canonical": "#a6d97a",
-        "tonalRamp": [
-          "oklch(15% 0.058 132)",
-          "oklch(27% 0.104 132)",
-          "oklch(39% 0.135 132)",
-          "oklch(51% 0.135 132)",
-          "oklch(63% 0.135 132)",
-          "oklch(75% 0.097 132)",
-          "oklch(86% 0.054 132)",
-          "oklch(95% 0.019 132)"
-        ]
-      },
-      "note-pink": {
-        "role": "tertiary",
-        "displayName": "Sticky Pink",
-        "canonical": "#f6b3cf",
-        "tonalRamp": [
-          "oklch(15% 0.037 352)",
-          "oklch(27% 0.066 352)",
-          "oklch(39% 0.085 352)",
-          "oklch(51% 0.085 352)",
-          "oklch(63% 0.085 352)",
-          "oklch(75% 0.061 352)",
-          "oklch(86% 0.034 352)",
-          "oklch(95% 0.012 352)"
-        ]
-      },
-      "note-yellow": {
-        "role": "tertiary",
-        "displayName": "Sticky Yellow",
-        "canonical": "#f7dd72",
-        "tonalRamp": [
-          "oklch(15% 0.056 96)",
-          "oklch(27% 0.100 96)",
-          "oklch(39% 0.130 96)",
-          "oklch(51% 0.130 96)",
-          "oklch(63% 0.130 96)",
-          "oklch(75% 0.093 96)",
-          "oklch(86% 0.052 96)",
-          "oklch(95% 0.019 96)"
-        ]
-      },
-      "rule": {
+      "night-foreground": {
         "role": "neutral",
-        "displayName": "Ruled Red",
-        "canonical": "#eba7a2",
+        "displayName": "Night Lilac",
+        "canonical": "#d9dcea",
         "tonalRamp": [
-          "oklch(15% 0.035 24)",
-          "oklch(27% 0.063 24)",
-          "oklch(39% 0.081 24)",
-          "oklch(51% 0.081 24)",
-          "oklch(63% 0.081 24)",
-          "oklch(75% 0.058 24)",
-          "oklch(86% 0.033 24)",
-          "oklch(95% 0.012 24)"
+          "oklch(15% 0.005 276)",
+          "oklch(27% 0.011 276)",
+          "oklch(39% 0.019 276)",
+          "oklch(51% 0.019 276)",
+          "oklch(63% 0.019 276)",
+          "oklch(75% 0.016 276)",
+          "oklch(86% 0.009 276)",
+          "oklch(95% 0.005 276)"
         ]
       },
-      "card": {
+      "foreground": {
         "role": "neutral",
-        "displayName": "Card Stock",
-        "canonical": "#fbfaf6",
+        "displayName": "Lilac White",
+        "canonical": "#ece8f5",
         "tonalRamp": [
-          "oklch(15% 0.002 95)",
-          "oklch(27% 0.004 95)",
-          "oklch(39% 0.005 95)",
-          "oklch(51% 0.005 95)",
-          "oklch(63% 0.005 95)",
-          "oklch(75% 0.004 95)",
-          "oklch(86% 0.002 95)",
-          "oklch(95% 0.001 95)"
+          "oklch(15% 0.004 300)",
+          "oklch(27% 0.010 300)",
+          "oklch(39% 0.017 300)",
+          "oklch(51% 0.018 300)",
+          "oklch(63% 0.018 300)",
+          "oklch(75% 0.015 300)",
+          "oklch(86% 0.008 300)",
+          "oklch(95% 0.004 300)"
+        ]
+      },
+      "popover": {
+        "role": "neutral",
+        "displayName": "Slate Raised",
+        "canonical": "#1b2533",
+        "tonalRamp": [
+          "oklch(15% 0.008 257)",
+          "oklch(27% 0.017 257)",
+          "oklch(39% 0.029 257)",
+          "oklch(51% 0.030 257)",
+          "oklch(63% 0.030 257)",
+          "oklch(75% 0.025 257)",
+          "oklch(86% 0.014 257)",
+          "oklch(95% 0.008 257)"
         ]
       },
       "secondary": {
         "role": "neutral",
-        "displayName": "Linen",
-        "canonical": "#efe8dc",
+        "displayName": "Slate Raised (secondary)",
+        "canonical": "#222d3b",
         "tonalRamp": [
-          "oklch(15% 0.008 81)",
-          "oklch(27% 0.014 81)",
-          "oklch(39% 0.018 81)",
-          "oklch(51% 0.018 81)",
-          "oklch(63% 0.018 81)",
-          "oklch(75% 0.013 81)",
-          "oklch(86% 0.007 81)",
-          "oklch(95% 0.003 81)"
-        ]
-      },
-      "muted": {
-        "role": "neutral",
-        "displayName": "Linen Muted",
-        "canonical": "#f1ebe1",
-        "tonalRamp": [
-          "oklch(15% 0.006 81)",
-          "oklch(27% 0.011 81)",
-          "oklch(39% 0.015 81)",
-          "oklch(51% 0.015 81)",
-          "oklch(63% 0.015 81)",
-          "oklch(75% 0.011 81)",
-          "oklch(86% 0.006 81)",
-          "oklch(95% 0.002 81)"
-        ]
-      },
-      "muted-foreground": {
-        "role": "neutral",
-        "displayName": "Brown Ink",
-        "canonical": "#4d3727",
-        "tonalRamp": [
-          "oklch(15% 0.018 57)",
-          "oklch(27% 0.032 57)",
-          "oklch(39% 0.041 57)",
-          "oklch(51% 0.041 57)",
-          "oklch(63% 0.041 57)",
-          "oklch(75% 0.029 57)",
-          "oklch(86% 0.016 57)",
-          "oklch(95% 0.006 57)"
+          "oklch(15% 0.007 255)",
+          "oklch(27% 0.017 255)",
+          "oklch(39% 0.029 255)",
+          "oklch(51% 0.030 255)",
+          "oklch(63% 0.030 255)",
+          "oklch(75% 0.025 255)",
+          "oklch(86% 0.014 255)",
+          "oklch(95% 0.007 255)"
         ]
       },
       "accent": {
         "role": "neutral",
-        "displayName": "Blush",
-        "canonical": "#f4e3dc",
+        "displayName": "Slate Raised (accent)",
+        "canonical": "#263244",
         "tonalRamp": [
-          "oklch(15% 0.009 44)",
-          "oklch(27% 0.016 44)",
-          "oklch(39% 0.021 44)",
-          "oklch(51% 0.021 44)",
-          "oklch(63% 0.021 44)",
-          "oklch(75% 0.015 44)",
-          "oklch(86% 0.008 44)",
-          "oklch(95% 0.003 44)"
+          "oklch(15% 0.009 258)",
+          "oklch(27% 0.021 258)",
+          "oklch(39% 0.035 258)",
+          "oklch(51% 0.036 258)",
+          "oklch(63% 0.036 258)",
+          "oklch(75% 0.030 258)",
+          "oklch(86% 0.017 258)",
+          "oklch(95% 0.009 258)"
         ]
       },
-      "accent-foreground": {
+      "muted-foreground": {
         "role": "neutral",
-        "displayName": "Blush Ink",
-        "canonical": "#6e1e18",
+        "displayName": "Steel Grey",
+        "canonical": "#a9b3c4",
         "tonalRamp": [
-          "oklch(15% 0.049 28)",
-          "oklch(27% 0.088 28)",
-          "oklch(39% 0.114 28)",
-          "oklch(51% 0.114 28)",
-          "oklch(63% 0.114 28)",
-          "oklch(75% 0.081 28)",
-          "oklch(86% 0.046 28)",
-          "oklch(95% 0.016 28)"
-        ]
-      },
-      "destructive": {
-        "role": "error",
-        "displayName": "Oxblood",
-        "canonical": "#a3241c",
-        "tonalRamp": [
-          "oklch(15% 0.070 29)",
-          "oklch(27% 0.127 29)",
-          "oklch(39% 0.164 29)",
-          "oklch(51% 0.164 29)",
-          "oklch(63% 0.164 29)",
-          "oklch(75% 0.117 29)",
-          "oklch(86% 0.066 29)",
-          "oklch(95% 0.023 29)"
+          "oklch(15% 0.007 261)",
+          "oklch(27% 0.015 261)",
+          "oklch(39% 0.026 261)",
+          "oklch(51% 0.027 261)",
+          "oklch(63% 0.027 261)",
+          "oklch(75% 0.022 261)",
+          "oklch(86% 0.012 261)",
+          "oklch(95% 0.007 261)"
         ]
       },
       "border": {
         "role": "neutral",
-        "displayName": "Parchment Line",
-        "canonical": "#e2d7c7",
+        "displayName": "Steel Hairline",
+        "canonical": "#2e3a4b",
         "tonalRamp": [
-          "oklch(15% 0.011 77)",
-          "oklch(27% 0.019 77)",
-          "oklch(39% 0.025 77)",
-          "oklch(51% 0.025 77)",
-          "oklch(63% 0.025 77)",
-          "oklch(75% 0.018 77)",
-          "oklch(86% 0.010 77)",
-          "oklch(95% 0.004 77)"
+          "oklch(15% 0.008 257)",
+          "oklch(27% 0.019 257)",
+          "oklch(39% 0.033 257)",
+          "oklch(51% 0.034 257)",
+          "oklch(63% 0.034 257)",
+          "oklch(75% 0.028 257)",
+          "oklch(86% 0.016 257)",
+          "oklch(95% 0.008 257)"
         ]
       },
       "input": {
         "role": "neutral",
-        "displayName": "Pencil",
-        "canonical": "#8f7a66",
+        "displayName": "Steel Input",
+        "canonical": "#5b6b80",
         "tonalRamp": [
-          "oklch(15% 0.017 66)",
-          "oklch(27% 0.030 66)",
-          "oklch(39% 0.039 66)",
-          "oklch(51% 0.039 66)",
-          "oklch(63% 0.039 66)",
-          "oklch(75% 0.028 66)",
-          "oklch(86% 0.016 66)",
-          "oklch(95% 0.006 66)"
+          "oklch(15% 0.010 255)",
+          "oklch(27% 0.022 255)",
+          "oklch(39% 0.037 255)",
+          "oklch(51% 0.039 255)",
+          "oklch(63% 0.039 255)",
+          "oklch(75% 0.032 255)",
+          "oklch(86% 0.018 255)",
+          "oklch(95% 0.010 255)"
         ]
       },
       "sidebar-accent": {
         "role": "neutral",
-        "displayName": "Walnut Lit",
-        "canonical": "#3d2b1f",
+        "displayName": "Sidebar Lit",
+        "canonical": "#18212d",
         "tonalRamp": [
-          "oklch(15% 0.014 55)",
-          "oklch(27% 0.026 55)",
-          "oklch(39% 0.034 55)",
-          "oklch(51% 0.034 55)",
-          "oklch(63% 0.034 55)",
-          "oklch(75% 0.024 55)",
-          "oklch(86% 0.013 55)",
-          "oklch(95% 0.005 55)"
+          "oklch(15% 0.007 256)",
+          "oklch(27% 0.015 256)",
+          "oklch(39% 0.026 256)",
+          "oklch(51% 0.026 256)",
+          "oklch(63% 0.026 256)",
+          "oklch(75% 0.022 256)",
+          "oklch(86% 0.012 256)",
+          "oklch(95% 0.007 256)"
         ]
       },
       "sidebar-border": {
         "role": "neutral",
-        "displayName": "Walnut Seam",
-        "canonical": "#4a3628",
+        "displayName": "Sidebar Seam",
+        "canonical": "#232e3c",
         "tonalRamp": [
-          "oklch(15% 0.016 56)",
-          "oklch(27% 0.028 56)",
-          "oklch(39% 0.037 56)",
-          "oklch(51% 0.037 56)",
-          "oklch(63% 0.037 56)",
-          "oklch(75% 0.026 56)",
-          "oklch(86% 0.015 56)",
-          "oklch(95% 0.005 56)"
+          "oklch(15% 0.007 255)",
+          "oklch(27% 0.017 255)",
+          "oklch(39% 0.029 255)",
+          "oklch(51% 0.030 255)",
+          "oklch(63% 0.030 255)",
+          "oklch(75% 0.025 255)",
+          "oklch(86% 0.014 255)",
+          "oklch(95% 0.007 255)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Action Crimson",
+        "canonical": "#d42a43",
+        "tonalRamp": [
+          "oklch(15% 0.051 20)",
+          "oklch(27% 0.115 20)",
+          "oklch(39% 0.196 20)",
+          "oklch(51% 0.203 20)",
+          "oklch(63% 0.203 20)",
+          "oklch(75% 0.169 20)",
+          "oklch(86% 0.095 20)",
+          "oklch(95% 0.051 20)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "primary",
+        "displayName": "White on Crimson",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(27% 0.000 90)",
+          "oklch(39% 0.000 90)",
+          "oklch(51% 0.000 90)",
+          "oklch(63% 0.000 90)",
+          "oklch(75% 0.000 90)",
+          "oklch(86% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "pin": {
+        "role": "primary",
+        "displayName": "Signal Crimson",
+        "canonical": "#e5354d",
+        "tonalRamp": [
+          "oklch(15% 0.053 19)",
+          "oklch(27% 0.119 19)",
+          "oklch(39% 0.203 19)",
+          "oklch(51% 0.210 19)",
+          "oklch(63% 0.210 19)",
+          "oklch(75% 0.175 19)",
+          "oklch(86% 0.098 19)",
+          "oklch(95% 0.053 19)"
+        ]
+      },
+      "sage": {
+        "role": "secondary",
+        "displayName": "Sage Cyan",
+        "canonical": "#5ce6f2",
+        "tonalRamp": [
+          "oklch(15% 0.030 203)",
+          "oklch(27% 0.067 203)",
+          "oklch(39% 0.115 203)",
+          "oklch(51% 0.119 203)",
+          "oklch(63% 0.119 203)",
+          "oklch(75% 0.099 203)",
+          "oklch(86% 0.056 203)",
+          "oklch(95% 0.030 203)"
+        ]
+      },
+      "sage-tint": {
+        "role": "secondary",
+        "displayName": "Sage Deep",
+        "canonical": "#10262e",
+        "tonalRamp": [
+          "oklch(15% 0.008 224)",
+          "oklch(27% 0.018 224)",
+          "oklch(39% 0.031 224)",
+          "oklch(51% 0.032 224)",
+          "oklch(63% 0.032 224)",
+          "oklch(75% 0.026 224)",
+          "oklch(86% 0.015 224)",
+          "oklch(95% 0.008 224)"
+        ]
+      },
+      "sage-foreground": {
+        "role": "secondary",
+        "displayName": "Ink on Cyan",
+        "canonical": "#071317",
+        "tonalRamp": [
+          "oklch(15% 0.005 221)",
+          "oklch(27% 0.011 221)",
+          "oklch(39% 0.019 221)",
+          "oklch(51% 0.019 221)",
+          "oklch(63% 0.019 221)",
+          "oklch(75% 0.016 221)",
+          "oklch(86% 0.009 221)",
+          "oklch(95% 0.005 221)"
+        ]
+      },
+      "sig-violet": {
+        "role": "tertiary",
+        "displayName": "Riddle Violet",
+        "canonical": "#b38bff",
+        "tonalRamp": [
+          "oklch(15% 0.042 298)",
+          "oklch(27% 0.095 298)",
+          "oklch(39% 0.161 298)",
+          "oklch(51% 0.167 298)",
+          "oklch(63% 0.167 298)",
+          "oklch(75% 0.139 298)",
+          "oklch(86% 0.078 298)",
+          "oklch(95% 0.042 298)"
+        ]
+      },
+      "sig-gold": {
+        "role": "tertiary",
+        "displayName": "Timer Gold",
+        "canonical": "#f2cf3a",
+        "tonalRamp": [
+          "oklch(15% 0.040 95)",
+          "oklch(27% 0.091 95)",
+          "oklch(39% 0.155 95)",
+          "oklch(51% 0.161 95)",
+          "oklch(63% 0.161 95)",
+          "oklch(75% 0.134 95)",
+          "oklch(86% 0.075 95)",
+          "oklch(95% 0.040 95)"
+        ]
+      },
+      "azure": {
+        "role": "tertiary",
+        "displayName": "Focus Azure",
+        "canonical": "#3d9cf0",
+        "tonalRamp": [
+          "oklch(15% 0.038 249)",
+          "oklch(27% 0.086 249)",
+          "oklch(39% 0.148 249)",
+          "oklch(51% 0.153 249)",
+          "oklch(63% 0.153 249)",
+          "oklch(75% 0.127 249)",
+          "oklch(86% 0.071 249)",
+          "oklch(95% 0.038 249)"
+        ]
+      },
+      "destructive": {
+        "role": "neutral",
+        "displayName": "Soft Crimson",
+        "canonical": "#ff6b7d",
+        "tonalRamp": [
+          "oklch(15% 0.045 16)",
+          "oklch(27% 0.102 16)",
+          "oklch(39% 0.174 16)",
+          "oklch(51% 0.180 16)",
+          "oklch(63% 0.180 16)",
+          "oklch(75% 0.150 16)",
+          "oklch(86% 0.084 16)",
+          "oklch(95% 0.045 16)"
+        ]
+      },
+      "page-paper": {
+        "role": "neutral",
+        "displayName": "Page Paper",
+        "canonical": "#ece8f5",
+        "tonalRamp": [
+          "oklch(15% 0.004 300)",
+          "oklch(27% 0.010 300)",
+          "oklch(39% 0.017 300)",
+          "oklch(51% 0.018 300)",
+          "oklch(63% 0.018 300)",
+          "oklch(75% 0.015 300)",
+          "oklch(86% 0.008 300)",
+          "oklch(95% 0.004 300)"
+        ]
+      },
+      "page-background": {
+        "role": "neutral",
+        "displayName": "Page White",
+        "canonical": "#f4f2fa",
+        "tonalRamp": [
+          "oklch(15% 0.003 298)",
+          "oklch(27% 0.006 298)",
+          "oklch(39% 0.010 298)",
+          "oklch(51% 0.011 298)",
+          "oklch(63% 0.011 298)",
+          "oklch(75% 0.009 298)",
+          "oklch(86% 0.005 298)",
+          "oklch(95% 0.003 298)"
+        ]
+      },
+      "page-ink": {
+        "role": "neutral",
+        "displayName": "Page Ink",
+        "canonical": "#1b1f2b",
+        "tonalRamp": [
+          "oklch(15% 0.006 270)",
+          "oklch(27% 0.013 270)",
+          "oklch(39% 0.023 270)",
+          "oklch(51% 0.024 270)",
+          "oklch(63% 0.024 270)",
+          "oklch(75% 0.020 270)",
+          "oklch(86% 0.011 270)",
+          "oklch(95% 0.006 270)"
+        ]
+      },
+      "page-muted": {
+        "role": "neutral",
+        "displayName": "Page Mist",
+        "canonical": "#e2deee",
+        "tonalRamp": [
+          "oklch(15% 0.005 297)",
+          "oklch(27% 0.012 297)",
+          "oklch(39% 0.021 297)",
+          "oklch(51% 0.022 297)",
+          "oklch(63% 0.022 297)",
+          "oklch(75% 0.018 297)",
+          "oklch(86% 0.010 297)",
+          "oklch(95% 0.005 297)"
+        ]
+      },
+      "page-muted-foreground": {
+        "role": "neutral",
+        "displayName": "Page Slate Text",
+        "canonical": "#4a4f63",
+        "tonalRamp": [
+          "oklch(15% 0.008 274)",
+          "oklch(27% 0.019 274)",
+          "oklch(39% 0.033 274)",
+          "oklch(51% 0.034 274)",
+          "oklch(63% 0.034 274)",
+          "oklch(75% 0.028 274)",
+          "oklch(86% 0.016 274)",
+          "oklch(95% 0.008 274)"
+        ]
+      },
+      "page-border": {
+        "role": "neutral",
+        "displayName": "Page Rule",
+        "canonical": "#cbc5dc",
+        "tonalRamp": [
+          "oklch(15% 0.008 298)",
+          "oklch(27% 0.018 298)",
+          "oklch(39% 0.031 298)",
+          "oklch(51% 0.032 298)",
+          "oklch(63% 0.032 298)",
+          "oklch(75% 0.027 298)",
+          "oklch(86% 0.015 298)",
+          "oklch(95% 0.008 298)"
+        ]
+      },
+      "page-input": {
+        "role": "neutral",
+        "displayName": "Page Pencil",
+        "canonical": "#8d87a6",
+        "tonalRamp": [
+          "oklch(15% 0.012 294)",
+          "oklch(27% 0.026 294)",
+          "oklch(39% 0.045 294)",
+          "oklch(51% 0.046 294)",
+          "oklch(63% 0.046 294)",
+          "oklch(75% 0.039 294)",
+          "oklch(86% 0.022 294)",
+          "oklch(95% 0.012 294)"
+        ]
+      },
+      "page-sage": {
+        "role": "secondary",
+        "displayName": "Page Teal",
+        "canonical": "#0d7a86",
+        "tonalRamp": [
+          "oklch(15% 0.022 207)",
+          "oklch(27% 0.050 207)",
+          "oklch(39% 0.085 207)",
+          "oklch(51% 0.088 207)",
+          "oklch(63% 0.088 207)",
+          "oklch(75% 0.074 207)",
+          "oklch(86% 0.041 207)",
+          "oklch(95% 0.022 207)"
+        ]
+      },
+      "page-sage-tint": {
+        "role": "secondary",
+        "displayName": "Page Teal Tint",
+        "canonical": "#dff1f3",
+        "tonalRamp": [
+          "oklch(15% 0.005 205)",
+          "oklch(27% 0.011 205)",
+          "oklch(39% 0.019 205)",
+          "oklch(51% 0.019 205)",
+          "oklch(63% 0.019 205)",
+          "oklch(75% 0.016 205)",
+          "oklch(86% 0.009 205)",
+          "oklch(95% 0.005 205)"
+        ]
+      },
+      "page-violet": {
+        "role": "tertiary",
+        "displayName": "Page Violet",
+        "canonical": "#6b3fc4",
+        "tonalRamp": [
+          "oklch(15% 0.049 293)",
+          "oklch(27% 0.111 293)",
+          "oklch(39% 0.189 293)",
+          "oklch(51% 0.195 293)",
+          "oklch(63% 0.195 293)",
+          "oklch(75% 0.163 293)",
+          "oklch(86% 0.091 293)",
+          "oklch(95% 0.049 293)"
         ]
       }
     },
     "typographyMeta": {
       "display": {
-        "displayName": "Display",
-        "purpose": "Page titles and the recipe title; 1.875rem on phones, 2.25rem from 640px."
+        "displayName": "Drawn Title",
+        "purpose": "Recipe title, centred over its dial."
       },
       "headline": {
-        "displayName": "Headline",
-        "purpose": "Card section heads (Ingredients, Method), Home card titles, empty states."
+        "displayName": "Page Title",
+        "purpose": "Page titles, Home card titles, empty states."
       },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Step headings, ingredient group names, note heads, editor block labels."
+      "section": {
+        "displayName": "Hand Caps",
+        "purpose": "Ingredients:, Directions:, group names, step numbers, dialog and card titles."
       },
       "riddle": {
         "displayName": "Riddle",
-        "purpose": "Recipe riddle and taste tips, italic, on sticky notes; 0.95rem on phones."
+        "purpose": "The recipe rhyme, in Riddle Violet."
+      },
+      "recipe-hand": {
+        "displayName": "Recipe Hand",
+        "purpose": "Ingredient lines with amounts, step text, notes, taste tips."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Instructions, ingredient names and all UI copy."
+        "purpose": "All UI copy."
       },
-      "amount": {
-        "displayName": "Amount",
-        "purpose": "Every quantity, time, factor, countdown and meta line; tabular figures."
+      "sage-readout": {
+        "displayName": "Sage Readout",
+        "purpose": "Factors, worked examples, countdowns, Cooking Mode amounts."
       },
       "label": {
         "displayName": "Sage Label",
-        "purpose": "Uppercase Sage-teal name line of a sage note only."
+        "purpose": "Name line of a Sage panel."
       }
     },
     "shadows": [
       {
-        "name": "card-lift",
-        "value": "0 1px 0 color-mix(in oklab, var(--cork-deep), black 18%), 0 8px 18px -6px rgb(42 29 21 / 0.35)",
-        "purpose": "Every index card at rest."
+        "name": "page-cast",
+        "value": "inset 18px 12px -10px; background rgb(0 0 0 / 0.6); filter blur(14px) (pseudo-element)",
+        "purpose": "Light page and recipe card cast onto the slate field."
       },
       {
-        "name": "card-raised",
-        "value": "0 14px 24px -10px rgb(42 29 21 / 0.45)",
-        "purpose": "Recipe card hover, with a 2px rise."
+        "name": "signal-glow",
+        "value": "0 6px 18px -6px rgb(229 53 77 / 0.65)",
+        "purpose": "Every enabled filled primary button."
       },
       {
-        "name": "sticky-peel",
-        "value": "0 6px 10px -4px rgb(42 29 21 / 0.35)",
-        "purpose": "Every sticky note."
+        "name": "thread-glow",
+        "value": "drop-shadow(0 0 3px rgb(229 53 77 / 0.55))",
+        "purpose": "Ingredient thread."
       },
       {
-        "name": "pin-cast",
-        "value": "0 2px 2px rgb(42 29 21 / 0.35)",
-        "purpose": "Push-pin heads."
+        "name": "pin-halo",
+        "value": "0 0 0 2px rgb(229 53 77 / 0.18)",
+        "purpose": "Ingredient diamond at rest."
       },
       {
-        "name": "chip-lift",
-        "value": "0 2px 4px -1px rgb(42 29 21 / 0.3)",
-        "purpose": "Filter and cookbook chips."
-      },
-      {
-        "name": "frame-bottom",
-        "value": "0 -6px 16px -8px rgb(42 29 21 / 0.5)",
-        "purpose": "Bottom nav over the board."
-      },
-      {
-        "name": "frame-side",
-        "value": "6px 0 18px -10px rgb(42 29 21 / 0.6)",
-        "purpose": "Desktop sidebar over the board."
+        "name": "floating-chip",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Mobile timer chip (Tailwind shadow-lg)."
       }
     ],
     "motion": [
       {
         "name": "thread-draw",
         "value": "420ms cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "Ingredient thread draws once along its path; instant under reduced motion."
+        "purpose": "Ingredient thread draws once; instant under reduced motion."
       },
       {
-        "name": "card-hover",
-        "value": "200ms ease-out",
-        "purpose": "Recipe card rise and shadow on hover."
+        "name": "rings-turn",
+        "value": "60s linear infinite (reverse ring 90s)",
+        "purpose": "Backdrop dials; stopped under reduced motion."
       },
       {
-        "name": "pin-select",
-        "value": "transform, scale(1.25)",
-        "purpose": "Selected ingredient pin grows with a soft red ring."
+        "name": "card-rise",
+        "value": "translate -4px, 200ms ease-out",
+        "purpose": "Home recipe card hover."
+      },
+      {
+        "name": "dial-fill",
+        "value": "stroke-dasharray 1000ms linear",
+        "purpose": "Sage Dial timer progress; none under reduced motion."
       }
     ],
     "breakpoints": [
@@ -454,138 +618,130 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Pin-red action: Start cooking, Add recipe, Next step. One per screen.",
-      "html": "<button class=\"ds-btn-primary\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z\"/><path d=\"M6 17h12\"/></svg>Start cooking</button>",
-      "css": ".ds-btn-primary { display:inline-flex; align-items:center; gap:8px; height:48px; padding:0 32px; background:var(--pin,#b8322a); color:var(--primary-foreground,#fffaf4); border:1px solid transparent; border-radius:6px; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; font-size:1rem; font-weight:500; cursor:pointer; transition:all .15s; } .ds-btn-primary:hover { background:color-mix(in oklab, var(--pin,#b8322a) 80%, transparent); } .ds-btn-primary:focus-visible { outline:none; box-shadow:0 0 0 3px color-mix(in oklab, var(--sage,#1a6874) 50%, transparent); } .ds-btn-primary:active { transform:translateY(1px); }"
+      "description": "The one crimson action on a screen, with its signal glow.",
+      "html": "<button class=\"ds-btn-primary\">Start cooking</button>",
+      "css": ".ds-btn-primary{background:#d42a43;color:#fff;height:48px;padding:0 40px;border:1px solid transparent;border-radius:4px;font:500 1rem \"Atkinson Hyperlegible Next\",system-ui,sans-serif;box-shadow:0 6px 18px -6px rgb(229 53 77/.65);cursor:pointer;transition:all .15s}.ds-btn-primary:hover{background:color-mix(in oklab,#d42a43 80%,transparent)}.ds-btn-primary:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(61 156 240/.5)}.ds-btn-primary:active{transform:translateY(1px)}"
     },
     {
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Secondary actions on card stock: Try again, Download my data, Previous step.",
-      "html": "<button class=\"ds-btn-outline\">Download my data</button>",
-      "css": ".ds-btn-outline { height:44px; padding:0 12px; background:var(--card,#fbfaf6); color:var(--walnut,#2a1d15); border:1px solid var(--border,#e2d7c7); border-radius:6px; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; font-size:.875rem; font-weight:500; cursor:pointer; transition:all .15s; } .ds-btn-outline:hover { background:var(--muted,#f1ebe1); } .ds-btn-outline:focus-visible { outline:none; border-color:var(--sage,#1a6874); box-shadow:0 0 0 3px color-mix(in oklab, var(--sage,#1a6874) 50%, transparent); } .ds-btn-outline:active { transform:translateY(1px); }"
+      "description": "Secondary actions on a page.",
+      "html": "<button class=\"ds-btn-outline\">Clear filters</button>",
+      "css": ".ds-btn-outline{background:#f4f2fa;color:#1b1f2b;height:44px;padding:0 12px;border:1px solid #cbc5dc;border-radius:4px;font:500 .875rem \"Atkinson Hyperlegible Next\",system-ui,sans-serif;cursor:pointer}.ds-btn-outline:hover{background:#e2deee}.ds-btn-outline:focus-visible{outline:none;border-color:#3d9cf0;box-shadow:0 0 0 3px rgb(61 156 240/.5)}"
     },
     {
-      "name": "Sage Button",
+      "name": "Sage Stepper",
       "kind": "button",
-      "refersTo": "button-sage",
-      "description": "Cooking Mode only: filled teal Start timer.",
-      "html": "<button class=\"ds-btn-sage\">Start <span>25:00</span> timer</button>",
-      "css": ".ds-btn-sage { height:48px; padding:0 16px; background:var(--sage,#1a6874); color:#fff; border:1px solid transparent; border-radius:6px; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; font-size:1rem; font-weight:500; cursor:pointer; transition:all .15s; } .ds-btn-sage span { font-family:'Atkinson Hyperlegible Mono',monospace; } .ds-btn-sage:hover { background:color-mix(in oklab, var(--sage,#1a6874) 85%, transparent); } .ds-btn-sage:focus-visible { outline:none; box-shadow:0 0 0 3px color-mix(in oklab, var(--sage,#1a6874) 50%, transparent); }"
-    },
-    {
-      "name": "Mark Step Done Toggle",
-      "kind": "button",
-      "refersTo": "button-sage-toggle",
-      "description": "Cooking Mode: full-width teal outline toggle with a check; pressed fills teal tint and reads Done.",
-      "html": "<button class=\"ds-btn-toggle\" aria-pressed=\"false\" onclick=\"var p=this.getAttribute('aria-pressed')==='true';this.setAttribute('aria-pressed',String(!p));this.lastChild.textContent=p?'Mark step done':'Done'\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg><span>Mark step done</span></button>",
-      "css": ".ds-btn-toggle { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; max-width:380px; height:48px; background:var(--card,#fbfaf6); color:var(--sage,#1a6874); border:2px solid var(--sage,#1a6874); border-radius:6px; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; font-size:1rem; font-weight:500; cursor:pointer; transition:all .15s; } .ds-btn-toggle:hover, .ds-btn-toggle[aria-pressed=true] { background:var(--sage-tint,#e6f2f3); } .ds-btn-toggle:focus-visible { outline:none; box-shadow:0 0 0 3px color-mix(in oklab, var(--sage,#1a6874) 50%, transparent); } .ds-btn-toggle:active { transform:translateY(1px); }"
-    },
-    {
-      "name": "Filter Chip",
-      "kind": "chip",
-      "refersTo": "chip",
-      "description": "Cookbook and filter chips on Home; active turns sticky yellow.",
-      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">≤ 30 min</button><button class=\"ds-chip\" aria-pressed=\"false\">Make-ahead</button></div>",
-      "css": ".ds-chips { display:flex; gap:8px; padding:8px; background:#c99a68; } .ds-chip { min-height:44px; padding:0 14px; border:1px solid transparent; border-radius:2px; background:var(--card,#fbfaf6); color:var(--walnut,#2a1d15); font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; font-size:.875rem; box-shadow:0 2px 4px -1px rgb(42 29 21 / .3); cursor:pointer; transition:background-color .15s; } .ds-chip:hover { background:color-mix(in oklab, var(--note-yellow,#f7dd72) 60%, transparent); } .ds-chip[aria-pressed=true] { background:var(--note-yellow,#f7dd72); border-color:var(--walnut,#2a1d15); font-weight:600; } .ds-chip:focus-visible { outline:2px solid var(--sage,#1a6874); outline-offset:2px; }"
+      "refersTo": "button-sage-stepper",
+      "description": "Circular cyan servings stepper inside a Sage note.",
+      "html": "<div style=\"background:#10262e;padding:12px\"><button class=\"ds-sage-step\" aria-label=\"More servings\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M5 12h14M12 5v14\"/></svg></button></div>",
+      "css": ".ds-sage-step{width:44px;height:44px;border-radius:9999px;border:1px solid #5ce6f2;background:transparent;color:#5ce6f2;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.ds-sage-step:hover{background:#5ce6f2;color:#071317}.ds-sage-step:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(61 156 240/.5)}"
     },
     {
       "name": "Search Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Card-stock field with pencil stroke; focus is Sage teal.",
-      "html": "<label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input class=\"ds-input\" type=\"search\" placeholder=\"Search recipes or ingredients\"></label>",
-      "css": ".ds-search { position:relative; display:block; max-width:420px; color:var(--muted-foreground,#4d3727); } .ds-search svg { position:absolute; left:12px; top:50%; transform:translateY(-50%); } .ds-input { width:100%; height:48px; padding:0 10px 0 36px; background:var(--card,#fbfaf6); color:var(--walnut,#2a1d15); border:1px solid var(--input,#8f7a66); border-radius:6px; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; font-size:1rem; outline:none; transition:border-color .15s, box-shadow .15s; } .ds-input:focus-visible { border-color:var(--sage,#1a6874); box-shadow:0 0 0 3px color-mix(in oklab, var(--sage,#1a6874) 50%, transparent); }"
+      "description": "Hairline field with azure focus.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"Search recipes or ingredients\">",
+      "css": ".ds-input{height:48px;width:100%;padding:0 10px;border:1px solid #8d87a6;border-radius:4px;background:#ece8f5;color:#1b1f2b;font:400 1rem \"Atkinson Hyperlegible Next\",system-ui,sans-serif}.ds-input::placeholder{color:#4a4f63}.ds-input:focus-visible{outline:none;border-color:#3d9cf0;box-shadow:0 0 0 3px rgb(61 156 240/.5)}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Slate chip with an 8px diagonal cut; active turns Sage.",
+      "html": "<div style=\"display:flex;gap:8px;background:#0d1219;padding:12px\"><button class=\"ds-chip\">≤ 30 min</button><button class=\"ds-chip\" aria-pressed=\"true\">Make-ahead</button></div>",
+      "css": ".ds-chip{min-height:44px;padding:0 14px;border:1px solid #2e3a4b;background:#151d28;color:#ece8f5;font:400 .875rem \"Atkinson Hyperlegible Next\",system-ui,sans-serif;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);cursor:pointer;transition:border-color .15s}.ds-chip:hover{border-color:rgb(92 230 242/.6)}.ds-chip[aria-pressed=true]{border-color:#5ce6f2;background:#10262e;color:#5ce6f2;font-weight:600}.ds-chip:focus-visible{outline:2px solid #3d9cf0;outline-offset:2px}"
     },
     {
       "name": "Bottom Nav",
       "kind": "nav",
-      "refersTo": "nav-bar",
-      "description": "Walnut frame on phones: four items, current item white with a pin head.",
-      "html": "<nav class=\"ds-nav\"><a aria-current=\"page\" href=\"#\"><span class=\"ds-nav-pin\"></span><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg>Cookbook</a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 12h8M12 8v8\"/></svg>Add recipe</a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z\"/><path d=\"M6 17h12\"/></svg>Cook <span class=\"ds-badge\">2</span></a><a href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><circle cx=\"12\" cy=\"12\" r=\"8\"/></svg>Settings</a></nav>",
-      "css": ".ds-nav { display:grid; grid-template-columns:repeat(4,1fr); max-width:420px; background:var(--walnut,#2a1d15); box-shadow:0 -6px 16px -8px rgb(42 29 21 / .5); font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; } .ds-nav a { position:relative; min-height:60px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; font-size:.75rem; color:color-mix(in oklab, var(--walnut-foreground,#f3e6d3) 80%, transparent); text-decoration:none; } .ds-nav a:hover, .ds-nav a[aria-current=page] { color:#fff; } .ds-nav a[aria-current=page] { font-weight:600; } .ds-nav a:focus-visible { outline:2px solid #7fc7d1; outline-offset:-4px; } .ds-nav-pin { position:absolute; top:4px; left:calc(50% + .8rem); width:10px; height:10px; border-radius:9999px; background:radial-gradient(circle at 35% 30%, #e86a5f 0 22%, #b8322a 55%, #7d1d17 100%); } .ds-badge { position:absolute; top:8px; left:calc(50% + 12px); padding:0 6px; border-radius:9999px; background:var(--note-yellow,#f7dd72); color:var(--walnut,#2a1d15); font-family:'Atkinson Hyperlegible Mono',monospace; font-weight:600; line-height:20px; }"
+      "refersTo": "bottom-nav",
+      "description": "Night bar, icon over label, azure underline on current.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/></svg>Cookbook</a><a class=\"ds-nav-item\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M8 12h8M12 8v8\"/></svg>Add recipe</a></nav>",
+      "css": ".ds-nav{display:grid;grid-template-columns:repeat(2,1fr);background:#0a0f15;color:#d9dcea}.ds-nav-item{position:relative;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:400 .75rem \"Atkinson Hyperlegible Next\",system-ui,sans-serif;color:rgb(217 220 234/.8);cursor:pointer}.ds-nav-item:hover{color:#fff}.ds-nav-item[aria-current=page]{color:#fff;font-weight:600}.ds-nav-item[aria-current=page]::after{content:\"\";position:absolute;bottom:6px;left:50%;width:24px;height:2px;transform:translateX(-50%);background:#3d9cf0}"
     },
     {
-      "name": "Index Card",
+      "name": "Recipe Page",
       "kind": "card",
-      "refersTo": "index-card",
-      "description": "The recipe card: card stock pinned to cork, marker title over a pale red rule, mono meta.",
-      "html": "<div class=\"ds-board\"><a class=\"ds-card\" href=\"#\"><span class=\"ds-pin\"></span><h3 class=\"ds-card-title\">Grandma's Garlic Dal</h3><p class=\"ds-card-riddle\">Lentils low and garlic bold, a pot that's warm when nights are cold.</p><p class=\"ds-card-meta\"><span>45 min</span><span>4 servings</span></p></a></div>",
-      "css": ".ds-board { padding:28px 24px; background-color:#c99a68; background-image:radial-gradient(#b8875a 0.9px, transparent 1.3px), radial-gradient(color-mix(in oklab, #c99a68, white 18%) 0.8px, transparent 1.2px); background-size:7px 7px, 11px 11px; background-position:0 0, 3px 5px; } .ds-card { position:relative; display:flex; flex-direction:column; max-width:320px; min-height:160px; padding:20px 16px 16px; background:var(--card,#fbfaf6); color:var(--walnut,#2a1d15); border-radius:4px; text-decoration:none; box-shadow:0 1px 0 color-mix(in oklab, #b8875a, black 18%), 0 8px 18px -6px rgb(42 29 21 / .35); transition:translate .2s ease-out, box-shadow .2s ease-out; } .ds-card:hover { translate:0 -2px; box-shadow:0 14px 24px -10px rgb(42 29 21 / .45); } .ds-card:focus-visible { outline:2px solid var(--sage,#1a6874); outline-offset:3px; } .ds-pin { position:absolute; top:-6px; left:50%; transform:translateX(-50%); width:14px; height:14px; border-radius:9999px; background:radial-gradient(circle at 35% 30%, #e86a5f 0 22%, #b8322a 55%, #7d1d17 100%); box-shadow:0 2px 2px rgb(42 29 21 / .35); } .ds-card-title { margin:0; padding-bottom:8px; border-bottom:2px solid var(--rule,#eba7a2); font-family:'Shantell Sans','Comic Sans MS',cursive; font-size:1.5rem; font-weight:700; line-height:1.25; } .ds-card-riddle { margin:8px 0 0; font-family:'Shantell Sans','Comic Sans MS',cursive; font-style:italic; font-size:.875rem; } .ds-card-meta { margin:auto 0 0; padding-top:12px; display:flex; gap:16px; font-family:'Atkinson Hyperlegible Mono',monospace; font-size:.875rem; color:var(--muted-foreground,#4d3727); }"
+      "refersTo": "recipe-page",
+      "description": "Light lilac page with a 22px cut and a blurred cast on slate.",
+      "html": "<div style=\"background:#0d1219;padding:32px\"><article class=\"ds-page\"><h3 class=\"ds-page-title\">Garlic Dal</h3><p class=\"ds-page-riddle\">Stir it slow and stir it true</p><hr class=\"ds-page-rule\"></article></div>",
+      "css": ".ds-page{position:relative;isolation:isolate;color:#1b1f2b;padding:32px 16px 40px;text-align:center}.ds-page::before{content:\"\";position:absolute;inset:0;z-index:-1;background:#ece8f5;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%)}.ds-page::after{content:\"\";position:absolute;inset:18px 12px -10px;z-index:-2;background:rgb(0 0 0/.6);filter:blur(14px)}.ds-page-title{margin:0;font:700 2.25rem/1.05 \"Cabin Sketch\",\"Patrick Hand\",cursive}.ds-page-riddle{margin:16px 0 0;font:400 1.125rem/1.375 \"Patrick Hand SC\",\"Patrick Hand\",cursive;color:#6b3fc4}.ds-page-rule{border:0;border-bottom:1px solid #cbc5dc;margin:24px 0 0}"
     },
     {
       "name": "Sage Note",
       "kind": "custom",
       "refersTo": "sage-note",
-      "description": "The sage's analysis frame: servings stepper, factor readout, worked example.",
-      "html": "<section class=\"ds-sage\"><p class=\"ds-sage-label\">Sage · Servings</p><div class=\"ds-sage-row\"><button class=\"ds-step\" aria-label=\"Fewer servings\">−</button><span class=\"ds-sage-count\">8</span><button class=\"ds-step\" aria-label=\"More servings\">+</button><span class=\"ds-sage-readout\">servings · ×2</span></div><p class=\"ds-sage-example\">garlic cloves: 6 → 10 (dampened).<span>Salt, spices and leavening scale gently so bigger batches aren't over-seasoned.</span></p></section>",
-      "css": ".ds-sage { max-width:380px; padding:16px; background:var(--sage-tint,#e6f2f3); border:2px solid var(--sage,#1a6874); border-radius:6px; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; color:var(--walnut,#2a1d15); } .ds-sage-label { margin:0 0 8px; font-family:'Atkinson Hyperlegible Mono',monospace; font-size:.75rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--sage,#1a6874); } .ds-sage-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .ds-step { width:44px; height:44px; border-radius:9999px; border:1px solid var(--sage,#1a6874); background:#fff; color:var(--sage,#1a6874); font-size:1.25rem; cursor:pointer; transition:all .15s; } .ds-step:hover { background:var(--sage,#1a6874); color:#fff; } .ds-step:focus-visible { outline:none; box-shadow:0 0 0 3px color-mix(in oklab, var(--sage,#1a6874) 50%, transparent); } .ds-sage-count { display:inline-flex; align-items:center; justify-content:center; width:80px; height:44px; background:#fff; border:1px solid color-mix(in oklab, var(--sage,#1a6874) 50%, transparent); border-radius:6px; font-family:'Atkinson Hyperlegible Mono',monospace; font-size:1.25rem; font-weight:600; } .ds-sage-readout { margin-left:4px; font-family:'Atkinson Hyperlegible Mono',monospace; font-size:.875rem; color:var(--sage,#1a6874); } .ds-sage-example { margin:12px 0 0; font-family:'Atkinson Hyperlegible Mono',monospace; font-size:.875rem; line-height:1.6; color:var(--sage,#1a6874); } .ds-sage-example span { display:block; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; color:var(--muted-foreground,#4d3727); }"
+      "description": "The Sage speaking: cyan hairline, 12px cut, mono label.",
+      "html": "<div class=\"ds-sage\"><p class=\"ds-sage-label\">《Sage》 Servings</p><p class=\"ds-sage-read\">garlic: 2 → 3 (dampened).</p></div>",
+      "css": ".ds-sage{background:#10262e;border:1px solid #5ce6f2;color:#ece8f5;padding:12px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}.ds-sage-label{margin:0 0 8px;font:600 .75rem \"Atkinson Hyperlegible Mono\",ui-monospace,monospace;letter-spacing:.04em;color:#5ce6f2}.ds-sage-read{margin:0;font:400 .875rem/1.6 \"Atkinson Hyperlegible Mono\",ui-monospace,monospace;color:#5ce6f2}"
     },
     {
-      "name": "Sticky Note",
-      "kind": "custom",
-      "refersTo": "sticky-note",
-      "description": "Human asides: riddle (pinned, tilted), taste tip, note; pink step tags.",
-      "html": "<div class=\"ds-notes\"><p class=\"ds-sticky ds-riddle\"><span class=\"ds-pin ds-pin-sm\"></span>Lentils low and garlic bold, a pot that's warm when nights are cold.</p><span class=\"ds-sticky ds-tag\">Step 4</span><p class=\"ds-sticky ds-yellow\">Soak the lentils overnight if you can.</p></div>",
-      "css": ".ds-notes { display:flex; flex-wrap:wrap; align-items:flex-start; gap:16px; padding:20px; background:#fbfaf6; } .ds-sticky { margin:0; color:var(--walnut,#2a1d15); background:var(--note-green,#a6d97a); border-radius:2px; box-shadow:0 6px 10px -4px rgb(42 29 21 / .35); font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; } .ds-riddle { position:relative; width:240px; padding:20px 16px 16px; transform:rotate(1.5deg); font-family:'Shantell Sans','Comic Sans MS',cursive; font-style:italic; font-size:1.05rem; line-height:1.375; } .ds-tag { display:inline-flex; align-items:center; min-height:36px; padding:0 8px; background:var(--note-pink,#f6b3cf); font-weight:600; font-size:.875rem; } .ds-yellow { padding:12px; max-width:240px; background:var(--note-yellow,#f7dd72); } .ds-pin { position:absolute; top:-6px; left:50%; transform:translateX(-50%); width:14px; height:14px; border-radius:9999px; background:radial-gradient(circle at 35% 30%, #e86a5f 0 22%, #b8322a 55%, #7d1d17 100%); box-shadow:0 2px 2px rgb(42 29 21 / .35); } .ds-pin-sm { width:12px; height:12px; }"
+      "name": "Signal Tag",
+      "kind": "chip",
+      "refersTo": "signal-tag",
+      "description": "Tinted hairline label in a signal colour (violet, crimson, gold).",
+      "html": "<span class=\"ds-tag\">Note</span> <a class=\"ds-tag ds-tag-pin\" href=\"#\">Step 3</a> <span class=\"ds-tag ds-tag-gold\">Claim</span>",
+      "css": ".ds-tag{--tone:#6b3fc4;display:inline-flex;align-items:center;min-height:36px;padding:0 8px;border-radius:2.4px;background:color-mix(in oklab,var(--tone) 14%,transparent);border:1px solid color-mix(in oklab,var(--tone) 55%,transparent);color:#1b1f2b;font:600 .875rem \"Atkinson Hyperlegible Next\",system-ui,sans-serif;text-decoration:none}.ds-tag-pin{--tone:#e5354d}.ds-tag-gold{--tone:#f2cf3a}.ds-tag:focus-visible{outline:2px solid #3d9cf0;outline-offset:2px}"
     },
     {
-      "name": "Ingredient Thread",
+      "name": "Ingredient Diamond",
       "kind": "custom",
-      "refersTo": "index-card",
-      "description": "Signature: a selected ingredient pin with red thread drawn once to the step pin it feeds; hollow dashed pin when unused.",
-      "html": "<div class=\"ds-thread\"><ul><li><button class=\"ds-pinbtn\" aria-pressed=\"true\"><span class=\"ds-tpin ds-sel\"></span></button><span><b>6 pieces</b> garlic cloves</span></li><li><button class=\"ds-pinbtn\" aria-pressed=\"false\"><span class=\"ds-tpin ds-unused\"></span></button><span><b>1 tsp</b> cumin seeds</span></li></ul><h4><span class=\"ds-tpin ds-tpin-sm\"></span>Step 4 <span class=\"ds-tagp\">garlic cloves</span></h4><svg class=\"ds-tsvg\" viewBox=\"0 0 320 170\" aria-hidden=\"true\"><path pathLength=\"1\" d=\"M34 26 C28 80, 28 120, 30 146\"/></svg></div>",
-      "css": ".ds-thread { position:relative; max-width:320px; padding:4px 12px 16px; background:#fbfaf6; font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif; color:#2a1d15; } .ds-thread ul { list-style:none; margin:0; padding:0; } .ds-thread li { display:flex; align-items:center; gap:8px; border-bottom:1px solid #e2d7c7; } .ds-thread b { font-family:'Atkinson Hyperlegible Mono',monospace; font-weight:600; } .ds-pinbtn { width:44px; height:44px; display:flex; align-items:center; justify-content:center; border:0; border-radius:9999px; background:none; cursor:pointer; } .ds-pinbtn:hover { background:#f4e3dc; } .ds-pinbtn:focus-visible { outline:2px solid #1a6874; } .ds-tpin { display:inline-block; width:14px; height:14px; border-radius:9999px; background:radial-gradient(circle at 35% 30%, #e86a5f 0 22%, #b8322a 55%, #7d1d17 100%); box-shadow:0 2px 2px rgb(42 29 21 / .35); transition:transform .15s; } .ds-sel { transform:scale(1.25); box-shadow:0 0 0 4px rgb(184 50 42 / .2); } .ds-unused { background:transparent; border:2px dashed #b8322a; box-shadow:none; } .ds-tpin-sm { width:12px; height:12px; } .ds-thread h4 { display:flex; align-items:center; gap:8px; margin:56px 0 0 9px; font-family:'Shantell Sans','Comic Sans MS',cursive; font-size:1.125rem; } .ds-tagp { padding:0 6px; border-radius:2px; background:#f6b3cf; font-family:'Atkinson Hyperlegible Next',sans-serif; font-size:.75rem; font-weight:600; box-shadow:0 6px 10px -4px rgb(42 29 21 / .35); } .ds-tsvg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; } .ds-tsvg path { stroke:#b8322a; stroke-width:2; fill:none; stroke-linecap:round; stroke-dasharray:1; stroke-dashoffset:1; animation:ds-draw 420ms cubic-bezier(0.16,1,0.3,1) forwards; } @keyframes ds-draw { to { stroke-dashoffset:0; } } @media (prefers-reduced-motion: reduce) { .ds-tsvg path { animation:none; stroke-dashoffset:0; } }"
+      "refersTo": "",
+      "description": "Crimson diamond pin in a 44px hit area; hollow dashed when unused.",
+      "html": "<button class=\"ds-pin-btn\" aria-pressed=\"false\"><span class=\"ds-pin\"></span></button><button class=\"ds-pin-btn\"><span class=\"ds-pin ds-pin-unused\"></span></button>",
+      "css": ".ds-pin-btn{width:44px;height:44px;border:0;border-radius:9999px;background:transparent;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.ds-pin-btn:hover{background:#ddd6ef}.ds-pin-btn:focus-visible{outline:2px solid #3d9cf0}.ds-pin{display:inline-block;width:11px;height:11px;rotate:45deg;background:#e5354d;box-shadow:0 0 0 2px rgb(229 53 77/.18);transition:transform .15s}.ds-pin-btn[aria-pressed=true] .ds-pin{transform:scale(1.25);box-shadow:0 0 0 4px rgb(229 53 77/.2)}.ds-pin-unused{background:transparent;border:1.5px dashed #e5354d;box-shadow:none}"
     }
   ],
   "narrative": {
-    "northStar": "The Case Board",
-    "overview": "**Creative North Star: \"The Case Board\"**\n\nEvery recipe is an index card pinned to a cork board, framed in walnut. The cook's own words sit on white card stock in a marker-like hand; the sage's analysis sits beside them in teal-framed notes set in a crisp mono, and red thread runs from an ingredient's pin to every step that uses it. The board is the page, the card is the recipe, and nothing is a flat white screen with a hero photo.\n\nThe system is warm and handmade at the surface (cork grain, push pins, sticky notes set slightly askew) and exact underneath (tabular mono amounts, a single teal for every piece of reasoning, 44px touch targets everywhere). Light only: kitchen daylight. Depth is physical, paper lifted off cork, never glassy or glowing.\n\nThe signature is the ingredient thread: tap a pin and a red thread draws once along its path to the step pins it feeds; a dashed hollow pin means the ingredient is not used in any step yet.",
+    "northStar": "The Sage's Recipe Book",
+    "overview": "A slate analysis world in the manner of the Great Sage, holding hand-lettered recipe pages in the manner of a family magic recipe book. The field is near-black slate under a faint diamond lattice, with two hairline clock dials (sixty ticks, roman numerals, a diamond and cross through the centre) turning slowly behind every page. Chrome is slate with steel hairlines and hard diagonal cuts. Each recipe is a light lilac-white page laid on that dark field: a drawn title over a faint dial, a rhyme in hand-printed small caps, then \"Ingredients:\" and \"Directions:\" written in a hand face.\n\nColour on the field is rare and assigned by job: crimson to act and to trace, cyan for everything the Sage computes, violet for riddles, gold for timers and offline, azure for focus. Light is the effect: the one crimson action glows, ingredient threads glow, the page casts a soft blurred shadow onto the slate. Cooking Mode drops the page and becomes the Sage's own display: a deeper field, light ink, bright cyan dials.\n\nThis world replaced the earlier cork-board \"Case Board\" look, which was rejected. The split is binding: the logo idea and the way a recipe is written come from the recipe-book reference; style, colour dynamic and effects come from the anime opening. No show logos, characters, artwork or fictional ingredient names.",
     "keyCharacteristics": [
-      "Cork ground with a two-field dot grain; walnut chrome for navigation.",
-      "Index cards on white stock with one pale red rule under the title, a red push pin at top centre.",
-      "Pin red is the only action colour; Sage teal is the only analysis colour.",
-      "Sticky notes (green, pink, yellow) carry the human asides: riddles, taste tips, notes, step tags, banners.",
-      "Three faces with fixed jobs: Shantell Sans for the cook's voice, Atkinson Hyperlegible Next for UI, Atkinson Hyperlegible Mono for numbers and the sage."
+      "Dark slate field with a 46px diamond lattice and two slowly turning clock dials.",
+      "Recipe pages are light lilac-white paper with one hard diagonal cut at the top right and a blurred drop shadow.",
+      "Slate chrome and Sage panels repeat the cut corner at smaller sizes (14px, 12px, 10px, 8px).",
+      "Signal colours are rare and fixed to jobs; crimson is the only action colour.",
+      "Four faces with fixed jobs: Cabin Sketch drawn titles, Patrick Hand / Patrick Hand SC recipe writing, Atkinson Hyperlegible Next UI, Atkinson Hyperlegible Mono for the Sage."
     ],
     "rules": [
       {
-        "name": "The Two Voices Rule",
-        "body": "Pin red means \"act here\" or \"this is selected\"; Sage teal means \"the sage is reasoning\". Never swap them, and never introduce a third saturated accent for either job.",
+        "name": "The Signal By Job Rule",
+        "body": "Crimson acts or traces, cyan is the Sage, violet is a riddle, gold is time or connection, azure is focus. A signal colour never borrows another's job.",
         "section": "colors"
       },
       {
-        "name": "The Paper Sits On Cork Rule",
-        "body": "Cork is only ever the page behind cards. Content, inputs and dialogs sit on card stock, never directly on the grain.",
+        "name": "The Light Page Rule",
+        "body": "Recipe content sits on a light page scope (`.index-card`) that re-declares the theme tokens; anything the Sage says inside a page re-opens a dark slate inset (`.hud-panel`) so it reads as the world, not the paper.",
         "section": "colors"
       },
       {
-        "name": "The Whose Words Rule",
-        "body": "Shantell is the cook's hand (titles, riddles, tips); Mono is the sage's arithmetic; Next is the app. If a string is a number, it is Mono.",
+        "name": "The Whose Hand Rule",
+        "body": "The recipe's own words (title aside) are in Patrick Hand; the app speaks in Atkinson Hyperlegible Next; the Sage speaks in the mono. Drawn Cabin Sketch is for titles and the wordmark only.",
         "section": "typography"
       },
       {
-        "name": "The Walnut Shadow Rule",
-        "body": "Every shadow is tinted rgb(42 29 21), the walnut, so paper reads as lit by the same warm room.",
+        "name": "The Light Is Signal Rule",
+        "body": "Glow belongs to crimson action and threads only; panels, chips and nav do not glow.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** put every recipe, form and dialog on an index card (card stock, 4px, card lift, pin at top centre) over the cork.",
-      "**Do** set every number in Atkinson Hyperlegible Mono with tabular figures.",
-      "**Do** frame anything the sage computes or explains in a sage note, with the uppercase mono label as its name line.",
-      "**Do** use pin red for the one primary action on a screen and for selection; use pin heads, not checkmarks, as the board's markers.",
-      "**Do** keep touch targets at 44px minimum and cooking controls at 48–56px.",
-      "**Do** tint every shadow with walnut, rgb(42 29 21).",
-      "**Do** let paper tilt by 1–2 degrees only for human asides (riddle, taste tip, thumbnail), never for structure."
+      "Do put recipe content on a light page (Page Paper, 22px top-right cut, page cast) over the slate field.",
+      "Do use the diagonal top-right cut as the corner language for pages, panels, Sage notes and chips.",
+      "Do frame anything the Sage computes or explains in a Sage note with the cyan mono label.",
+      "Do keep one glowing crimson primary action per screen; crimson diamonds are the markers on the page.",
+      "Do write recipe content in Patrick Hand and section heads in Patrick Hand SC with a trailing colon (\"Ingredients:\", \"Directions:\").",
+      "Do keep touch targets at 44px minimum and cooking controls at 48–56px.",
+      "Do stop the dials and draw threads instantly under reduced motion."
     ],
     "donts": [
-      "**Don't** place content directly on the cork grain.",
-      "**Don't** use pin red for analysis, or Sage teal for general actions; teal buttons belong to Cooking Mode's step and timer controls only.",
-      "**Don't** set UI copy or numbers in Shantell Sans, or titles in the mono.",
-      "**Don't** carry meaning by colour alone: badges, threads and timer states all have text equivalents.",
-      "**Don't** use neutral grey shadows, glows or glass."
+      "Don't put recipe content directly on the slate field outside a page.",
+      "Don't use crimson for the Sage's analysis or cyan for general actions.",
+      "Don't give panels, chips or nav a glow; glow is for crimson action and threads.",
+      "Don't carry meaning by colour alone: diamonds, threads, badges and timer states all have text equivalents.",
+      "Don't copy either show's logos, characters, artwork or fictional ingredient names."
     ]
   }
 }

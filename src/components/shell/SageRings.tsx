@@ -32,7 +32,7 @@ export function Dial({ size, className }: { size: number; className?: string }) 
 /** The world's backdrop: two slowly turning dials behind every page. Decorative only. */
 export function SageRings() {
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden text-[#a9b3c4]">
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden text-muted-foreground">
       <div className="absolute -top-48 -right-48 opacity-[0.11] sm:-top-64 sm:-right-40">
         <Dial size={640} className="sage-rings" />
       </div>
