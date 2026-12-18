@@ -136,4 +136,24 @@ describe('onRequestPost', () => {
     const empty = env({ AI: { run: vi.fn(async () => ({ response: { title: 'x', ingredients: [], steps: [] } })) } });
     expect(await (await onRequestPost({ request: post({ text: 'x' }), env: empty })).json()).toEqual({ ok: false, error: 'ai_failed' });
   });
+
+  test('when strict JSON mode fails, one plain retry is read from prose', async () => {
+    const run = vi.fn()
+      .mockRejectedValueOnce(new Error("JSON Mode couldn't be met"))
+      .mockResolvedValueOnce({ response: 'Here you go:\n```json\n{"title":"Pasta","ingredients":["200 g pasta"],"steps":["Boil."]}\n```' });
+    const res = await onRequestPost({ request: post({ text: 'x' }), env: env({ AI: { run } }) });
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[1]![1]).not.toHaveProperty('response_format');
+    expect(await res.json()).toMatchObject({ ok: true, recipe: { title: 'Pasta', ingredients: ['200 g pasta'] } });
+  });
+});
+
+test('sanitize reads ingredient and step objects as lines', () => {
+  const r = sanitize({
+    title: 'Pasta',
+    ingredients: [{ name: 'pasta', quantity: '200', unit: 'g' }, { item: 'onion', amount: 1 }, '2 tbsp oil'],
+    steps: [{ step: 1, instruction: 'Boil the pasta.' }],
+  });
+  expect(r?.ingredients).toEqual(['200 g pasta', '1 onion', '2 tbsp oil']);
+  expect(r?.steps).toEqual(['Boil the pasta.']);
 });

@@ -58,27 +58,42 @@ export async function onRequestPost({ request, env }: { request: Request; env: S
   if (used >= cap) return reply({ ok: false, error: 'limit' });
   await env.SAGE_KV.put(key, String(used + 1), { expirationTtl: 60 * 60 * 48 });
 
-  try {
-    const out = await env.AI.run(MODEL, {
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: text },
-      ],
-      response_format: { type: 'json_schema', json_schema: JSON_SCHEMA },
-      max_tokens: 1500,
-      temperature: 0.2,
-    });
-    const recipe = sanitize(unwrap(out));
-    if (!recipe) {
-      console.log(JSON.stringify({ event: 'sage_tidy', ok: false, reason: 'shape' }));
-      return reply({ ok: false, error: 'ai_failed' });
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'user', content: text },
+  ];
+  // First the strict JSON mode; if that throws or its answer can't be read, once more as plain text asking for JSON.
+  const attempt = async (strict: boolean) => {
+    try {
+      const out = await env.AI!.run(MODEL, {
+        messages: strict ? messages : [...messages, { role: 'user', content: 'Reply with only the JSON object, nothing else.' }],
+        ...(strict && { response_format: { type: 'json_schema', json_schema: JSON_SCHEMA } }),
+        max_tokens: 2000,
+        temperature: 0.2,
+      });
+      const recipe = sanitize(unwrap(out));
+      if (!recipe) console.log(JSON.stringify({ event: 'sage_tidy', ok: false, strict, reason: 'shape', got: shapeOf(out) }));
+      return recipe;
+    } catch (e) {
+      console.error(JSON.stringify({ event: 'sage_tidy', ok: false, strict, reason: e instanceof Error ? e.message : 'unknown' }));
+      return null;
     }
+  };
+
+  {
+    const recipe = (await attempt(true)) ?? (await attempt(false));
+    if (!recipe) return reply({ ok: false, error: 'ai_failed' });
     console.log(JSON.stringify({ event: 'sage_tidy', ok: true, ingredients: recipe.ingredients.length, steps: recipe.steps.length }));
     return reply({ ok: true, recipe, remaining: cap - used - 1 });
-  } catch (e) {
-    console.error(JSON.stringify({ event: 'sage_tidy', ok: false, reason: e instanceof Error ? e.message : 'unknown' }));
-    return reply({ ok: false, error: 'ai_failed' });
   }
+}
+
+/** For the logs: the answer's structure (keys and types), never the cook's words. */
+function shapeOf(out: unknown): string {
+  const inner = out && typeof out === 'object' && 'response' in out ? (out as { response: unknown }).response : out;
+  if (typeof inner === 'string') return `string(${inner.length})`;
+  if (!inner || typeof inner !== 'object') return typeof inner;
+  return Object.entries(inner as Record<string, unknown>).map(([k, v]) => `${k}:${Array.isArray(v) ? `array<${typeof v[0]}>` : typeof v}`).join(',');
 }
 
 const SYSTEM_PROMPT = `You are the Sage, a careful cooking assistant. The user pastes a recipe that may be messy: a chat message, notes, or a web page's text.
@@ -108,8 +123,11 @@ const JSON_SCHEMA = {
 export function unwrap(out: unknown): unknown {
   const inner = out && typeof out === 'object' && 'response' in out ? (out as { response: unknown }).response : out;
   if (typeof inner !== 'string') return inner;
+  const from = inner.indexOf('{');
+  const to = inner.lastIndexOf('}');
+  if (from === -1 || to < from) return null;
   try {
-    return JSON.parse(inner);
+    return JSON.parse(inner.slice(from, to + 1)); // the model may wrap the JSON in prose or a code fence
   } catch {
     return null;
   }
@@ -117,8 +135,21 @@ export function unwrap(out: unknown): unknown {
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const int = (v: unknown, lo: number, hi: number) => (typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? Math.round(v) : undefined);
+// Small models often write a line as an object ({ quantity, unit, name } or { step: "..." }): join its parts in reading order.
+const ORDER = ['quantity', 'amount', 'qty', 'unit', 'name', 'item', 'ingredient', 'text', 'step', 'instruction', 'description', 'note', 'notes'];
+function item(x: unknown): unknown {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return x;
+  const o = x as Record<string, unknown>;
+  const keys = [...ORDER.filter((k) => k in o), ...Object.keys(o).filter((k) => !ORDER.includes(k))];
+  const counters = ['step', 'number', 'index', 'id', 'order']; // { step: 1, instruction: "..." }: the 1 is a position, not text
+  return keys
+    .filter((k) => !(counters.includes(k) && typeof o[k] === 'number'))
+    .map((k) => o[k])
+    .filter((v) => typeof v === 'string' || typeof v === 'number')
+    .join(' ');
+}
 const lines = (v: unknown, maxItems: number, maxLen: number) =>
-  Array.isArray(v) ? v.map((x) => text(x, maxLen)).filter(Boolean).slice(0, maxItems) : [];
+  Array.isArray(v) ? v.map((x) => text(item(x), maxLen)).filter(Boolean).slice(0, maxItems) : [];
 
 /** Trust nothing the model returns: clamp every field to what the recipe schema accepts. Null when there's no recipe. */
 export function sanitize(raw: unknown): TidiedRecipe | null {
