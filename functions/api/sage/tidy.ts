@@ -3,7 +3,9 @@
 // The cook always previews the result before anything reaches their draft.
 import type { ImportedRecipe } from '../import';
 
-export const MODEL = '@cf/meta/llama-3.1-8b-instruct';
+// Workers AI retires models: llama-3.1-8b was removed in late 2026 and every call failed. The backup keeps the Sage working if this one goes too.
+export const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
+export const BACKUP_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 export const MAX_TEXT = 12_000;
 /** Calls per user per UTC day. Guests get fewer: the free allowance (~100 tidy-ups/day) is shared by everyone. */
 export const DAILY_CAP = { member: 10, guest: 3 } as const;
@@ -52,37 +54,38 @@ export async function onRequestPost({ request, env }: { request: Request; env: S
   if (text.length > MAX_TEXT) return reply({ ok: false, error: 'too_long' });
 
   // shortcut: KV is eventually consistent, so two calls in the same second can both pass the cap; fine for a soft cost guard.
-  const key = `tidy:${user.uid}:${new Date().toISOString().slice(0, 10)}`;
+  const key = `sage:${user.uid}:${new Date().toISOString().slice(0, 10)}`;
   const used = Number(await env.SAGE_KV.get(key)) || 0;
   const cap = user.guest ? DAILY_CAP.guest : DAILY_CAP.member;
   if (used >= cap) return reply({ ok: false, error: 'limit' });
-  await env.SAGE_KV.put(key, String(used + 1), { expirationTtl: 60 * 60 * 48 });
 
   const messages = [
     { role: 'system', content: SYSTEM_PROMPT },
     { role: 'user', content: text },
   ];
-  // First the strict JSON mode; if that throws or its answer can't be read, once more as plain text asking for JSON.
-  const attempt = async (strict: boolean) => {
+  // Strict JSON mode first; then the same model as plain text asking for JSON; then the backup model.
+  const attempt = async (model: string, strict: boolean) => {
     try {
-      const out = await env.AI!.run(MODEL, {
+      const out = await env.AI!.run(model, {
         messages: strict ? messages : [...messages, { role: 'user', content: 'Reply with only the JSON object, nothing else.' }],
         ...(strict && { response_format: { type: 'json_schema', json_schema: JSON_SCHEMA } }),
         max_tokens: 2000,
         temperature: 0.2,
       });
       const recipe = sanitize(unwrap(out));
-      if (!recipe) console.log(JSON.stringify({ event: 'sage_tidy', ok: false, strict, reason: 'shape', got: shapeOf(out) }));
+      if (!recipe) console.log(JSON.stringify({ event: 'sage_tidy', ok: false, model, strict, reason: 'shape', got: shapeOf(out) }));
       return recipe;
     } catch (e) {
-      console.error(JSON.stringify({ event: 'sage_tidy', ok: false, strict, reason: e instanceof Error ? e.message : 'unknown' }));
+      console.error(JSON.stringify({ event: 'sage_tidy', ok: false, model, strict, reason: e instanceof Error ? e.message : 'unknown' }));
       return null;
     }
   };
 
   {
-    const recipe = (await attempt(true)) ?? (await attempt(false));
+    const recipe = (await attempt(MODEL, true)) ?? (await attempt(MODEL, false)) ?? (await attempt(BACKUP_MODEL, true));
     if (!recipe) return reply({ ok: false, error: 'ai_failed' });
+    // Only a tidy-up the cook actually gets counts toward the daily cap.
+    await env.SAGE_KV.put(key, String(used + 1), { expirationTtl: 60 * 60 * 48 });
     console.log(JSON.stringify({ event: 'sage_tidy', ok: true, ingredients: recipe.ingredients.length, steps: recipe.steps.length }));
     return reply({ ok: true, recipe, remaining: cap - used - 1 });
   }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { DAILY_CAP, MAX_TEXT, onRequestPost, sanitize, unwrap, verifyIdToken, type SageEnv } from '../functions/api/sage/tidy';
+import { DAILY_CAP, MAX_TEXT, MODEL, onRequestPost, sanitize, unwrap, verifyIdToken, type SageEnv } from '../functions/api/sage/tidy';
 
 const PROJECT = 'demo-sagebook';
 const NOW = Date.UTC(2026, 11, 17, 12);
@@ -105,7 +105,7 @@ describe('onRequestPost', () => {
     const res = await onRequestPost({ request: post({ text: 'dal: lentils, boil' }), env: e });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, recipe: { title: 'Dal', ingredients: ['1 cup lentils'], steps: ['Boil.'], riddle: 'Stir it slow.' }, remaining: DAILY_CAP.member - 1 });
-    expect(e.AI!.run).toHaveBeenCalledWith('@cf/meta/llama-3.1-8b-instruct', expect.objectContaining({ response_format: expect.objectContaining({ type: 'json_schema' }) }));
+    expect(e.AI!.run).toHaveBeenCalledWith(MODEL, expect.objectContaining({ response_format: expect.objectContaining({ type: 'json_schema' }) }));
   });
 
   test.each([
@@ -135,6 +135,14 @@ describe('onRequestPost', () => {
     expect((await onRequestPost({ request: post({ text: 'x' }), env: thrown })).status).toBe(502);
     const empty = env({ AI: { run: vi.fn(async () => ({ response: { title: 'x', ingredients: [], steps: [] } })) } });
     expect(await (await onRequestPost({ request: post({ text: 'x' }), env: empty })).json()).toEqual({ ok: false, error: 'ai_failed' });
+  });
+
+  test('failed tidy-ups do not use up the daily cap', async () => {
+    const run = vi.fn(async () => { throw new Error('model retired'); });
+    const e = env({ AI: { run } });
+    const guest = emulatorToken({ firebase: { sign_in_provider: 'anonymous' } });
+    for (let i = 0; i < DAILY_CAP.guest + 2; i++) expect((await onRequestPost({ request: post({ text: 'x' }, guest), env: e })).status).toBe(502);
+    expect(run).toHaveBeenCalledTimes((DAILY_CAP.guest + 2) * 3); // strict, plain, backup model each time
   });
 
   test('when strict JSON mode fails, one plain retry is read from prose', async () => {
