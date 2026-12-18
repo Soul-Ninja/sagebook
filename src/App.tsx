@@ -6,7 +6,7 @@ import { useRoute } from '@/hooks/useRoute';
 import CookbookHome from '@/pages/CookbookHome';
 import { CookingSession, CookTab } from '@/pages/CookingMode';
 import DeletedRecipes from '@/pages/DeletedRecipes';
-import RecipeDetail from '@/pages/RecipeDetail';
+import RecipeDetail, { StarterDetail } from '@/pages/RecipeDetail';
 import RecipeEditorPage from '@/pages/RecipeEditor';
 import Settings from '@/pages/Settings';
 
@@ -24,6 +24,8 @@ function Page() {
       return <RecipeEditorPage key={id} recipeId={id} />;
     case 'recipe':
       return <RecipeDetail key={id} recipeId={id} />;
+    case 'starter':
+      return <StarterDetail key={id} starterId={id} />;
     case 'cook':
       return <CookTab />;
     case 'cookSession':

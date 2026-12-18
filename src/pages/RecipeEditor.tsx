@@ -42,6 +42,8 @@ import { formatAmount } from '@/engine/format';
 import { scaleQty } from '@/engine/scaler';
 import * as E from '@/lib/editor';
 import { importFromLink } from '@/services/importer';
+import { tidyRecipe } from '@/services/sage';
+import type { TidiedRecipe } from '../../functions/api/sage/tidy';
 import { MODE_INFO, TASTE_LABELS } from '@/lib/scaling';
 import type { ScaleMode, TasteTag } from '@/types/recipe';
 
@@ -143,6 +145,100 @@ function ImportFromLink({ update }: { update: (change: (d: E.EditorDraft) => E.E
   );
 }
 
+/**
+ * Phase 4A: paste messy recipe text, the Sage proposes a tidy recipe, the cook accepts or discards it.
+ * Nothing reaches the draft until "Use this recipe"; Undo is offered after.
+ */
+function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.EditorDraft) => void }) {
+  const online = useOnline();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [proposal, setProposal] = useState<{ recipe: TidiedRecipe; remaining: number } | null>(null);
+
+  const onAsk = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!text.trim() || busy) return;
+    setBusy(true);
+    setError('');
+    setProposal(null);
+    const r = await tidyRecipe(text);
+    setBusy(false);
+    if (r.ok) setProposal({ recipe: r.recipe, remaining: r.remaining });
+    else setError(E.tidyErrorMessage(r.error));
+  };
+
+  const onAccept = () => {
+    if (!proposal) return;
+    let before: E.EditorDraft | undefined;
+    update((d) => {
+      before = d;
+      return E.applyTidy(d, proposal.recipe);
+    });
+    toast(`Filled in "${proposal.recipe.title || 'recipe'}" — check the amounts`, { action: { label: 'Undo', onClick: () => before && update(() => before!) } });
+    setProposal(null);
+    setText('');
+  };
+
+  return (
+    <section aria-labelledby="sage-tidy" className="mb-6">
+      <form onSubmit={onAsk} className="rounded-md border p-3">
+        <Label htmlFor="sage-text" id="sage-tidy" className="mb-1">Or paste a recipe for the Sage to tidy</Label>
+        <Textarea
+          id="sage-text"
+          value={text}
+          rows={4}
+          maxLength={12_000}
+          readOnly={busy}
+          placeholder="Notes, a message from family, a page's text…"
+          onChange={(e) => setText(e.target.value)}
+          aria-describedby="sage-hint"
+          className="text-base"
+        />
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="outline" className="h-11" disabled={!online || busy || !text.trim()} aria-busy={busy}>
+            {busy && <Loader2 aria-hidden className="size-4 animate-spin" />}
+            {busy ? 'The Sage is reading…' : 'Ask the Sage to tidy'}
+          </Button>
+        </div>
+        <p id="sage-hint" role={error ? 'alert' : undefined} className={error ? 'mt-1 text-sm text-destructive' : 'mt-1 text-sm text-muted-foreground'}>
+          {error || (online ? "Your text goes to Cloudflare's AI to be tidied. You check it before anything changes." : 'The Sage needs a connection.')}
+        </p>
+      </form>
+
+      {proposal && (
+        <div role="region" aria-labelledby="sage-proposal" className="sage-note mt-3 p-4">
+          <p id="sage-proposal" className="sage-label">The Sage’s tidy-up</p>
+          <h3 className="mt-2 font-heading text-2xl">{proposal.recipe.title || 'Untitled recipe'}</h3>
+          {proposal.recipe.riddle && <p className="mt-1 text-base whitespace-pre-line text-muted-foreground italic">{proposal.recipe.riddle}</p>}
+          <p className="tabular mt-1 text-sm text-muted-foreground">
+            {[
+              proposal.recipe.servings && `serves ${proposal.recipe.servings}`,
+              proposal.recipe.prepMinutes && `prep ${proposal.recipe.prepMinutes} min`,
+              proposal.recipe.cookMinutes && `cook ${proposal.recipe.cookMinutes} min`,
+            ].filter(Boolean).join(' · ') || 'No servings or times found'}
+          </p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <div>
+              <h4 className="text-sm font-bold">Ingredients</h4>
+              <ul className="mt-1 space-y-0.5 text-base">{proposal.recipe.ingredients.map((l, i) => <li key={i}>• {l}</li>)}</ul>
+            </div>
+            <div>
+              <h4 className="text-sm font-bold">Method</h4>
+              <ol className="mt-1 space-y-1 text-base">{proposal.recipe.steps.map((l, i) => <li key={i}>{i + 1}. {l}</li>)}</ol>
+            </div>
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">The Sage can misread amounts. Check them before you save. {proposal.remaining} tidy-ups left today.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button className="h-11" onClick={onAccept}>Use this recipe</Button>
+            <Button variant="ghost" className="h-11" onClick={() => setProposal(null)}>Discard</Button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function EditorSkeleton({ title }: { title: string }) {
   return (
     <>
@@ -196,6 +292,7 @@ function Editor({ target }: { target: EditorTarget }) {
       <PageTitle>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
 
       {isNew && <ImportFromLink update={ed.update} />}
+      {isNew && <AskTheSage update={ed.update} />}
 
       {showResumed && (
         <div role="status" className="mb-4 rounded-md border p-3">
@@ -231,7 +328,7 @@ function Editor({ target }: { target: EditorTarget }) {
 
       <div className="space-y-4">
         <Field id="title" label="Title" errors={errorAt('title')}>
-          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-11 font-hand text-xl" />
+          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-11 font-heading text-lg" />
         </Field>
 
         <Field id="riddle" label="Riddle (optional)" errors={errorAt('riddle')}>
@@ -242,7 +339,7 @@ function Editor({ target }: { target: EditorTarget }) {
             rows={2}
             placeholder="A rhyme or note for this recipe, shown on its card"
             onChange={(e) => ed.update((d) => ({ ...d, riddle: e.target.value }))}
-            className="sticky-note font-hand text-base"
+            className="text-base italic"
           />
         </Field>
 
@@ -285,7 +382,7 @@ function Editor({ target }: { target: EditorTarget }) {
           {draft.blocks.map((b, i) => (
             <li key={b.id} id={`block-${i}`} className="rounded-md bg-muted p-3">
               <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="font-hand-caps text-lg">{BLOCK_LABELS[b.type]}</h2>
+                <h2 className="text-base font-bold">{BLOCK_LABELS[b.type]}</h2>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="size-11" aria-label={`Options for ${blockName(draft, i)}`}>
@@ -326,7 +423,7 @@ function Editor({ target }: { target: EditorTarget }) {
       </div>
 
       {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
-      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 hud-panel-mobile flex items-center justify-end gap-2 border-t bg-background p-3 lg:static lg:mt-6 lg:border-0 lg:p-0">
+      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-2 border-t bg-background p-3 lg:static lg:mt-6 lg:border-0 lg:p-0">
         <p className="mr-auto text-xs text-muted-foreground" aria-live="polite">{ed.dirty ? 'Draft saved on this device' : ''}</p>
         {!isNew && ed.dirty && (
           <AlertDialog>

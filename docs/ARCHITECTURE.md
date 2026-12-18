@@ -167,6 +167,13 @@ Let $f = \text{targetServings} / \text{baseServings}$.
 
 ---
 
+### The Sage tidy-up (Phase 4A, `functions/api/sage/tidy.ts`)
+- **Contract:** `POST /api/sage/tidy` with `Authorization: Bearer <Firebase ID token>` and `{ text }` (≤ 12,000 chars) → `{ ok: true, recipe: { title, servings?, prepMinutes?, cookMinutes?, ingredients[], steps[], riddle? }, remaining }` or `{ ok: false, error: bad_request | too_long | unauthorized | limit | not_configured | ai_failed }`.
+- **Model:** Workers AI `@cf/meta/llama-3.1-8b-instruct` in JSON mode (`response_format: json_schema`), temperature 0.2, through the Pages `AI` binding: no API key anywhere. About 100 neurons per call against the free 10,000/day (shared by all users).
+- **Guards:** the ID token is verified in the Function (RS256 against Google's published JWKs, cached by `max-age`; issuer/audience = the Firebase project; expiry). A per-user daily cap lives in the `SAGE_KV` namespace (`tidy:{uid}:{UTC date}`, 48 h TTL): 10 calls for signed-in users, 3 for guests. KV is eventually consistent, so the cap is a soft cost guard.
+- **Trust nothing the model returns:** `sanitize()` clamps every field to the recipe schema's limits and drops non-recipes; no Zod in the Function (CPU budget).
+- **App side:** the editor's "Ask the Sage to tidy" panel (`/new`) shows a 《Sage》 Proposal; only "Use this recipe" writes to the draft (`applyTidy` → the importer's `applyImport`, so every line still goes through `units.ts` + `canonical.ts`), with Undo. The cook's own riddle is never overwritten. The UI tells the cook their text goes to Cloudflare's AI.
+
 ## 6. Directory Layout
 
 ```text
@@ -178,6 +185,7 @@ cookbook-app/
 │   ├── engine/               # scaler.ts, scaler.test.ts, units.ts, canonical.ts, densities.ts, format.ts
 │   ├── hooks/                # useRoute, useAuth, useCookbook(s), useOnline, useTimers, useWakeLock, useLocal, useRecipeEditor, useScalerView, useCookingSession, useAccount
 │   ├── lib/                  # pure screen logic: home.ts (search/filters), editor.ts (block editor model), scaling.ts (scaled rows)
+│   ├── data/starters.ts      # starter recipes (original, bundled, read-only) for the home feed; starterCopy() makes the cook's own copy
 │   ├── pages/                # CookbookHome, RecipeDetail, AddRecipe, CookMode, EventPlanner, Settings
 │   ├── schemas/recipe.ts     # Zod form + backup validation (client-only)
 │   ├── services/             # firebase.ts, images.ts, recipes.ts (writes), timers.ts, alerts.ts, device.ts (localStorage)

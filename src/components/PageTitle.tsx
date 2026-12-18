@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export function PageTitle({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-5 flex items-start justify-between gap-x-3 sm:mb-7">
-      <h1 tabIndex={-1} className="min-w-0 font-heading text-3xl leading-tight font-bold tracking-tight wrap-anywhere outline-none sm:text-4xl">
+      <h1 tabIndex={-1} className="min-w-0 font-heading text-3xl leading-tight tracking-tight wrap-anywhere outline-none sm:text-4xl">
         {children}
       </h1>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

@@ -26,6 +26,52 @@ export default defineConfig({
         });
       },
     },
+    {
+      // Dev only: runs the Sage tidy-up Pages Function in Node. No Workers AI here, so it answers "not switched on"
+      // unless SAGE_FAKE_AI=1, which swaps in a canned, clearly-labelled sample answer for UI work.
+      name: 'dev-api-sage',
+      apply: 'serve',
+      configureServer(server) {
+        const store = new Map<string, string>();
+        const kv = { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => void store.set(k, v) };
+        const fakeAi = {
+          run: async (_model: string, input: Record<string, unknown>) => {
+            const text = String((input.messages as { content: string }[])[1]?.content ?? '');
+            const rows = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+            return {
+              response: {
+                title: `(sample) ${rows[0] ?? 'Recipe'}`,
+                ingredients: rows.filter((l) => /^\d/.test(l)),
+                steps: rows.slice(1).filter((l) => !/^\d/.test(l)),
+                riddle: 'A sample rhyme, not from the AI.',
+              },
+            };
+          },
+        };
+        server.middlewares.use('/api/sage/tidy', async (req, res, next) => {
+          try {
+            const fn = (await server.ssrLoadModule('/functions/api/sage/tidy.ts')) as typeof import('./functions/api/sage/tidy');
+            const chunks: Buffer[] = [];
+            for await (const c of req) chunks.push(c as Buffer);
+            const headers = new Headers();
+            for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
+            const request = new Request(new URL(req.originalUrl ?? '/', 'http://localhost'), { method: req.method, headers, body: req.method === 'POST' ? Buffer.concat(chunks) : undefined });
+            const env = {
+              SAGE_KV: kv,
+              AI: process.env.SAGE_FAKE_AI === '1' ? fakeAi : undefined,
+              VITE_FIREBASE_PROJECT_ID: process.env.VITE_FIREBASE_PROJECT_ID ?? 'demo-sagebook',
+              AUTH_EMULATOR: 'true',
+            };
+            const r = await fn.onRequestPost({ request, env });
+            res.statusCode = r.status;
+            r.headers.forEach((v, k) => res.setHeader(k, v));
+            res.end(await r.text());
+          } catch (e) {
+            next(e);
+          }
+        });
+      },
+    },
     react(),
     tailwindcss(),
     VitePWA({

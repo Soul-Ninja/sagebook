@@ -14,7 +14,7 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/', label: 'Cookbook', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit'] },
+  { href: '/', label: 'Cookbook', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'starter'] },
   { href: '/new', label: 'Add recipe', icon: CirclePlus, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
   { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings'] },
@@ -30,7 +30,7 @@ export interface NavStatus {
 function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavStatus, 'route'>) {
   if (item.href === '/cook' && timerCount > 0) {
     return (
-      <span className="rounded-full bg-sig-gold px-1.5 font-mono text-xs leading-5 font-semibold text-night">
+      <span className="rounded-full bg-saffron px-1.5 text-xs leading-5 font-bold text-ink">
         {timerCount}
         <span className="sr-only"> {timerCount === 1 ? 'timer' : 'timers'}</span>
       </span>
@@ -38,7 +38,7 @@ function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavSt
   }
   if (item.href === '/settings' && claimNudge) {
     return (
-      <span className="size-2 rounded-full bg-sig-crimson">
+      <span className="size-2 rounded-full bg-paprika">
         <span className="sr-only">(claim your account)</span>
       </span>
     );
@@ -51,7 +51,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 bg-night pb-[env(safe-area-inset-bottom)] text-night-foreground shadow-[0_-6px_16px_-8px_rgb(0_0_0/0.5)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
     >
       <ul className="grid grid-cols-4">
         {NAV.map((item) => {
@@ -63,12 +63,11 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
                 aria-current={active ? 'page' : undefined}
                 className={cn(
                   'relative flex min-h-15 flex-col items-center justify-center gap-1 px-1 text-xs',
-                  active ? 'font-semibold text-white' : 'text-night-foreground/80 hover:text-white',
+                  active ? 'font-bold text-foreground' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {active && <span aria-hidden className="absolute bottom-1.5 left-1/2 h-0.5 w-6 -translate-x-1/2 bg-azure" />}
                 <span className="flex items-center gap-1">
-                  <item.icon aria-hidden className="size-5" />
+                  <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.4 : 1.8} />
                   <Marker item={item} timerCount={timerCount} claimNudge={claimNudge} />
                 </span>
                 {item.label}
@@ -90,9 +89,9 @@ export function Sidebar({
   activeCookbookId,
 }: NavStatus & { cookbooks: Cookbook[]; activeCookbookId: string | null }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 overflow-y-auto bg-sidebar p-5 text-sidebar-foreground shadow-[6px_0_18px_-10px_rgb(0_0_0/0.6)] lg:flex">
-      <p className="px-2 pt-3 pb-2 text-[1.75rem] leading-none">
-        <Logo markClassName="size-9" />
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-6 overflow-y-auto border-r bg-sidebar p-5 text-sidebar-foreground lg:flex">
+      <p className="px-2 pt-3 pb-2 text-[1.625rem] leading-none">
+        <Link href="/" className="rounded-md"><Logo markClassName="size-8" /></Link>
       </p>
       <nav aria-label="Main">
         <ul className="flex flex-col gap-1">
@@ -104,8 +103,8 @@ export function Sidebar({
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-11 items-center gap-3 rounded-md border px-3',
-                    active ? 'border-sidebar-border bg-sidebar-accent font-semibold text-sidebar-accent-foreground' : 'border-transparent text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-white',
+                    'flex min-h-11 items-center gap-3 rounded-md px-3',
+                    active ? 'bg-sidebar-accent font-bold text-sidebar-accent-foreground' : 'text-muted-foreground hover:bg-sidebar-accent hover:text-foreground',
                   )}
                 >
                   <item.icon aria-hidden className="size-5" />
@@ -120,7 +119,7 @@ export function Sidebar({
 
       {cookbooks.length > 0 && (
         <nav aria-labelledby="sidebar-cookbooks">
-          <h2 id="sidebar-cookbooks" className="border-t border-sidebar-border px-3 pt-5 pb-2 font-hand-caps text-lg text-sidebar-foreground">
+          <h2 id="sidebar-cookbooks" className="border-t border-sidebar-border px-3 pt-5 pb-2 text-sm font-semibold text-muted-foreground">
             Cookbooks
           </h2>
           <ul className="flex flex-col gap-1">
@@ -133,7 +132,7 @@ export function Sidebar({
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'block min-h-11 truncate rounded-md px-3 py-2.5',
-                      active ? 'bg-sidebar-accent font-semibold text-white' : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-white',
+                      active ? 'bg-sidebar-accent font-bold text-foreground' : 'text-foreground/85 hover:bg-sidebar-accent hover:text-foreground',
                     )}
                     title={c.title}
                   >

@@ -33,14 +33,12 @@ A recipe book with a knowledgeable assistant inside it. The book holds personal,
 - Open: a per-recipe riddle or tagline (see Brand Commitments) needs a field in the recipe data model; not built yet.
 
 ## Brand Commitments
-- Name: **Sagebook** (final). The logo is not designed yet.
-- Strong, original homage to two references, confirmed by the user:
-  - *Just Add Magic*: a warm, handmade, enchanted family recipe book; each recipe a page with its own character.
-  - *That Time I Got Reincarnated as a Slime* (Great Sage / Raphael): a crisp analytical voice and HUD for knowledge, scaling readouts and Cooking Mode.
-- Binding split (user, 2026-12-17): the logo idea and the way a recipe is written come from *Just Add Magic* (a hand-lettered recipe page: drawn title, a rhyme, "Ingredients:", "Directions:"); the style, colour dynamic and effects come from the *Tensura* season-4 opening (slate and lilac-white, hairline rings and clock numerals, diamond lattices, hard diagonal cuts, rare signal colours). Recipes are light pages on the dark world. The cork-board "Case Board" look was rejected as too plain.
-- Never copy either show's logos, characters, artwork or fictional ingredient names.
-- Each recipe can carry a short riddle or tagline, like the show's recipe rhymes; designs make room for it.
-- Reference material: `frontend-material/` (Tensura season 4 opening video) and reference images the user shared in chat (show recipe pages, spice jars, a promo poster).
+- Name: **Sagebook** (final). Logo: a single teal sage leaf beside "Sagebook" set in the serif.
+- Binding direction (user, 2026-12-18): a professional **editorial cookbook**, like a modern food magazine: warm off-white paper, ink, big recipe covers, a confident serif for titles, calm spacing. Home is a scrolling feed of recipes, the cook's own first, then the Sagebook kitchen's starter recipes.
+- The "Sage" stays as the knowledgeable assistant: a teal accent wherever it scales or analyses, and the one dark screen, Cooking Mode.
+- Rejected looks, not to return: the cork-board "Case Board" and the dark Tensura / Just Add Magic world (both called "a log book" with a plain UI). Handwritten and sketch fonts are out.
+- Each recipe can carry a short riddle or tagline; designs make room for it (set in italic).
+- Starter recipes are original, written for Sagebook; never copy a published recipe's text.
 
 ## Evidence on Hand
 No real users, testimonials, ratings or usage numbers exist yet. Do not invent any.

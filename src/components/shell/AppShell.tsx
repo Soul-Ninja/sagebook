@@ -1,10 +1,11 @@
 import { WifiOff } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/shell/Logo';
-import { SageRings } from '@/components/shell/SageRings';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
 import { TimerChip } from '@/components/shell/Timers';
+import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { UserProvider, useAuthState } from '@/hooks/useAuth';
 import { useCookbooks } from '@/hooks/useCookbooks';
 import { useOnline } from '@/hooks/useOnline';
@@ -17,7 +18,8 @@ import type { User } from 'firebase/auth';
 function FullScreen({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center p-6">
-      <div className="index-card flex max-w-sm flex-col items-center gap-4 px-6 py-8 text-center">
+      <div className="flex max-w-sm flex-col items-center gap-4 text-center">
+        <Logo className="mb-2 text-2xl" markClassName="size-8" />
         {children}
       </div>
     </main>
@@ -38,7 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (auth.status === 'error') {
     return (
       <FullScreen>
-        <h1 className="font-heading text-2xl font-bold">
+        <h1 className="font-heading text-2xl">
           {auth.offline ? 'Sagebook needs a connection the first time it opens' : "Couldn't open Sagebook"}
         </h1>
         <p className="max-w-sm text-muted-foreground">
@@ -66,7 +68,6 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   const { timers } = useTimers();
   const status = { route: route.name, timerCount: timers.length, claimNudge: shouldNudgeClaim(user) };
   const cooking = route.name === 'cookSession'; // full-screen HUD: no nav, no chip
-  const board = route.name === 'home' || route.name === 'recipe' || cooking; // these lay out their own surfaces
   useTimerAlerts();
 
   // First run: a default cookbook, so the first recipe has somewhere to go (UI-PLAN §0).
@@ -86,29 +87,22 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
 
   return (
     <div className={cooking ? 'min-h-dvh' : 'min-h-dvh lg:pl-64'}>
-      <SageRings />
       {!cooking && (
         <Sidebar {...status} cookbooks={cookbooks} activeCookbookId={route.search.get('cookbook')} />
       )}
       {!cooking && (
-        <header className="cut-bottom flex items-center bg-panel px-4 pt-2.5 pb-4 text-night-foreground lg:hidden">
-          <Logo className="text-xl" markClassName="size-7" />
+        <header className="sticky top-0 z-30 flex h-14 items-center border-b bg-background/95 px-4 backdrop-blur-sm lg:hidden">
+          <Link href="/" className="-mx-1 rounded-md px-1"><Logo className="text-[1.375rem]" markClassName="size-7" /></Link>
         </header>
       )}
       {!online && (
-        <p role="status" className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-sig-gold px-4 py-1.5 text-sm text-night shadow-sm">
+        <p role="status" className="sticky top-14 z-30 flex items-center justify-center gap-2 bg-saffron px-4 py-1.5 text-sm text-ink lg:top-0">
           <WifiOff aria-hidden className="size-4 shrink-0" />
           Offline — changes are saved on this device and sync when you reconnect.
         </p>
       )}
-      <main className={cooking ? 'mx-auto max-w-5xl px-4 pt-4' : 'mx-auto max-w-5xl px-4 pt-6 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-8 lg:pt-10 lg:pb-10'}>
-        {board ? (
-          children
-        ) : (
-          <div className="index-card px-4 pt-6 pb-8 sm:px-8">
-            {children}
-          </div>
-        )}
+      <main className={cooking ? 'mx-auto max-w-5xl px-4 pt-4' : cn('mx-auto px-4 pt-5 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-8 lg:pt-10 lg:pb-16', route.name === 'home' ? 'max-w-6xl' : 'max-w-5xl')}>
+        {children}
       </main>
       {!cooking && route.name !== 'cook' && <TimerChip />}{/* the Cook tab lists every timer itself */}
       {!cooking && <BottomNav {...status} />}

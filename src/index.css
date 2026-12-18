@@ -6,25 +6,19 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: 'Cabin Sketch', 'Patrick Hand', cursive;
-    --font-hand: 'Patrick Hand', 'Comic Sans MS', cursive;
-    --font-hand-caps: 'Patrick Hand SC', 'Patrick Hand', cursive;
+    --font-heading: 'Young Serif', Georgia, serif;
     --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
     --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
     --font-cookbook: var(--font-heading);
-    --color-field: var(--field);
-    --color-field-deep: var(--field-deep);
-    --color-night: var(--night);
-    --color-night-foreground: var(--night-foreground);
-    --color-pin: var(--pin);
+    --color-paper: var(--paper);
+    --color-ink: var(--ink);
+    --color-paprika: var(--paprika);
+    --color-pin: var(--paprika);
     --color-sage: var(--sage);
     --color-sage-tint: var(--sage-tint);
     --color-sage-foreground: var(--sage-foreground);
-    --color-sig-violet: var(--sig-violet);
-    --color-sig-crimson: var(--sig-crimson);
-    --color-sig-gold: var(--sig-gold);
-    --color-panel: var(--panel);
-    --color-azure: var(--azure);
+    --color-saffron: var(--saffron);
+    --color-herb: var(--herb);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -66,88 +60,49 @@
 }
 
 :root {
-    /* The Sage's world: slate field, steel hairlines, lilac-white light, rare signal colour. */
-    --field: #0d1219;
-    --field-deep: #090e14;
-    --panel: #151d28;
-    --night: #0a0f15;
-    --night-foreground: #d9dcea;
-    --pin: #e5354d;
-    --azure: #3d9cf0;
-    --sig-violet: #b38bff;
-    --sig-crimson: #e5354d;
-    --sig-gold: #f2cf3a;
-    --sage: #5ce6f2;
-    --sage-tint: #10262e;
-    --sage-foreground: #071317;
+    /* Editorial cookbook: warm paper, ink, one paprika accent; deep teal is the Sage. */
+    --paper: #f6f3ec;
+    --ink: #1d1b17;
+    --paprika: #b3361e;
+    --saffron: #d99a1e;
+    --herb: #3f6b3a;
+    --sage: #0e6f78;
+    --sage-tint: #e4f0ee;
+    --sage-foreground: #ffffff;
 
-    --background: #151d28;
-    --foreground: #ece8f5;
-    --card: #151d28;
-    --card-foreground: #ece8f5;
-    --popover: #1b2533;
-    --popover-foreground: #ece8f5;
-    --primary: #d42a43;
-    --primary-foreground: #ffffff;
-    --secondary: #222d3b;
-    --secondary-foreground: #ece8f5;
-    --muted: #1b2533;
-    --muted-foreground: #a9b3c4;
-    --accent: #263244;
-    --accent-foreground: #ffffff;
-    --destructive: #ff6b7d;
-    --border: #2e3a4b;
-    --input: #5b6b80;
-    --ring: var(--azure);
+    --background: #f6f3ec;
+    --foreground: #1d1b17;
+    --card: #fffdf8;
+    --card-foreground: #1d1b17;
+    --popover: #fffdf8;
+    --popover-foreground: #1d1b17;
+    --primary: #1d1b17;
+    --primary-foreground: #fffdf8;
+    --secondary: #ece6da;
+    --secondary-foreground: #1d1b17;
+    --muted: #ece6da;
+    --muted-foreground: #5c564b;
+    --accent: #ebe4d6;
+    --accent-foreground: #1d1b17;
+    --destructive: #b3261e;
+    --border: #ddd5c6;
+    --input: #a39a89;
+    --ring: #0e6f78;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
     --chart-4: oklch(0.371 0 0);
     --chart-5: oklch(0.269 0 0);
-    --radius: 0.25rem;
-    --sidebar: var(--night);
-    --sidebar-foreground: var(--night-foreground);
-    --sidebar-primary: var(--pin);
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #18212d;
-    --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #232e3c;
-    --sidebar-ring: var(--azure);
-    color-scheme: dark;
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --radius: 0.5rem;
+    --sidebar: #f6f3ec;
+    --sidebar-foreground: #1d1b17;
+    --sidebar-primary: #1d1b17;
+    --sidebar-primary-foreground: #fffdf8;
+    --sidebar-accent: #ebe4d6;
+    --sidebar-accent-foreground: #1d1b17;
+    --sidebar-border: #ddd5c6;
+    --sidebar-ring: #0e6f78;
+    color-scheme: light;
 }
 
 @layer base {
@@ -155,21 +110,26 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-field text-foreground;
+    @apply bg-background text-foreground;
     -webkit-tap-highlight-color: transparent;
     }
   ::selection {
-    background: var(--sig-violet);
-    color: #0d1219;
+    background: #f2d6a2;
+    color: var(--ink);
     }
   :focus-visible {
-    outline-color: var(--azure);
+    outline-color: var(--ring);
     }
   h1, h2, h3 {
     text-wrap: balance;
     }
   html {
     @apply font-sans;
+    font-variant-numeric: tabular-nums;
+    font-synthesis: none; /* Young Serif has one weight: never fake a bold */
+    }
+  a {
+    text-underline-offset: 0.2em;
     }
 }
 /* Keyboard focus must never land behind the fixed bottom chrome on phones (WCAG 2.4.11):
@@ -194,177 +154,121 @@ body[data-action-bar] {
   }
 }
 
-/* ---------- The Sage's world ----------
-   Tensura-opening field (slate, lilac-white, rings, diagonal cuts, rare signal colour)
-   holding Just Add Magic-style handwritten recipe pages. */
-.font-hand { font-family: var(--font-hand); }
-.font-hand-caps { font-family: var(--font-hand-caps); }
+/* ---------- Editorial cookbook ---------- */
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* The field: a faint diamond lattice over slate. */
-body {
-  background-image:
-    repeating-linear-gradient(45deg, rgb(169 179 196 / 0.045) 0 1px, transparent 1px 46px),
-    repeating-linear-gradient(-45deg, rgb(169 179 196 / 0.045) 0 1px, transparent 1px 46px);
-}
-
-/* A recipe page: lilac-white paper on the slate field. It carries its own light theme,
-   so inputs and buttons inside read correctly. */
-.index-card {
+/* A recipe without a photo wears a bookcloth jacket: a colour field with its title set in the serif. */
+.jacket {
+  --cloth: #5b6b3a;
+  --cloth-ink: #fffdf8;
   position: relative;
-  --background: #f4f2fa;
-  --foreground: #1b1f2b;
-  --card: #ece8f5;
-  --card-foreground: #1b1f2b;
-  --popover: #f4f2fa;
-  --popover-foreground: #1b1f2b;
-  --secondary: #e0dbec;
-  --secondary-foreground: #1b1f2b;
-  --muted: #e2deee;
-  --muted-foreground: #4a4f63;
-  --accent: #ddd6ef;
-  --accent-foreground: #1b1f2b;
-  --border: #cbc5dc;
-  --input: #8d87a6;
-  --sage: #0d7a86;
-  --sage-tint: #dff1f3;
-  --sage-foreground: #ffffff;
-  --sig-violet: #6b3fc4;
-  color: var(--card-foreground);
-  /* The paper and its shadow are pseudo-elements: a clip-path or filter on the page itself would
-     clip or re-anchor fixed children (the editor's Save bar). */
-  isolation: isolate;
+  display: flex; /* no overflow clip: a long title grows the jacket past 4:3 rather than being cut */
+  background-color: var(--cloth);
+  color: var(--cloth-ink);
 }
-.index-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--card);
-  /* one hard diagonal cut, top right, like the opening's sliced frames */
-  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
+.jacket[data-cloth='olive'] { --cloth: #55663a; }
+.jacket[data-cloth='paprika'] { --cloth: #a8361f; }
+.jacket[data-cloth='indigo'] { --cloth: #2f3d6b; }
+.jacket[data-cloth='plum'] { --cloth: #6a2d4c; }
+.jacket[data-cloth='teal'] { --cloth: #0e5e66; }
+.jacket[data-cloth='saffron'] { --cloth: #e0a42a; --cloth-ink: #1d1b17; }
+.jacket[data-cloth='ink'] { --cloth: #26231e; }
+.jacket[data-cloth='sand'] { --cloth: #d9c9a8; --cloth-ink: #1d1b17; }
+
+/* A lifted recipe card in the feed: soft offset shadow, a small rise on hover. */
+.feed-card {
+  transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.index-card::after {
-  content: '';
-  position: absolute;
-  inset: 18px 12px -10px;
-  z-index: -2;
-  background: rgb(0 0 0 / 0.6);
-  filter: blur(14px);
+.feed-card:hover {
+  translate: 0 -3px;
 }
-.index-card-rule {
-  border-bottom: 1px solid var(--border);
+.feed-card:hover .feed-cover {
+  box-shadow: 0 14px 28px -16px rgb(29 27 23 / 0.45);
+}
+.feed-cover {
+  transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Ingredient pin: a crimson diamond from the lattice. */
+/* Ingredient pin: a small paprika dot; hollow when no step uses the ingredient. */
 .pin-head {
   display: inline-block;
-  width: 11px;
-  height: 11px;
-  rotate: 45deg;
-  background: var(--pin);
-  box-shadow: 0 0 0 2px rgb(229 53 77 / 0.18);
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--paprika);
   flex: none;
 }
 .pin-head[data-state='unused'] {
   background: transparent;
-  border: 1.5px dashed var(--pin);
-  box-shadow: none;
+  border: 1.5px dashed var(--paprika);
 }
 
-/* Tags (step tags, riddle notes, alerts): tinted hairline labels in a signal colour. */
-.sticky-note {
-  --tone: var(--sig-violet);
-  background: color-mix(in oklab, var(--tone) 14%, transparent);
-  border: 1px solid color-mix(in oklab, var(--tone) 55%, transparent);
+/* Tinted tags and notes (step tags, notes, taste tips, alerts). */
+.tone-note {
+  --tone: var(--saffron);
+  background: color-mix(in oklab, var(--tone) 12%, var(--card));
+  border: 1px solid color-mix(in oklab, var(--tone) 45%, transparent);
   color: inherit;
 }
-.sticky-note[data-tone='pink'] { --tone: var(--pin); }
-.sticky-note[data-tone='yellow'] { --tone: var(--sig-gold); }
-/* taste tips: a kitchen-herb green, the one tag tone that isn't a signal */
-.sticky-note[data-tone='green'] { --tone: #4fb985; }
+.tone-note[data-tone='pink'] { --tone: var(--paprika); }
+.tone-note[data-tone='yellow'] { --tone: var(--saffron); }
+.tone-note[data-tone='green'] { --tone: var(--herb); }
 
-/* The Sage: a system message in cyan hairline. */
+/* The Sage: its messages sit in a teal-ruled panel. */
 .sage-note {
-  border: 1px solid var(--sage);
+  border: 1px solid color-mix(in oklab, var(--sage) 55%, transparent);
   background: var(--sage-tint);
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  border-radius: var(--radius);
 }
 .sage-label {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: 0.8125rem;
+  font-weight: 700;
   color: var(--sage);
 }
 
-/* Thread: an analysis line, drawn once along its path. */
+/* Thread: which steps use an ingredient, drawn once along its path. */
 .thread-path {
-  stroke: var(--pin);
-  stroke-width: 2;
+  stroke: var(--paprika);
+  stroke-width: 1.75;
   fill: none;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 3px rgb(229 53 77 / 0.55));
   stroke-dasharray: var(--len, 1000);
   stroke-dashoffset: var(--len, 1000);
   animation: thread-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes thread-draw { to { stroke-dashoffset: 0; } }
 
-/* Background rings: one slow turn a minute. */
-.sage-rings { animation: rings-turn 60s linear infinite; transform-origin: center; }
-.sage-rings-reverse { animation: rings-turn 90s linear infinite reverse; transform-origin: center; }
-@keyframes rings-turn { to { rotate: 360deg; } }
-
-/* Diagonal cut under the phone header. */
-.cut-bottom { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 0 100%); }
-
 @media (prefers-reduced-motion: reduce) {
   .thread-path { animation: none; stroke-dashoffset: 0; }
-  .sage-rings, .sage-rings-reverse { animation: none; }
+  .feed-card, .feed-cover { transition: none; }
+  .feed-card:hover { translate: none; }
 }
 
 /* ---------- The Sage's display (Cooking Mode) ----------
-   Deeper field, light ink, bright cyan. Set on <body> so menus and toasts opened from Cooking Mode share it. */
+   The one dark screen: deep ink, light text, bright teal. Set on <body> so menus and toasts opened from Cooking Mode share it. */
 .sage-hud {
-  --sage: #5ce6f2;
-  --sage-tint: #0f2c33;
+  --sage: #5ad1d6;
+  --sage-tint: #10292b;
   --sage-foreground: #071317;
-  --background: #090e14;
+  --paprika: #f07a5f;
+  --background: #12110f;
+  --foreground: #f3efe6;
+  --card: #1c1a17;
+  --card-foreground: #f3efe6;
+  --popover: #1f1d19;
+  --popover-foreground: #f3efe6;
+  --primary: #f3efe6;
+  --primary-foreground: #12110f;
+  --secondary: #2a2722;
+  --secondary-foreground: #f3efe6;
+  --muted: #24211d;
+  --muted-foreground: #b4ad9f;
+  --accent: #2e2a24;
+  --accent-foreground: #ffffff;
+  --destructive: #ff8a7a;
+  --border: #3a362f;
+  --input: #6b6457;
+  --ring: #5ad1d6;
   color-scheme: dark;
 }
-body.sage-hud { background-color: #090e14; }
-
-/* A slate inset inside a lilac page (the Sage's messages): restores the dark world's tokens. */
-.hud-panel {
-  --background: #151d28;
-  --foreground: #ece8f5;
-  --card: #151d28;
-  --muted-foreground: #a9b3c4;
-  --border: #2e3a4b;
-  --input: #5b6b80;
-  --accent: #263244;
-  --accent-foreground: #ffffff;
-  --sage: #5ce6f2;
-  --sage-tint: #10262e;
-  --sage-foreground: #071317;
-  color: var(--foreground);
-}
-
-/* Signal glow: the one crimson action on a screen carries the opening's light. */
-[data-slot='button'][data-variant='default']:not(:disabled) {
-  box-shadow: 0 6px 18px -6px rgb(229 53 77 / 0.65);
-}
-
-/* Below the desktop layout the editor's Save bar is fixed over the slate field, so it takes the dark tokens there. */
-@media (max-width: 1023px) {
-  .hud-panel-mobile {
-    --background: #151d28;
-    --foreground: #ece8f5;
-    --muted-foreground: #a9b3c4;
-    --border: #2e3a4b;
-    --accent: #263244;
-    --accent-foreground: #ffffff;
-    color: var(--foreground);
-  }
-}
+body.sage-hud { background-color: #12110f; color: var(--foreground); }

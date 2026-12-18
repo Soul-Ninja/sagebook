@@ -17,7 +17,7 @@ import { useAlertPermission } from '@/hooks/useTimers';
 
 const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
   <section aria-labelledby={id} className="mb-6 border-b border-border pb-6 last:mb-0 last:border-b-0 last:pb-0">
-    <h2 id={id} className="mb-2 font-hand-caps text-2xl">{title}</h2>
+    <h2 id={id} className="mb-2 font-heading text-2xl">{title}</h2>
     {children}
   </section>
 );

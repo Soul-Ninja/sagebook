@@ -2,10 +2,10 @@
 // shortcut: no nested routes, loaders or transitions; swap for react-router if the redesign needs them.
 import { useSyncExternalStore } from 'react';
 
-export type RouteName = 'home' | 'deleted' | 'new' | 'recipe' | 'edit' | 'cook' | 'cookSession' | 'settings' | 'notFound';
+export type RouteName = 'home' | 'deleted' | 'new' | 'recipe' | 'edit' | 'cook' | 'cookSession' | 'settings' | 'starter' | 'notFound';
 export interface Route {
   name: RouteName;
-  id?: string; // recipe id for recipe / edit / cookSession
+  id?: string; // recipe id for recipe / edit / cookSession / starter
   search: URLSearchParams;
 }
 
@@ -18,6 +18,7 @@ const PATTERNS: [RouteName, RegExp][] = [
   ['cook', /^\/cook$/],
   ['cookSession', /^\/cook\/([^/]+)$/],
   ['settings', /^\/settings$/],
+  ['starter', /^\/explore\/([^/]+)$/],
 ];
 
 export function matchRoute(url: string): Route {

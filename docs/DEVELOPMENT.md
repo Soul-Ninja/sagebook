@@ -37,7 +37,8 @@ Fill in `.env.local` with your Firebase web app config and Cloudinary preset (ne
 2. Build command: `npm run build` · Output directory: `dist`.
    Add every `VITE_FIREBASE_*` value from `.env.example` as a Pages environment variable before the first deploy: they are baked in at build time, so changing one needs a redeploy.
 3. Set the Functions **compatibility date** in the Pages project settings to the deploy date (there is no Wrangler config file); review Cloudflare's compatibility-date changes before moving it forward.
-4. **Do not** add a `public/404.html` file — Cloudflare Pages automatically serves `index.html` for unknown routes (SPA deep-link fallback) only when no `404.html` exists at the root.
+4. **The Sage (Phase 4A, optional):** under the project's **Settings → Bindings** add (a) **Workers AI** with variable name `AI`, and (b) a **KV namespace** with variable name `SAGE_KV` (create one first under **Storage & Databases → KV**, e.g. `sagebook-sage`). Both are free-tier and need no card or API key. Redeploy after adding them. Without them `/api/sage/tidy` answers `not_configured` and the editor says the Sage isn't switched on.
+5. **Do not** add a `public/404.html` file — Cloudflare Pages automatically serves `index.html` for unknown routes (SPA deep-link fallback) only when no `404.html` exists at the root.
 
 ### Cloudinary
 1. Create an **unsigned upload preset** with fixed dimensions/compression settings so uploads don't rely on on-the-fly URL transformations.
@@ -86,6 +87,8 @@ npm run build
 npx wrangler pages dev dist
 ```
 Wrangler is not a project dependency (npx downloads it) and runs the native `workerd` binary, which Windows Smart App Control may block.
+
+**The Sage tidy-up locally.** `npm run dev` serves `/api/sage/tidy` through a dev-only middleware in `vite.config.ts` with an in-memory daily cap and the Auth emulator's tokens. There is no Workers AI in Node, so it answers `not_configured`, unless you start the dev server with `SAGE_FAKE_AI=1` (the `sagebook-dev-fake-sage` launch config, port 5174), which returns a canned answer marked "(sample)" for UI work. For the real model run `npx wrangler pages dev dist --ai AI --kv SAGE_KV` after `npx wrangler login`; this uses your account's daily Workers AI allowance even locally.
 
 ---
 

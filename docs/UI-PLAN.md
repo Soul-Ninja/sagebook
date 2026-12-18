@@ -53,7 +53,7 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 - Focus: route change moves focus to the page `<h1>`; sticky bottom nav must never cover the focused control (`rule/keyboard-complete-flow`, WCAG 2.4.11).
 
 ### Routes
-`/` Home · `/?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/cook` · `/cook/:recipeId` · `/settings`. Back button always works (no history-pushing buttons).
+`/` Home · `/?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:starterId` (a starter recipe from the Sagebook kitchen: read and scale it; **Save to my cookbook** copies it into the default cookbook and opens the copy). Back button always works (no history-pushing buttons).
 
 ---
 

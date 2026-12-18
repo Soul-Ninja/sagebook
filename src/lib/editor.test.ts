@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Recipe } from '@/types/recipe';
 import {
-  applyImport,
+  applyImport, applyTidy,
   emptyDraft,
   importErrorMessage,
   fromRecipe,
@@ -165,6 +165,20 @@ describe('parsers', () => {
 
   test('nonsense time is NaN so the schema reports it', () => {
     expect(parseClock('1m30')).toBeNaN();
+  });
+});
+
+describe('Sage tidy-up', () => {
+  const tidied = { title: 'Garlic dal', servings: 4, ingredients: ['1 cup red lentils', '6 garlic cloves'], steps: ['Boil.', 'Fry the garlic.'], riddle: 'Stir it slow.' };
+
+  test('fills the draft like an import and takes the riddle when the cook has none', () => {
+    const d = applyTidy(draft(), tidied);
+    expect(d).toMatchObject({ title: 'Garlic dal', baseServings: '4', riddle: 'Stir it slow.' });
+    expect(d.blocks.map((b) => b.type)).toEqual(['ingredient_group', 'step', 'step']);
+  });
+
+  test("keeps a riddle the cook already wrote", () => {
+    expect(applyTidy({ ...draft(), riddle: 'Mine.' }, tidied).riddle).toBe('Mine.');
   });
 });
 

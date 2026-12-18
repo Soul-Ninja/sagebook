@@ -101,7 +101,7 @@ function Session({ recipe }: { recipe: Recipe }) {
         <Button asChild variant="ghost" size="icon" className="size-12 shrink-0">
           <Link href={`/r/${encodeURIComponent(recipe.id)}`} aria-label="Exit cooking mode"><ArrowLeft aria-hidden /></Link>
         </Button>
-        <h1 tabIndex={-1} className="min-w-0 flex-1 truncate font-heading text-2xl font-bold outline-none" title={recipe.title}>{recipe.title}</h1>
+        <h1 tabIndex={-1} className="min-w-0 flex-1 truncate font-heading text-2xl outline-none" title={recipe.title}>{recipe.title}</h1>
         {wake === 'on' && <span className="hidden items-center gap-1 font-mono text-xs text-sage sm:inline-flex"><SunMedium aria-hidden className="size-4" />Screen stays on</span>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -124,9 +124,9 @@ function Session({ recipe }: { recipe: Recipe }) {
 
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
         <span className="inline-flex items-center gap-1">
-          <Button variant="outline" size="icon" className="size-11" aria-label="Fewer servings" disabled={view.servings <= 1} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
+          <Button variant="outline" size="icon" className="size-11 bg-transparent" aria-label="Fewer servings" disabled={view.servings <= 1} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
           <span className="min-w-24 text-center" aria-live="polite"><span className="font-mono font-semibold">{view.servings}</span> servings</span>
-          <Button variant="outline" size="icon" className="size-11" aria-label="More servings" onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
+          <Button variant="outline" size="icon" className="size-11 bg-transparent" aria-label="More servings" onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
         </span>
         <label className="inline-flex min-h-11 items-center gap-2">
           <Switch checked={big} onCheckedChange={s.setLarger} /> Larger text
@@ -136,8 +136,8 @@ function Session({ recipe }: { recipe: Recipe }) {
       <Tabs value={s.tab} onValueChange={(v) => s.setTab(v as 'ingredients' | 'steps')}>
         {s.hasIngredients && (
           <TabsList className="mb-4 w-full group-data-horizontal/tabs:h-auto">
-            <TabsTrigger value="ingredients" className="h-11 text-base">Ingredients</TabsTrigger>
-            <TabsTrigger value="steps" className="h-11 text-base">Steps</TabsTrigger>
+            <TabsTrigger value="ingredients" className="h-11 text-base data-active:bg-secondary data-active:font-bold data-active:text-foreground">Ingredients</TabsTrigger>
+            <TabsTrigger value="steps" className="h-11 text-base data-active:bg-secondary data-active:font-bold data-active:text-foreground">Steps</TabsTrigger>
           </TabsList>
         )}
 
