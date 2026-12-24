@@ -173,6 +173,8 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 | `Edit recipe` | Opens editor | Link to `/r/:id/edit`. |
 | `Move to cookbook` | One recipe to another cookbook you own or collaborate on; reversible by moving back | Anchored list of your other cookbooks; act immediately, toast 'Moved "Dal" to Baking' + `Undo` (honest: moving back restores it fully). |
 | `Share with the world` *(5A, development only until 5D)* | Publishes a public copy | Link to `/r/:id/share`: guests are sent to claim their account, a cook without a profile makes one first, then a full preview of what strangers see; a recipe with a source link needs "This is my own version" ticked. |
+| `Save to my cookbook` *(5C, on `/world/:id`)* | A private, editable copy with "Based on a recipe by …" | One cookbook: saves at once. Several: pick one from a menu. Opens the copy; after that the button reads "Saved. Open your copy". |
+| `Like` *(5C)* | Heart and count, taken back by tapping again | Answers at once; guests are told liking needs a Google account. Authors see the counts only. |
 | `Stop sharing` | Removes the public copy; the recipe stays | No confirmation (sharing again is possible). Deleting a shared recipe does the same; restoring brings it back private. |
 | `Start cooking` | Opens Cooking Mode with current servings and taste | Link to `/cook/:id`. |
 

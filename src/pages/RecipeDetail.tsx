@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Re
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
+import { ForkCredit, LikeBar, SaveCopyButton } from '@/components/PostActions';
 import { MetaLine } from '@/components/RecipeCard';
 import { LogoMark } from '@/components/shell/Logo';
 import { clothFor, starterById, starterCopy } from '@/data/starters';
@@ -215,6 +216,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
           )}
           <MetaLine recipe={recipe} extra={starter ? 'From the Sagebook kitchen' : cookbookTitle} className={cn('mt-5 text-base', jacket && 'text-current opacity-85')} />
           {origin && <p className="mt-2 text-sm">Adapted from <a href={origin.url} target="_blank" rel="noopener noreferrer" className="underline wrap-anywhere">{origin.site}</a></p>}
+          {recipe.forkedFrom && <ForkCredit from={recipe.forkedFrom} className="mt-2" />}
           {post && <Byline post={post} className="mt-3 max-w-full" />}
           {post && isAuthor && <p className="mt-1"><Link href={href} className="inline-flex min-h-11 items-center text-sm underline">This is yours. Open it in your cookbook</Link></p>}
           {recipe.published && WORLD_OPEN && (
@@ -222,7 +224,13 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
               <Link href={`/world/${encodeURIComponent(recipe.id)}`} className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline', !jacket && 'text-sage')}><Globe aria-hidden className="size-4" />Shared with the world</Link>
             </p>
           )}
-          {action && <div className="mt-7">{action}</div>}
+          {action && (
+            <div className="mt-7 flex flex-wrap gap-3">
+              {action}
+              {post && !isAuthor && <SaveCopyButton post={post} cookbooks={cookbooks} className={cn('h-12 w-full px-6 text-base sm:w-auto', jacket && 'border-current bg-transparent text-current hover:bg-black/10 hover:text-current')} />}
+            </div>
+          )}
+          {post && <LikeBar post={post} />}
           {starter && <p className={cn('mt-3 text-sm', jacket ? 'opacity-80' : 'text-muted-foreground')}>Saving makes your own copy to edit and cook hands‑free.</p>}
         </div>
       </header>

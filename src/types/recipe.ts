@@ -143,7 +143,7 @@ export interface Profile {
 export type ProfileDraft = Omit<Profile, 'createdAt'>;
 
 /** posts/{recipeId}: the public copy of a published recipe, kept equal to it by the rules. */
-export interface Post extends Omit<Recipe, 'cookbookId' | 'forkedFrom' | 'deleted' | 'published'> {
+export interface Post extends Omit<Recipe, 'cookbookId' | 'deleted' | 'published'> {
   authorName: string;
   authorPhoto?: string;
   publishedAt: Timestamp;

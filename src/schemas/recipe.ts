@@ -162,7 +162,7 @@ export const recipeSchema: z.ZodType<Recipe> = recipeFields
 
 /** A stranger's post, checked before it is shown: the rules can't validate what is inside `blocks`. */
 export const postSchema: z.ZodType<Post> = recipeFields
-  .omit({ cookbookId: true, forkedFrom: true, deleted: true, published: true })
+  .omit({ cookbookId: true, deleted: true, published: true })
   .extend({
     authorName: text(60),
     authorPhoto: cloudinaryUrl.optional(),

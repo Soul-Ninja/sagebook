@@ -425,6 +425,43 @@ describe('profiles and posts (Phase 5)', () => {
     await assertFails(f.doc('posts/r1').update(touch({ hidden: false })));
   });
 
+  test('likes: one per Google account, taken back by its owner only', async () => {
+    await seedProfile();
+    await publish(google('alice'));
+    const mark = { createdAt: serverTime() };
+    const mine = google('bob').doc('posts/r1/likes/bob');
+    await assertSucceeds(mine.set(mark));
+    await assertSucceeds(mine.set(mark)); // a second device
+    await assertFails(google('bob').doc('posts/r1/likes/carol').set(mark));
+    await assertFails(google('bob').doc('posts/r1/likes/bob2').set(mark));
+    await assertFails(db('carol').doc('posts/r1/likes/carol').set(mark)); // guest
+    await assertFails(google('carol').doc('posts/r1/likes/carol').set({ createdAt: past }));
+    await assertFails(google('carol').doc('posts/r1/likes/carol').set({ ...mark, weight: 100 }));
+    await assertFails(google('carol').doc('posts/none/likes/carol').set(mark));
+    await assertFails(google('carol').doc('posts/r1/likes/bob').delete());
+    await assertSucceeds(db().collection('posts/r1/likes').get()); // what count() needs
+    await hide();
+    await assertFails(google('carol').doc('posts/r1/likes/carol').set(mark));
+    await assertSucceeds(mine.delete());
+  });
+
+  test('saves: guests count too, once each, for good', async () => {
+    await seedProfile();
+    await publish(google('alice'));
+    const mark = { createdAt: serverTime() };
+    await assertSucceeds(db('bob').doc('posts/r1/saves/bob').set(mark));
+    await assertFails(db('bob').doc('posts/r1/saves/other').set(mark));
+    await assertFails(db('bob').doc('posts/r1/saves/bob').delete());
+  });
+
+  test('a shared copy must carry its credit', async () => {
+    await seedProfile();
+    const forkedFrom = { recipeId: 'orig', authorId: 'zoe' };
+    await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('recipes/r1').set(recipe({ forkedFrom })));
+    await assertFails(publish(google('alice')));
+    await assertSucceeds(publish(google('alice'), { forkedFrom }));
+  });
+
   test('profile limits: Zod and the rules agree', async () => {
     const x = (n: number) => 'x'.repeat(n);
     const max = { displayName: x(60), bio: x(280), photoUrl: 'https://res.cloudinary.com/' + x(2048 - 27) };

@@ -1,4 +1,4 @@
-import { collection, doc, getDocs, limit, onSnapshot, orderBy, query, startAfter, where, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { collection, doc, getCountFromServer, getDocs, limit, onSnapshot, orderBy, query, startAfter, where, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRecipe } from '@/hooks/useCookbook';
 import { postAsRecipe, WORLD_OPEN } from '@/lib/world';
@@ -107,6 +107,38 @@ export function usePost(id: string): PostState {
   }, [id]);
   if (!id) return { status: 'missing', post: null };
   return state.id === id ? state : { status: 'loading', post: null };
+}
+
+/**
+ * Whether this cook likes a post, and how many like and saved it (null until known, e.g. offline).
+ * The counts are read once per visit; the cook's own like is added live, so the number follows the heart.
+ */
+export function usePostCounts(postId: string, uid: string): { liked: boolean; likes: number | null; saves: number | null } {
+  const [liked, setLiked] = useState(false);
+  const [othersLike, setOthersLike] = useState<number | null>(null);
+  const [saves, setSaves] = useState<number | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const likesOf = collection(db, 'posts', postId, 'likes');
+    const count = (path: typeof likesOf, set: (n: number) => void) =>
+      getCountFromServer(path).then((s) => live && set(s.data().count), () => {}); // no number is fine
+    let counted = false;
+    const unsubscribe = onSnapshot(doc(likesOf, uid), (d) => {
+      setLiked(d.exists());
+      if (counted) return;
+      counted = true;
+      const mine = d.exists() ? 1 : 0;
+      void count(likesOf, (n) => setOthersLike(Math.max(0, n - mine)));
+    }, () => {});
+    void count(collection(db, 'posts', postId, 'saves'), setSaves);
+    return () => {
+      live = false;
+      unsubscribe();
+    };
+  }, [postId, uid]);
+
+  return { liked, likes: othersLike === null ? null : othersLike + (liked ? 1 : 0), saves };
 }
 
 /** What Cooking Mode can cook: the cook's own recipe, or else somebody's shared one. */

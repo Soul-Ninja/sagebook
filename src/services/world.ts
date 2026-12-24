@@ -1,10 +1,10 @@
 // Kitchen World writes: the public cook profile and publishing a recipe. Un-publishing lives in
 // recipes.ts, because deleting a recipe does it too.
-import { collection, deleteField, doc, getDocs, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
-import { postSnapshot } from '@/lib/world';
+import { collection, deleteDoc, deleteField, doc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
+import { forkCopy, postSnapshot } from '@/lib/world';
 import { db } from '@/services/firebase';
-import { commit } from '@/services/recipes';
-import type { Profile, ProfileDraft, Recipe } from '@/types/recipe';
+import { commit, newRecipeId, saveRecipe } from '@/services/recipes';
+import type { Post, Profile, ProfileDraft, Recipe } from '@/types/recipe';
 
 /** Publishes the recipe exactly as saved, under the cook's profile. Rejected if the recipe changed meanwhile. */
 export function publishRecipe(recipe: Recipe, profile: Profile) {
@@ -19,6 +19,19 @@ export function publishRecipe(recipe: Recipe, profile: Profile) {
     hidden: false,
   });
   return commit(batch.commit());
+}
+
+/** Saves a private copy, then counts the save. The count is a courtesy: if it fails, the copy is still theirs. */
+export async function saveCopy(post: Post, uid: string, cookbookId: string) {
+  const id = newRecipeId();
+  const result = await saveRecipe(forkCopy(post, id, uid, cookbookId));
+  setDoc(doc(db, 'posts', post.id, 'saves', uid), { createdAt: serverTimestamp() }).catch(console.error);
+  return { id, result };
+}
+
+export function setLiked(postId: string, uid: string, liked: boolean): Promise<void> {
+  const ref = doc(db, 'posts', postId, 'likes', uid);
+  return liked ? setDoc(ref, { createdAt: serverTimestamp() }) : deleteDoc(ref);
 }
 
 // Each post in a batch costs a rules lookup of its recipe, and a batch may make 20 lookups.

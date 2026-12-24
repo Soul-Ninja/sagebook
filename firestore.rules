@@ -95,12 +95,16 @@ rules_version = '2';
 //
 // posts/{recipeId}                  public copy of a published recipe; Google-linked authors only
 //   recipe fields (id, authorId, title, riddle?, …, blocks, canonicalIds): must EQUAL the recipe's
-//   own values after the same batch, so they need no limits of their own. cookbookId and
-//   forkedFrom are never copied.
+//   own values after the same batch, so they need no limits of their own. cookbookId is never copied.
 //   authorName, authorPhoto?: must equal the author's profile when written
 //   publishedAt: timestamp (== request.time on create, immutable)
 //   updatedAt: timestamp (== request.time)
 //   hidden: bool (false on create; clients can never change it)
+//
+// posts/{recipeId}/likes/{uid}      one per liker (Google-linked); deleting it takes the like back
+// posts/{recipeId}/saves/{uid}      one per cook who saved a copy; never removed
+//   createdAt: timestamp (== request.time)
+//   Both are read with count(), so nobody can inflate a number beyond one per account.
 //
 // Not yet covered (denied by default): invites, token-based reads of a shared
 // cookbook's recipes, collaborators leaving a cookbook (all Phase 3).
@@ -275,7 +279,8 @@ service cloud.firestore {
         && p.canonicalIds == r.canonicalIds
         && p.get('riddle', null) == r.get('riddle', null)
         && p.get('photoUrl', null) == r.get('photoUrl', null)
-        && p.get('scalingProfile', null) == r.get('scalingProfile', null);
+        && p.get('scalingProfile', null) == r.get('scalingProfile', null)
+        && p.get('forkedFrom', null) == r.get('forkedFrom', null);
     }
 
     function isByline(p, profile) {
@@ -287,7 +292,7 @@ service cloud.firestore {
       return hasExactly(p,
           ['id', 'authorId', 'title', 'baseServings', 'prepMinutes', 'cookMinutes', 'makeAheadHours',
            'holdsWell', 'source', 'blocks', 'canonicalIds', 'authorName', 'publishedAt', 'updatedAt', 'hidden'],
-          ['riddle', 'photoUrl', 'scalingProfile', 'authorPhoto'])
+          ['riddle', 'photoUrl', 'scalingProfile', 'forkedFrom', 'authorPhoto'])
         && p.id == recipeId
         && p.updatedAt == request.time
         && isSnapshotOf(p, getAfter(/databases/$(database)/documents/recipes/$(recipeId)).data);
@@ -359,6 +364,24 @@ service cloud.firestore {
       // Only together with un-publishing (or deleting) the recipe.
       allow delete: if isOwner(resource.data.authorId)
         && getAfter(/databases/$(database)/documents/recipes/$(recipeId)).data.get('published', false) == false;
+
+      function isMark(uid) {
+        return isOwner(uid)
+          && hasExactly(request.resource.data, ['createdAt'], [])
+          && request.resource.data.createdAt == request.time
+          && get(/databases/$(database)/documents/posts/$(recipeId)).data.hidden == false;
+      }
+
+      // update too: a second device may set a mark that already exists.
+      match /likes/{uid} {
+        allow read: if true;
+        allow create, update: if isMark(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous';
+        allow delete: if isOwner(uid);
+      }
+      match /saves/{uid} {
+        allow read: if true;
+        allow create, update: if isMark(uid);
+      }
     }
 
     // ---------------------------------------------------------------

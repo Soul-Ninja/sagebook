@@ -3,6 +3,7 @@ import { CookAvatar, ProfileForm } from '@/components/CookProfile';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
+import { ForkCredit } from '@/components/PostActions';
 import { MetaLine, RecipeCover } from '@/components/RecipeCard';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -81,7 +82,7 @@ function Preview({ recipe, profile, back }: { recipe: Recipe; profile: Profile; 
   const [busy, setBusy] = useState(false);
   const origin = adaptedFrom(recipe.source);
   const groups = recipe.blocks.filter((b) => b.type === 'ingredient_group').length;
-  const needsConfirm = origin !== null || recipe.source.type !== 'original';
+  const needsConfirm = origin !== null || recipe.forkedFrom !== undefined || recipe.source.type !== 'original';
 
   const onPublish = async () => {
     setAsked(true);
@@ -115,6 +116,7 @@ function Preview({ recipe, profile, back }: { recipe: Recipe; profile: Profile; 
             {recipe.photoUrl && <h2 className="mb-2 font-heading text-3xl leading-tight tracking-tight wrap-anywhere">{recipe.title}</h2>}
             {recipe.riddle && <p className="mb-3 whitespace-pre-line text-muted-foreground italic">{recipe.riddle}</p>}
             <MetaLine recipe={recipe} />
+            {recipe.forkedFrom && <ForkCredit from={recipe.forkedFrom} className="mt-2" />}
             {origin && <p className="mt-2 text-sm">Adapted from <a href={origin.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 wrap-anywhere">{origin.site}</a></p>}
           </div>
         </div>
@@ -134,7 +136,7 @@ function Preview({ recipe, profile, back }: { recipe: Recipe; profile: Profile; 
           <div className="mb-4">
             <label className="flex min-h-11 max-w-2xl cursor-pointer items-start gap-3 py-2">
               <Checkbox className="mt-0.5 size-5" checked={own} onCheckedChange={(v) => setOwn(v === true)} aria-invalid={asked && !own ? true : undefined} aria-describedby={asked && !own ? 'own-error' : undefined} />
-              <span>This is my own version, written in my own words. The link to {origin?.site ?? 'the original'} stays on it.</span>
+              <span>This is my own version, written in my own words. The credit to {origin?.site ?? 'the original recipe'} stays on it.</span>
             </label>
             {asked && !own && <p id="own-error" role="alert" className="text-sm text-destructive">Confirm this is your own version before sharing it.</p>}
           </div>

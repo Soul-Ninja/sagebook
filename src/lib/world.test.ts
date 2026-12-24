@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { STARTERS, starterCopy } from '@/data/starters';
 import { postSchema } from '@/schemas/recipe';
-import { adaptedFrom, postSnapshot, thumbUrl } from './world';
+import { recipeDraftSchema } from '@/schemas/recipe';
+import { adaptedFrom, forkCopy, postSnapshot, thumbUrl } from './world';
 
 describe('postSnapshot', () => {
   const recipe = { ...starterCopy(STARTERS[0]!, 'r1', 'u1', 'secret-cookbook'), forkedFrom: { recipeId: 'x', authorId: 'y' } };
 
-  test('never copies the cookbook, fork history or private flags', () => {
+  test('never copies the cookbook or private flags', () => {
     const post = postSnapshot({ ...recipe, published: true, deleted: false });
-    for (const key of ['cookbookId', 'forkedFrom', 'published', 'deleted']) expect(post).not.toHaveProperty(key);
+    for (const key of ['cookbookId', 'published', 'deleted']) expect(post).not.toHaveProperty(key);
     expect(JSON.stringify(post)).not.toContain('secret-cookbook');
     expect(post).toMatchObject({ id: 'r1', authorId: 'u1', title: recipe.title, blocks: recipe.blocks });
   });
@@ -35,6 +36,16 @@ describe('postSchema (posts come from strangers)', () => {
   ])('refuses %s', (_label, over) => {
     expect(postSchema.safeParse({ ...post, ...over }).success).toBe(false);
   });
+});
+
+test('forkCopy makes a private, valid recipe that credits the original and nothing else of the post', () => {
+  const at = { seconds: 1, nanoseconds: 0 };
+  const post = postSchema.parse({ ...postSnapshot(starterCopy(STARTERS[0]!, 'r1', 'ana', 'c1')), forkedFrom: { recipeId: 'older', authorId: 'zoe' }, authorName: 'Ana', publishedAt: at, updatedAt: at, hidden: false });
+  const copy = forkCopy(post, 'mine', 'me', 'my-cookbook');
+  expect(recipeDraftSchema.safeParse(copy).success).toBe(true); // every step still finds its ingredients
+  expect(copy).toMatchObject({ id: 'mine', authorId: 'me', cookbookId: 'my-cookbook', title: post.title, forkedFrom: { recipeId: 'r1', authorId: 'ana' } });
+  for (const key of ['authorName', 'authorPhoto', 'publishedAt', 'updatedAt', 'hidden', 'published']) expect(copy).not.toHaveProperty(key);
+  expect(copy.blocks[0]!.id).not.toBe(post.blocks[0]!.id);
 });
 
 test('thumbUrl asks Cloudinary for a smaller copy', () => {
