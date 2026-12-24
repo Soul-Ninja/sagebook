@@ -33,7 +33,10 @@ flowchart LR
   - `photoUrl?: string` (Cloudinary `secure_url` from `src/services/images.ts`; rules accept only `https://res.cloudinary.com/…`)
   - `riddle?: string` (≤ 280 chars): optional rhyme or tagline shown on the recipe card and in the recipe's sticky note
   - `deleted?: boolean` (soft-delete tombstone)
+  - `published?: true` (absent = private): the recipe has a public copy in `posts/{id}`. Only its author sets or removes it, in the same batch that creates or deletes the post, so every save and delete knows (even offline) that a public copy must change too. Never together with `deleted`.
   - `updatedAt: Timestamp` — server time of the last write (`serverTimestamp()` on every create and update; rules require `== request.time`). Powers "recently edited" sorting. Editor forms validate a `RecipeDraft` (no `updatedAt`) with `recipeDraftSchema`; stored/backup recipes use `recipeSchema`.
+- **`profiles/{uid}`** *(Phase 5)*: `displayName` (≤ 60), `bio?` (≤ 280), `photoUrl?` (Cloudinary), `createdAt`. Public, so it never holds the email (that is `users/{uid}`).
+- **`posts/{recipeId}`** *(Phase 5)*: the public copy of a published recipe (`postSnapshot()` in `src/lib/world.ts`: everything except `cookbookId`, `forkedFrom`, `deleted`, `published`) plus `authorName`, `authorPhoto?`, `publishedAt`, `updatedAt`, `hidden`.
 - **`events/{eventId}`**:
   - `id`, `ownerId`, `name`, `type` (`'party' | 'wedding' | 'gathering'`), `guestCount`
   - `menuItems`: array of `{ recipeId?: string; inspiration?: { title: string; venue?: string; notes?: string }; course: string; servingsPerGuest: number }`
@@ -107,6 +110,8 @@ The header of `firestore.rules` lists every allowed query; anything else is reje
 - **`cookbooks`**: read by owner or collaborator (`ownerId ==` / `collaboratorIds array-contains` queries). Only the owner writes; `id`/`ownerId` immutable; owner can't be in `collaboratorIds`.
 - **`cookbooks/{id}/public/{token}`**: `get` only, allowed while `token` is a key of the parent's `shareTokens`. The owner creates a grant in the same batch as its `shareTokens` entry (`getAfter`); no updates; revoke by deleting the key.
 - **`recipes`**: read by the author or a member of the recipe's cookbook (`authorId ==` or `cookbookId ==` queries). Create needs membership of the target cookbook (`getAfter`, so restore/merge batches work) and starts live. Author or members may update; `id`/`authorId`/`forkedFrom` locked; every write stamps `updatedAt == request.time`. **Moving** (`cookbookId` change): author only, into a cookbook they own or collaborate on (a collaborator can't pull someone's recipe out of a shared cookbook). `photoUrl` must be a Cloudinary URL. **Hard delete is denied**; while `deleted: true` only `deleted`, `cookbookId` and `updatedAt` may change (restore or move).
+- **`profiles`**: anyone may `get` one, nobody can list them; owner creates and updates.
+- **`posts`**: anyone reads while `hidden == false`; the author always reads their own. Writes need a Google-linked author, and every recipe field must equal the recipe's own value after the batch (`getAfter`), so a post can't say anything its recipe doesn't. `authorName`/`authorPhoto` must match the author's profile when written. `publishedAt` and `hidden` never change from a client. A post is deleted only together with un-publishing. Renaming a profile updates the cook's posts 10 per batch (a batch may make 20 rule lookups).
 - **`events`**: owner-only.
 - **Validation**: strict field allow-lists, types, ranges and string/list size caps on create **and** update. Rules can't loop, so the contents of `blocks`, `canonicalIds`, `collaboratorIds`, `menuItems` and `prepSchedule` are only size-capped and are validated client-side by Zod.
 - **Not yet covered (denied)**: `invites`, token holders reading a shared cookbook's recipes, collaborators leaving a cookbook, and hard-deleting recipes during account merge (Phase 3 decision).

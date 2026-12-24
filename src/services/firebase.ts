@@ -16,6 +16,8 @@ import {
   clearIndexedDbPersistence,
   collection,
   connectFirestoreEmulator,
+  doc,
+  getDoc,
   getDocs,
   initializeFirestore,
   limit,
@@ -26,8 +28,9 @@ import {
   waitForPendingWrites,
   where,
 } from 'firebase/firestore';
+import { WORLD_OPEN } from '../lib/world';
 import type { Backup } from '../schemas/recipe';
-import type { CookEvent, Cookbook, Recipe } from '../types/recipe';
+import type { CookEvent, Cookbook, Profile, Recipe } from '../types/recipe';
 
 const env = import.meta.env;
 
@@ -136,10 +139,11 @@ export async function buildBackup(user: AuthUser): Promise<Backup> {
       (d) => ({ ...d.data(), id: d.id }) as T,
     );
 
-  const [cookbooks, recipes, events] = await Promise.all([
+  const [cookbooks, recipes, events, profile] = await Promise.all([
     owned<Cookbook>('cookbooks', 'ownerId'),
     owned<Recipe>('recipes', 'authorId'),
     owned<CookEvent>('events', 'ownerId'),
+    WORLD_OPEN && !user.isAnonymous ? getDoc(doc(db, 'profiles', user.uid)).then((d) => d.data() as Profile | undefined) : undefined,
   ]);
 
   return {
@@ -153,6 +157,7 @@ export async function buildBackup(user: AuthUser): Promise<Backup> {
       isAnonymous: user.isAnonymous,
       createdAt: Timestamp.fromDate(new Date(user.metadata.creationTime ?? Date.now())),
     },
+    ...(profile && { profile }),
     cookbooks,
     recipes,
     events,

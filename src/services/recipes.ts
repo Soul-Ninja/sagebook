@@ -3,6 +3,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   limit,
@@ -11,9 +12,11 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/services/firebase';
-import type { RecipeDraft } from '@/types/recipe';
+import { postSnapshot } from '@/lib/world';
+import type { Recipe, RecipeDraft } from '@/types/recipe';
 
 export type CommitResult = 'synced' | 'pending';
 
@@ -38,14 +41,28 @@ export const newRecipeId = () => doc(collection(db, 'recipes')).id;
 
 /** Creates or overwrites a recipe; updatedAt is stamped with server time (rules require it). */
 export function saveRecipe(draft: RecipeDraft) {
-  return commit(setDoc(doc(db, 'recipes', draft.id), { ...draft, updatedAt: serverTimestamp() }));
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'recipes', draft.id), { ...draft, updatedAt: serverTimestamp() });
+  // A published recipe's public copy changes in the same batch, so the two never disagree.
+  if (draft.published) batch.update(doc(db, 'posts', draft.id), { ...postSnapshot(draft, deleteField()), updatedAt: serverTimestamp() });
+  return commit(batch.commit());
 }
 
 const patchRecipe = (id: string, patch: Record<string, unknown>) =>
   commit(updateDoc(doc(db, 'recipes', id), { ...patch, updatedAt: serverTimestamp() }));
 
-/** Soft delete: the tombstone keeps events and shared cookbooks from dangling. */
-export const deleteRecipe = (id: string) => patchRecipe(id, { deleted: true });
+/** Takes the recipe out of the world: its public copy goes in the same batch. */
+function withdraw(id: string, patch: Record<string, unknown> = {}) {
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'recipes', id), { ...patch, published: deleteField(), updatedAt: serverTimestamp() });
+  batch.delete(doc(db, 'posts', id));
+  return commit(batch.commit());
+}
+export const unpublishRecipe = (id: string) => withdraw(id);
+
+/** Soft delete: the tombstone keeps events and shared cookbooks from dangling. Restoring brings it back private. */
+export const deleteRecipe = ({ id, published }: Pick<Recipe, 'id' | 'published'>) =>
+  published ? withdraw(id, { deleted: true }) : patchRecipe(id, { deleted: true });
 export const restoreRecipe = (id: string) => patchRecipe(id, { deleted: false });
 export const moveRecipe = (id: string, cookbookId: string) => patchRecipe(id, { cookbookId });
 

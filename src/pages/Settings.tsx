@@ -1,4 +1,6 @@
+import { ProfileForm } from '@/components/CookProfile';
 import { PageTitle } from '@/components/PageTitle';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,7 +15,9 @@ import { Button } from '@/components/ui/button';
 import { useClaimAccount, useDownloadData, useSignOut } from '@/hooks/useAccount';
 import { useUser } from '@/hooks/useAuth';
 import { useOnline } from '@/hooks/useOnline';
+import { useProfile } from '@/hooks/useProfile';
 import { useAlertPermission } from '@/hooks/useTimers';
+import { WORLD_OPEN } from '@/lib/world';
 
 const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
   <section aria-labelledby={id} className="mb-6 border-b border-border pb-6 last:mb-0 last:border-b-0 last:pb-0">
@@ -21,6 +25,19 @@ const Section = ({ id, title, children }: { id: string; title: string; children:
     {children}
   </section>
 );
+
+function CookProfile({ uid }: { uid: string }) {
+  const { profile, status } = useProfile(uid);
+  const online = useOnline();
+  return (
+    <Section id="profile" title="Your cook profile">
+      <p className="mb-4 max-w-xl">The name, picture and bio on recipes you share with the world. Anyone can see it. Your email stays private.</p>
+      {status === 'error' || (status === 'loading' && !online)
+        ? <p role="status" className="text-sm text-muted-foreground">Couldn't load your profile. Connect to the internet and reload.</p>
+        : status === 'loading' ? <Skeleton className="h-40 max-w-xl" /> : <ProfileForm profile={profile} />}
+    </Section>
+  );
+}
 
 export default function Settings() {
   const user = useUser();
@@ -80,6 +97,8 @@ export default function Settings() {
           </>
         )}
       </Section>
+
+      {WORLD_OPEN && !user.isAnonymous && <CookProfile uid={user.uid} />}
 
       <Section id="data" title="Your data">
         <p>Download a copy of your cookbooks, recipes (including deleted ones) and events as a JSON file.</p>

@@ -9,6 +9,7 @@ describe('matchRoute', () => {
     ['/new/', 'new', undefined],
     ['/r/abc123', 'recipe', 'abc123'],
     ['/r/abc123/edit', 'edit', 'abc123'],
+    ['/r/abc123/share', 'share', 'abc123'],
     ['/r/a%20b', 'recipe', 'a b'],
     ['/cook', 'cook', undefined],
     ['/cook/abc123', 'cookSession', 'abc123'],

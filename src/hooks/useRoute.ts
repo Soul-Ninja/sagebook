@@ -1,11 +1,11 @@
-// Minimal History API router for the 9 routes in docs/UI-PLAN.md §1.
+// Minimal History API router for the routes in docs/UI-PLAN.md §1.
 // shortcut: no nested routes, loaders or transitions; swap for react-router if the redesign needs them.
 import { useSyncExternalStore } from 'react';
 
-export type RouteName = 'home' | 'deleted' | 'new' | 'recipe' | 'edit' | 'cook' | 'cookSession' | 'settings' | 'starter' | 'notFound';
+export type RouteName = 'home' | 'deleted' | 'new' | 'recipe' | 'edit' | 'share' | 'cook' | 'cookSession' | 'settings' | 'starter' | 'notFound';
 export interface Route {
   name: RouteName;
-  id?: string; // recipe id for recipe / edit / cookSession / starter
+  id?: string; // recipe id for recipe / edit / share / cookSession / starter
   search: URLSearchParams;
 }
 
@@ -15,6 +15,7 @@ const PATTERNS: [RouteName, RegExp][] = [
   ['new', /^\/new$/],
   ['recipe', /^\/r\/([^/]+)$/],
   ['edit', /^\/r\/([^/]+)\/edit$/],
+  ['share', /^\/r\/([^/]+)\/share$/],
   ['cook', /^\/cook$/],
   ['cookSession', /^\/cook\/([^/]+)$/],
   ['settings', /^\/settings$/],

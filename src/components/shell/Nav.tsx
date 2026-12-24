@@ -14,7 +14,7 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/', label: 'Cookbook', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'starter'] },
+  { href: '/', label: 'Cookbook', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
   { href: '/new', label: 'Add recipe', icon: CirclePlus, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
   { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings'] },

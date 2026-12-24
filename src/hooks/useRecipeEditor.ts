@@ -48,7 +48,9 @@ export function useRecipeEditor(target: EditorTarget) {
       setSaving(true);
       setSaveError(false);
       try {
-        const result = await saveRecipe(checked.recipe);
+        // From the live recipe, not the draft: sharing may have changed since the draft was started.
+        const published = target.kind === 'edit' ? target.recipe.published : undefined;
+        const result = await saveRecipe({ ...checked.recipe, published });
         setStored(undefined);
         return { recipeId: checked.recipe.id, title: checked.recipe.title, result };
       } catch {

@@ -10,7 +10,7 @@ import firebase from 'firebase/compat/app';
 import 'firebase/compat/firestore';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { z } from 'zod';
-import { cookbookSchema, cookEventSchema, recipeDraftSchema, userSchema } from '../src/schemas/recipe';
+import { cookbookSchema, cookEventSchema, profileDraftSchema, recipeDraftSchema, userSchema } from '../src/schemas/recipe';
 
 const TOKEN = 'tok_AAAAAAAAAAAAAAAAAAAAAAAA'; // 26 chars of [A-Za-z0-9_-]
 const anon = { firebase: { sign_in_provider: 'anonymous' as const } };
@@ -296,6 +296,143 @@ describe('recipes', () => {
     await assertSucceeds(f.update(touch({ deleted: false })));
     await assertFails(f.delete());
     await assertFails(db('alice').doc('recipes/r2').delete());
+  });
+});
+
+describe('profiles and posts (Phase 5)', () => {
+  const PHOTO = 'https://res.cloudinary.com/demo/image/upload/v1/a.jpg';
+  const google = (uid: string) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'google.com' as const } }).firestore();
+  type Db = ReturnType<typeof google>;
+  const del = () => firebase.firestore.FieldValue.delete();
+  const profile = (over: Record<string, unknown> = {}) => ({ displayName: 'Alice', createdAt: serverTime(), ...over });
+  const post = (over: Record<string, unknown> = {}) => {
+    const { cookbookId: _private, ...copy } = recipe();
+    return { ...copy, authorName: 'Alice', publishedAt: serverTime(), hidden: false, ...over };
+  };
+  const publish = (f: Db, over: Record<string, unknown> = {}) => {
+    const batch = f.batch();
+    batch.update(f.doc('recipes/r1'), touch({ published: true }));
+    batch.set(f.doc('posts/r1'), post(over));
+    return batch.commit();
+  };
+  const withdraw = (f: Db, patch: Record<string, unknown> = {}) => {
+    const batch = f.batch();
+    batch.update(f.doc('recipes/r1'), touch({ ...patch, published: del() }));
+    batch.delete(f.doc('posts/r1'));
+    return batch.commit();
+  };
+  const seedProfile = () => env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('profiles/alice').set({ displayName: 'Alice', createdAt: past }));
+  const hide = () => env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('posts/r1').update({ hidden: true }));
+
+  test('profiles: anyone reads one, nobody lists, only the owner writes', async () => {
+    await assertSucceeds(db('alice').doc('profiles/alice').set(profile({ bio: 'Dal person', photoUrl: PHOTO })));
+    await assertSucceeds(db().doc('profiles/alice').get());
+    await assertFails(db('alice').collection('profiles').get());
+    await assertFails(db('bob').doc('profiles/alice').update({ displayName: 'Bob' }));
+    await assertFails(db('bob').doc('profiles/bob').set(profile({ email: 'b@example.com' })));
+    await assertFails(db('bob').doc('profiles/bob').set(profile({ createdAt: past })));
+    await assertFails(db('alice').doc('profiles/alice').update({ createdAt: serverTime() }));
+    await assertSucceeds(db('alice').doc('profiles/alice').update({ displayName: 'Ali', bio: del() }));
+  });
+
+  test('publishing needs a Google account and a profile', async () => {
+    await assertFails(publish(google('alice'))); // no profile yet
+    await seedProfile();
+    await assertFails(publish(db('alice') as Db)); // guest
+    await assertSucceeds(publish(google('alice')));
+    await assertSucceeds(db().doc('posts/r1').get());
+  });
+
+  test.each([
+    ['words the recipe does not have', { title: 'Free money' }],
+    ['the private cookbook id', { cookbookId: 'cb1' }],
+    ['a riddle the recipe does not have', { riddle: 'x' }],
+    ["someone else's name", { authorName: 'Julia' }],
+    ['a picture the profile does not have', { authorPhoto: PHOTO }],
+    ['a made-up date', { publishedAt: past }],
+    ['another author', { authorId: 'bob' }],
+    ['hidden already set', { hidden: true }],
+  ])('cannot publish with %s', async (_label, over) => {
+    await seedProfile();
+    await assertFails(publish(google('alice'), over));
+  });
+
+  test('the flag and the post only appear together, by the author', async () => {
+    await seedProfile();
+    const f = google('alice');
+    await assertFails(f.doc('recipes/r1').update(touch({ published: true })));
+    await assertFails(f.doc('posts/r1').set(post()));
+    await assertFails(publish(google('carol')));
+    await assertFails(f.doc('recipes/new').set(recipe({ id: 'new', published: true })));
+  });
+
+  test('a save updates both or neither', async () => {
+    await seedProfile();
+    const f = google('alice');
+    await publish(f);
+    await assertFails(f.doc('posts/r1').update(touch({ title: 'Only the post' })));
+    const batch = f.batch();
+    batch.set(f.doc('recipes/r1'), recipe({ title: 'Tadka dal', riddle: 'Hiss', published: true }));
+    batch.update(f.doc('posts/r1'), touch({ title: 'Tadka dal', riddle: 'Hiss' }));
+    await assertSucceeds(batch.commit());
+    await assertFails(f.doc('posts/r1').update(touch({ publishedAt: serverTime() })));
+  });
+
+  test('un-publishing and deleting take the post away; half of either fails', async () => {
+    await seedProfile();
+    const f = google('alice');
+    await publish(f);
+    await assertFails(f.doc('posts/r1').delete());
+    await assertFails(f.doc('recipes/r1').update(touch({ published: del() })));
+    await assertFails(f.doc('recipes/r1').update(touch({ deleted: true })));
+    await assertFails(withdraw(google('carol')));
+    await assertSucceeds(withdraw(f));
+    await publish(f);
+    await assertSucceeds(withdraw(f, { deleted: true }));
+    await assertFails(publish(f)); // deleted recipes can't be published
+  });
+
+  test('a rename reaches a full batch of posts, and only as the profile says', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const f = ctx.firestore();
+      await f.doc('profiles/alice').set({ displayName: 'Alice', createdAt: past });
+      for (let i = 0; i < 10; i++) {
+        const { cookbookId: _private, ...copy } = recipe({ id: `p${i}` });
+        await f.doc(`recipes/p${i}`).set(recipe({ id: `p${i}`, published: true }));
+        await f.doc(`posts/p${i}`).set({ ...copy, authorName: 'Alice', publishedAt: past, hidden: false });
+      }
+    });
+    const f = google('alice');
+    await assertFails(f.doc('posts/p0').update(touch({ authorName: 'Julia' })));
+    const batch = f.batch();
+    batch.update(f.doc('profiles/alice'), { displayName: 'Ali' });
+    for (let i = 0; i < 10; i++) batch.update(f.doc(`posts/p${i}`), touch({ authorName: 'Ali' }));
+    await assertSucceeds(batch.commit());
+  });
+
+  test('hidden posts disappear for everyone but the author, who cannot unhide them', async () => {
+    await seedProfile();
+    const f = google('alice');
+    await publish(f);
+    await assertSucceeds(db().collection('posts').where('hidden', '==', false).get());
+    await assertFails(db().collection('posts').get());
+    await hide();
+    await assertFails(db('bob').doc('posts/r1').get());
+    await assertSucceeds(f.collection('posts').where('authorId', '==', 'alice').get());
+    await assertFails(f.doc('posts/r1').update(touch({ hidden: false })));
+  });
+
+  test('profile limits: Zod and the rules agree', async () => {
+    const x = (n: number) => 'x'.repeat(n);
+    const max = { displayName: x(60), bio: x(280), photoUrl: 'https://res.cloudinary.com/' + x(2048 - 27) };
+    const write = (data: Record<string, unknown>) => db('bob').doc('profiles/bob').set({ ...data, createdAt: serverTime() });
+    for (const over of [{ displayName: x(61) }, { displayName: '' }, { bio: x(281) }, { photoUrl: max.photoUrl + 'x' }, { photoUrl: 'https://evil.example/a.jpg' }]) {
+      const data = { ...max, ...over };
+      expect(profileDraftSchema.safeParse(data).success).toBe(false);
+      await assertFails(write(data));
+    }
+    expect(profileDraftSchema.safeParse(max).success).toBe(true);
+    await assertSucceeds(write(max));
   });
 });
 

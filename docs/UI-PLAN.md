@@ -53,7 +53,7 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 - Focus: route change moves focus to the page `<h1>`; sticky bottom nav must never cover the focused control (`rule/keyboard-complete-flow`, WCAG 2.4.11).
 
 ### Routes
-`/` Home · `/?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:starterId` (a starter recipe from the Sagebook kitchen: read and scale it; **Save to my cookbook** copies it into the default cookbook and opens the copy). Back button always works (no history-pushing buttons).
+`/` Home · `/?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/r/:id/share` (5A) · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:starterId` (a starter recipe from the Sagebook kitchen: read and scale it; **Save to my cookbook** copies it into the default cookbook and opens the copy). Back button always works (no history-pushing buttons).
 
 ---
 
@@ -172,6 +172,8 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 | `Delete recipe` | Tombstone (`deleted: true`), fully restorable from Deleted recipes | No confirmation. Navigate to Home; toast "Deleted "Dal"" + `Undo` (`rule/destructive-proportional`, `rule/undo-only-when-honest`). |
 | `Edit recipe` | Opens editor | Link to `/r/:id/edit`. |
 | `Move to cookbook` | One recipe to another cookbook you own or collaborate on; reversible by moving back | Anchored list of your other cookbooks; act immediately, toast 'Moved "Dal" to Baking' + `Undo` (honest: moving back restores it fully). |
+| `Share with the world` *(5A, development only until 5D)* | Publishes a public copy | Link to `/r/:id/share`: guests are sent to claim their account, a cook without a profile makes one first, then a full preview of what strangers see; a recipe with a source link needs "This is my own version" ticked. |
+| `Stop sharing` | Removes the public copy; the recipe stays | No confirmation (sharing again is possible). Deleting a shared recipe does the same; restoring brings it back private. |
 | `Start cooking` | Opens Cooking Mode with current servings and taste | Link to `/cook/:id`. |
 
 ### States

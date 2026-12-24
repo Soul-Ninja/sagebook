@@ -1,4 +1,4 @@
-import { BookmarkPlus, ChefHat, ChevronDown, Info, Minus, MoreVertical, Play, Plus, Timer as TimerIcon } from 'lucide-react';
+import { BookmarkPlus, ChefHat, ChevronDown, Globe, Info, Minus, MoreVertical, Play, Plus, Timer as TimerIcon } from 'lucide-react';
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
@@ -31,7 +31,8 @@ import { clockText } from '@/lib/editor';
 import { factorText, MAX_SERVINGS, MIN_SERVINGS, MODE_INFO, recipeTasteTags, TASTE_LABELS, TASTE_STEPS, type ScaledRow } from '@/lib/scaling';
 import { ingredientThreads, type StepRef } from '@/lib/threads';
 import { cn } from '@/lib/utils';
-import { deleteRecipe, moveRecipe, newRecipeId, restoreRecipe, saveRecipe } from '@/services/recipes';
+import { WORLD_OPEN } from '@/lib/world';
+import { deleteRecipe, moveRecipe, newRecipeId, restoreRecipe, saveRecipe, unpublishRecipe } from '@/services/recipes';
 import type { Recipe, VideoClipBlock } from '@/types/recipe';
 
 export default function RecipeDetail({ recipeId }: { recipeId: string }) {
@@ -96,7 +97,7 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
 
   const onDelete = async () => {
     try {
-      const result = await deleteRecipe(recipe.id);
+      const result = await deleteRecipe(recipe);
       navigate('/');
       toastCommit(result, `Deleted "${recipe.title}"`, () => restoreRecipe(recipe.id).catch(() => toastError("Couldn't undo. Restore it from Deleted recipes.")));
     } catch {
@@ -110,6 +111,14 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
       toastCommit(await moveRecipe(recipe.id, to.id), `Moved "${recipe.title}" to ${to.title}`, () => moveRecipe(recipe.id, from).catch(() => toastError("Couldn't move it back. Try again.")));
     } catch {
       toastError(`Couldn't move "${recipe.title}". Try again.`);
+    }
+  };
+
+  const onUnpublish = async () => {
+    try {
+      toastCommit(await unpublishRecipe(recipe.id), `Stopped sharing "${recipe.title}"`);
+    } catch {
+      toastError(`Couldn't stop sharing "${recipe.title}". Try again.`);
     }
   };
 
@@ -132,7 +141,7 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="size-11 shrink-0 text-current hover:bg-black/10 hover:text-current" aria-label="Recipe options"><MoreVertical aria-hidden /></Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuItem asChild><Link href={`${href}/edit`}>Edit recipe</Link></DropdownMenuItem>
         {otherCookbooks.length > 0 && (
           <DropdownMenuSub>
@@ -141,6 +150,11 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
               {otherCookbooks.map((c) => <DropdownMenuItem key={c.id} onSelect={() => onMove(c)}>{c.title}</DropdownMenuItem>)}
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+        )}
+        {recipe.published ? (
+          <DropdownMenuItem onSelect={onUnpublish}>Stop sharing</DropdownMenuItem>
+        ) : WORLD_OPEN && (
+          <DropdownMenuItem asChild><Link href={`${href}/share`}>Share with the world</Link></DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem variant="destructive" onSelect={onDelete}>Delete recipe</DropdownMenuItem>
@@ -179,6 +193,7 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
             <p className={cn('mt-4 max-w-xl text-lg leading-relaxed whitespace-pre-line italic', jacket ? 'opacity-85' : 'text-muted-foreground')}>{recipe.riddle}</p>
           )}
           <MetaLine recipe={recipe} extra={starter ? 'From the Sagebook kitchen' : cookbookTitle} className={cn('mt-5 text-base', jacket && 'text-current opacity-85')} />
+          {recipe.published && <p className={cn('mt-3 inline-flex items-center gap-1.5 text-sm font-semibold', jacket ? 'opacity-85' : 'text-sage')}><Globe aria-hidden className="size-4" />Shared with the world</p>}
           {action && <div className="mt-7">{action}</div>}
           {starter && <p className={cn('mt-3 text-sm', jacket ? 'opacity-80' : 'text-muted-foreground')}>Saving makes your own copy to edit and cook hands‑free.</p>}
         </div>

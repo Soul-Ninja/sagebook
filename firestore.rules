@@ -14,6 +14,9 @@ rules_version = '2';
 //              where('cookbookId', '==', id)   — caller must own or collaborate on that cookbook
 //   events     where('ownerId', '==', uid)
 //   users      no list; get users/{uid} for yourself only
+//   profiles   no list; get profiles/{uid} by anyone
+//   posts      where('hidden', '==', false)    — anyone, signed in or not
+//              where('authorId', '==', uid)    — your own, hidden ones included
 //   cookbooks/{id}/public/{token}
 //              get only, never list. Never query by token: the token lives in
 //              the path so rules can check it via the {token} wildcard.
@@ -71,7 +74,9 @@ rules_version = '2';
 //   canonicalIds: list<string> (≤ 300) — contents validated client-side (Zod)
 //   scalingProfile?: { heat?, richness?, aromatic?: number (0 < x ≤ 100) }
 //   photoUrl?: string (https://res.cloudinary.com/…, ≤ 2048)
-//   deleted?: bool (soft-delete tombstone)
+//   deleted?: bool (soft-delete tombstone; never together with published)
+//   published?: true (absent = private; only the author sets or removes it, in the
+//               same batch that creates or deletes posts/{recipeId})
 //   updatedAt: timestamp (== request.time on every create and update)
 //
 // events/{eventId}                  owner-only
@@ -81,6 +86,21 @@ rules_version = '2';
 //   type: 'party' | 'wedding' | 'gathering'
 //   guestCount: int (1–10000)
 //   menuItems: list (≤ 100), prepSchedule: list (≤ 500) — contents validated client-side
+//
+// profiles/{uid}                    public cook profile (no PII); anyone reads, owner writes
+//   displayName: string (1–60)
+//   bio?: string (≤ 280)
+//   photoUrl?: string (https://res.cloudinary.com/…, ≤ 2048)
+//   createdAt: timestamp (== request.time on create, immutable)
+//
+// posts/{recipeId}                  public copy of a published recipe; Google-linked authors only
+//   recipe fields (id, authorId, title, riddle?, …, blocks, canonicalIds): must EQUAL the recipe's
+//   own values after the same batch, so they need no limits of their own. cookbookId and
+//   forkedFrom are never copied.
+//   authorName, authorPhoto?: must equal the author's profile when written
+//   publishedAt: timestamp (== request.time on create, immutable)
+//   updatedAt: timestamp (== request.time)
+//   hidden: bool (false on create; clients can never change it)
 //
 // Not yet covered (denied by default): invites, token-based reads of a shared
 // cookbook's recipes, collaborators leaving a cookbook (all Phase 3).
@@ -132,6 +152,10 @@ service cloud.firestore {
 
     function changedOnly(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function isCloudinaryUrl(v) {
+      return isUrl(v) && v.matches('^https://res\\.cloudinary\\.com/.+');
     }
 
     function cookbookPath(cookbookId) {
@@ -195,7 +219,7 @@ service cloud.firestore {
       return hasExactly(d,
           ['id', 'cookbookId', 'authorId', 'title', 'baseServings', 'prepMinutes', 'cookMinutes',
            'makeAheadHours', 'holdsWell', 'source', 'blocks', 'canonicalIds', 'updatedAt'],
-          ['forkedFrom', 'scalingProfile', 'photoUrl', 'deleted', 'riddle'])
+          ['forkedFrom', 'scalingProfile', 'photoUrl', 'deleted', 'riddle', 'published'])
         && d.id == recipeId
         && isId(d.cookbookId)
         && isId(d.authorId)
@@ -212,10 +236,61 @@ service cloud.firestore {
         && d.blocks is list && d.blocks.size() <= 200
         && d.canonicalIds is list && d.canonicalIds.size() <= 300
         && (!('scalingProfile' in d) || isValidScalingProfile(d.scalingProfile))
-        && (!('photoUrl' in d) || (isUrl(d.photoUrl) && d.photoUrl.matches('^https://res\\.cloudinary\\.com/.+')))
+        && (!('photoUrl' in d) || isCloudinaryUrl(d.photoUrl))
         && (!('deleted' in d) || d.deleted is bool)
         && (!('riddle' in d) || isText(d.riddle, 0, 280))
+        && (!('published' in d) || (d.published == true && d.get('deleted', false) == false))
         && d.updatedAt == request.time;
+    }
+
+    // `published` and posts/{recipeId} appear and disappear together, by the author only.
+    function publishedInStep(recipeId) {
+      return unchanged(['published'])
+        || (resource.data.authorId == request.auth.uid
+            && existsAfter(/databases/$(database)/documents/posts/$(recipeId))
+               == request.resource.data.get('published', false));
+    }
+
+    function isValidProfile(d) {
+      return hasExactly(d, ['displayName', 'createdAt'], ['bio', 'photoUrl'])
+        && isText(d.displayName, 1, 60)
+        && (!('bio' in d) || isText(d.bio, 0, 280))
+        && (!('photoUrl' in d) || isCloudinaryUrl(d.photoUrl))
+        && d.createdAt is timestamp;
+    }
+
+    // The post says exactly what the recipe says once this batch lands.
+    function isSnapshotOf(p, r) {
+      return r.get('published', false) == true
+        && p.id == r.id
+        && p.authorId == r.authorId
+        && p.title == r.title
+        && p.baseServings == r.baseServings
+        && p.prepMinutes == r.prepMinutes
+        && p.cookMinutes == r.cookMinutes
+        && p.makeAheadHours == r.makeAheadHours
+        && p.holdsWell == r.holdsWell
+        && p.source == r.source
+        && p.blocks == r.blocks
+        && p.canonicalIds == r.canonicalIds
+        && p.get('riddle', null) == r.get('riddle', null)
+        && p.get('photoUrl', null) == r.get('photoUrl', null)
+        && p.get('scalingProfile', null) == r.get('scalingProfile', null);
+    }
+
+    function isByline(p, profile) {
+      return p.authorName == profile.displayName
+        && p.get('authorPhoto', null) == profile.get('photoUrl', null);
+    }
+
+    function isValidPost(p, recipeId) {
+      return hasExactly(p,
+          ['id', 'authorId', 'title', 'baseServings', 'prepMinutes', 'cookMinutes', 'makeAheadHours',
+           'holdsWell', 'source', 'blocks', 'canonicalIds', 'authorName', 'publishedAt', 'updatedAt', 'hidden'],
+          ['riddle', 'photoUrl', 'scalingProfile', 'authorPhoto'])
+        && p.id == recipeId
+        && p.updatedAt == request.time
+        && isSnapshotOf(p, getAfter(/databases/$(database)/documents/recipes/$(recipeId)).data);
     }
 
     function isValidEvent(d, eventId) {
@@ -249,6 +324,41 @@ service cloud.firestore {
         && unchanged(['uid', 'createdAt']);
       // Account merge deletes the anonymous source profile.
       allow delete: if isOwner(uid);
+    }
+
+    // ---------------------------------------------------------------
+    // profiles/{uid} — what other cooks see. Read one at a time, never listed.
+    // ---------------------------------------------------------------
+    match /profiles/{uid} {
+      allow get: if true;
+      allow create: if isOwner(uid)
+        && isValidProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && isValidProfile(request.resource.data)
+        && unchanged(['createdAt']);
+    }
+
+    // ---------------------------------------------------------------
+    // posts/{recipeId} — the public feed (Phase 5).
+    // Guests (anonymous accounts) can read but not publish.
+    // ---------------------------------------------------------------
+    match /posts/{recipeId} {
+      allow read: if resource.data.hidden == false || isOwner(resource.data.authorId);
+      allow create: if isOwner(request.resource.data.authorId)
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && isValidPost(request.resource.data, recipeId)
+        && request.resource.data.publishedAt == request.time
+        && request.resource.data.hidden == false
+        && isByline(request.resource.data, getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data);
+      allow update: if isOwner(resource.data.authorId)
+        && isValidPost(request.resource.data, recipeId)
+        && unchanged(['id', 'authorId', 'publishedAt', 'hidden'])
+        && (unchanged(['authorName', 'authorPhoto'])
+            || isByline(request.resource.data, getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data));
+      // Only together with un-publishing (or deleting) the recipe.
+      allow delete: if isOwner(resource.data.authorId)
+        && getAfter(/databases/$(database)/documents/recipes/$(recipeId)).data.get('published', false) == false;
     }
 
     // ---------------------------------------------------------------
@@ -300,7 +410,8 @@ service cloud.firestore {
         && request.resource.data.authorId == request.auth.uid
         && isValidRecipe(request.resource.data, recipeId)
         && isMember(getAfter(cookbookPath(request.resource.data.cookbookId)).data)
-        && request.resource.data.get('deleted', false) == false;
+        && request.resource.data.get('deleted', false) == false
+        && !('published' in request.resource.data);
 
       // Author, cookbook owner or collaborator may edit; identity fields are locked.
       // Moving to another cookbook: author only, into a cookbook they are a member of
@@ -311,6 +422,7 @@ service cloud.firestore {
             || isMember(get(cookbookPath(resource.data.cookbookId)).data))
         && isValidRecipe(request.resource.data, recipeId)
         && unchanged(['id', 'authorId', 'forkedFrom'])
+        && publishedInStep(recipeId)
         && (unchanged(['cookbookId'])
             || (resource.data.authorId == request.auth.uid
                 && isMember(get(cookbookPath(request.resource.data.cookbookId)).data)))

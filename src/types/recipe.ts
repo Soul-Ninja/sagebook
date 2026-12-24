@@ -122,12 +122,34 @@ export interface Recipe {
   /** Cloudinary secure_url of the dish photo (from src/services/images.ts). */
   photoUrl?: string;
   deleted?: boolean; // soft-delete tombstone
+  /** Shared with the world: posts/{id} holds its public copy. Absent = private. Set only by publish/unpublish. */
+  published?: true;
   /** Server time of the last write; set on every save, never by the form. */
   updatedAt: Timestamp;
 }
 
 /** What the editor validates before saving: the save stamps updatedAt with server time. */
 export type RecipeDraft = Omit<Recipe, 'updatedAt'>;
+
+// profiles/{uid} — public, unlike users/{uid} (which holds the email)
+export interface Profile {
+  displayName: string;
+  bio?: string;
+  photoUrl?: string; // Cloudinary
+  createdAt: Timestamp;
+}
+
+/** What the cook types; createdAt is stamped by the first save. */
+export type ProfileDraft = Omit<Profile, 'createdAt'>;
+
+/** posts/{recipeId}: the public copy of a published recipe, kept equal to it by the rules. */
+export interface Post extends Omit<Recipe, 'cookbookId' | 'forkedFrom' | 'deleted' | 'published'> {
+  authorName: string;
+  authorPhoto?: string;
+  publishedAt: Timestamp;
+  /** Set by an admin only. */
+  hidden: boolean;
+}
 
 // events/{eventId}
 export type EventType = 'party' | 'wedding' | 'gathering';

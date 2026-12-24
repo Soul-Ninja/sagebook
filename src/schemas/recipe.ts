@@ -6,6 +6,8 @@ import type {
   CookEvent,
   Cookbook,
   Ingredient,
+  Profile,
+  ProfileDraft,
   Recipe,
   RecipeDraft,
   ShareGrant,
@@ -23,6 +25,9 @@ const text = (max: number) => z.string().trim().min(1, 'Required').max(max, `At 
 const minutes = z.number().int().min(0).max(10_080, 'At most 7 days'); // whole minutes, up to a week
 const seconds = z.number().nonnegative();
 const httpUrl = z.url({ protocol: /^https?$/ }).max(2048);
+const cloudinaryUrl = z
+  .url({ protocol: /^https$/, hostname: /^res\.cloudinary\.com$/, error: 'Photo must be a Cloudinary upload' })
+  .max(2048);
 
 export const timestampSchema: z.ZodType<Timestamp> = z.object({
   seconds: z.number().int(),
@@ -37,6 +42,14 @@ export const userSchema: z.ZodType<User> = z.object({
   isAnonymous: z.boolean(),
   createdAt: timestampSchema,
 });
+
+const profileFields = z.object({
+  displayName: text(60),
+  bio: z.string().trim().max(280, 'At most 280 characters').optional(),
+  photoUrl: cloudinaryUrl.optional(),
+});
+export const profileDraftSchema: z.ZodType<ProfileDraft> = profileFields;
+export const profileSchema: z.ZodType<Profile> = profileFields.extend({ createdAt: timestampSchema });
 
 const shareGrantSchema: z.ZodType<ShareGrant> = z.object({
   role: z.enum(['viewer', 'collaborator']),
@@ -120,11 +133,9 @@ const recipeFields = z.object({
   scalingProfile: z
     .partialRecord(z.enum(['heat', 'richness', 'aromatic']), z.number().positive().max(100))
     .optional(),
-  photoUrl: z
-    .url({ protocol: /^https$/, hostname: /^res\.cloudinary\.com$/, error: 'Photo must be a Cloudinary upload' })
-    .max(2048)
-    .optional(),
+  photoUrl: cloudinaryUrl.optional(),
   deleted: z.boolean().optional(),
+  published: z.literal(true).optional(),
 });
 
 // Steps reference ingredients by ID (single source of truth); every reference must resolve.
@@ -180,6 +191,7 @@ export const backupSchema = z.object({
   version: z.literal(1),
   exportedAt: z.iso.datetime(),
   user: userSchema,
+  profile: profileSchema.optional(), // the public cook profile, once there is one
   cookbooks: z.array(cookbookSchema),
   recipes: z.array(recipeSchema),
   events: z.array(cookEventSchema),

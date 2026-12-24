@@ -290,6 +290,7 @@ function Editor({ target }: { target: EditorTarget }) {
   return (
     <div className="pb-20 lg:pb-0">
       <PageTitle>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
+      {target.kind === 'edit' && target.recipe.published && <p className="-mt-3 mb-5 text-sm text-muted-foreground">This recipe is shared with the world. Saving updates what everyone sees.</p>}
 
       {isNew && <ImportFromLink update={ed.update} />}
       {isNew && <AskTheSage update={ed.update} />}

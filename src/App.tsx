@@ -3,12 +3,21 @@ import { PageErrorBoundary } from '@/components/PageErrorBoundary';
 import { PageTitle } from '@/components/PageTitle';
 import { AppShell } from '@/components/shell/AppShell';
 import { useRoute } from '@/hooks/useRoute';
+import { WORLD_OPEN } from '@/lib/world';
 import CookbookHome from '@/pages/CookbookHome';
 import { CookingSession, CookTab } from '@/pages/CookingMode';
 import DeletedRecipes from '@/pages/DeletedRecipes';
 import RecipeDetail, { StarterDetail } from '@/pages/RecipeDetail';
 import RecipeEditorPage from '@/pages/RecipeEditor';
 import Settings from '@/pages/Settings';
+import ShareRecipe from '@/pages/ShareRecipe';
+
+const NotFound = () => (
+  <>
+    <PageTitle>Page not found</PageTitle>
+    <Link href="/" className="inline-flex min-h-11 items-center underline">Go to your cookbook</Link>
+  </>
+);
 
 function Page() {
   const route = useRoute();
@@ -24,6 +33,8 @@ function Page() {
       return <RecipeEditorPage key={id} recipeId={id} />;
     case 'recipe':
       return <RecipeDetail key={id} recipeId={id} />;
+    case 'share':
+      return WORLD_OPEN ? <ShareRecipe key={id} recipeId={id} /> : <NotFound />;
     case 'starter':
       return <StarterDetail key={id} starterId={id} />;
     case 'cook':
@@ -33,12 +44,7 @@ function Page() {
     case 'settings':
       return <Settings />;
     default:
-      return (
-        <>
-          <PageTitle>Page not found</PageTitle>
-          <Link href="/" className="inline-flex min-h-11 items-center underline">Go to your cookbook</Link>
-        </>
-      );
+      return <NotFound />;
   }
 }
 
