@@ -272,3 +272,28 @@ body[data-action-bar] {
   color-scheme: dark;
 }
 body.sage-hud { background-color: #12110f; color: var(--foreground); }
+
+/* ---------- World feed ----------
+   Phones and tablets: each recipe fills the space between the header (3.5rem) and the bottom nav (3.75rem)
+   and the scroll settles on one at a time. Short (landscape) screens scroll freely. */
+.world-page {
+  scroll-margin-top: 3.5rem;
+  min-height: calc(100svh - 7.25rem - env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 1023px) and (min-height: 560px) {
+  html.world-snap {
+    scroll-snap-type: y mandatory;
+    scroll-padding-bottom: 0;
+  }
+  .world-page { scroll-snap-align: start; scroll-snap-stop: always; }
+  /* The end notice is shorter than a page: let the scroll rest there too. */
+  .world-snap main { scroll-snap-align: end; }
+}
+@media (min-width: 1024px) {
+  .world-page {
+    scroll-margin-top: 2.5rem;
+    min-height: min(36rem, 75svh);
+  }
+}

@@ -1,5 +1,5 @@
 // Kitchen World (Phase 5): what a published recipe shows to strangers. Pure; writes are in services/world.ts.
-import type { RecipeDraft, RecipeSource } from '@/types/recipe';
+import type { Post, Recipe, RecipeDraft, RecipeSource } from '@/types/recipe';
 
 /**
  * Sharing exists only in local development until moderation, reports and the Terms/Privacy pages ship
@@ -29,6 +29,12 @@ export function postSnapshot(r: RecipeDraft, missing?: unknown) {
     photoUrl: r.photoUrl ?? missing,
   };
 }
+
+/** A post in the shape the recipe screens read. It belongs to no cookbook of this cook's. */
+export const postAsRecipe = (post: Post): Recipe => ({ ...post, cookbookId: '' });
+
+/** A smaller copy of a Cloudinary photo, made once and cached by Cloudinary. */
+export const thumbUrl = (url: string, width: number) => url.replace('/image/upload/', `/image/upload/c_limit,w_${width},q_auto/`);
 
 /** "Adapted from <site>" for a recipe that came from a link; null for the cook's own. */
 export function adaptedFrom(source: RecipeSource): { site: string; url: string } | null {

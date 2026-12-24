@@ -7,6 +7,7 @@ import type {
   Cookbook,
   Ingredient,
   Profile,
+  Post,
   ProfileDraft,
   Recipe,
   RecipeDraft,
@@ -157,6 +158,18 @@ export const recipeDraftSchema: z.ZodType<RecipeDraft> = recipeFields.superRefin
 /** A stored recipe, e.g. inside a backup file. */
 export const recipeSchema: z.ZodType<Recipe> = recipeFields
   .extend({ updatedAt: timestampSchema })
+  .superRefine(stepRefsResolve);
+
+/** A stranger's post, checked before it is shown: the rules can't validate what is inside `blocks`. */
+export const postSchema: z.ZodType<Post> = recipeFields
+  .omit({ cookbookId: true, forkedFrom: true, deleted: true, published: true })
+  .extend({
+    authorName: text(60),
+    authorPhoto: cloudinaryUrl.optional(),
+    publishedAt: timestampSchema,
+    updatedAt: timestampSchema,
+    hidden: z.boolean(),
+  })
   .superRefine(stepRefsResolve);
 
 export const cookEventSchema: z.ZodType<CookEvent> = z.object({

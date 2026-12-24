@@ -1,9 +1,10 @@
-import { BookOpen, ChefHat, CirclePlus, Settings, type LucideIcon } from 'lucide-react';
+import { BookOpen, ChefHat, CirclePlus, Globe, Settings, type LucideIcon } from 'lucide-react';
 import { Logo } from '@/components/shell/Logo';
 import { Link } from '@/components/Link';
 import { TimersTray } from '@/components/shell/Timers';
 import type { RouteName } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
+import { WORLD_OPEN } from '@/lib/world';
 import type { Cookbook } from '@/types/recipe';
 
 interface NavItem {
@@ -15,6 +16,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { href: '/', label: 'Cookbook', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
+  ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: Globe, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
   { href: '/new', label: 'Add recipe', icon: CirclePlus, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
   { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings'] },
@@ -53,7 +55,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
     >
-      <ul className="grid grid-cols-4">
+      <ul className={cn('grid', WORLD_OPEN ? 'grid-cols-5' : 'grid-cols-4')}>
         {NAV.map((item) => {
           const active = item.routes.includes(route);
           return (

@@ -29,7 +29,7 @@ Fill in `.env.local` with your Firebase web app config and Cloudinary preset (ne
    - `localhost` (for local dev)
    - `yourapp.pages.dev` (production)
    - Any preview subdomain pattern used when testing auth on branch deploys.
-5. Enable **Cloud Firestore** in production mode and deploy `firestore.rules`.
+5. Enable **Cloud Firestore** in production mode and deploy `firestore.rules`. Before the World opens (Phase 5D), also deploy the feed's indexes: `npx firebase deploy --only firestore --project <id>` sends both rules and `firestore.indexes.json`.
 6. Optional: **Google Analytics** (Project settings → Integrations). Put the web app's `measurementId` (`G-…`) in `VITE_FIREBASE_MEASUREMENT_ID`; analytics loads only in production builds and stays off when the variable is empty. It sets cookies, so visitors from regions that require consent (EU/UK) need a consent banner before it is relied on.
 
 ### Cloudflare Pages

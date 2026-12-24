@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, X, ChevronLeft, ChevronRight, Minus, MoreVertical, Plus, SunMedium } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
@@ -10,14 +10,16 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUser } from '@/hooks/useAuth';
-import { useRecipe, useRecipes } from '@/hooks/useCookbook';
+import { useRecipes } from '@/hooks/useCookbook';
 import { useCookingSession } from '@/hooks/useCookingSession';
 import { useLocal } from '@/hooks/useLocal';
 import { useScalerView } from '@/hooks/useScalerView';
 import { useAlertPermission, useTimers } from '@/hooks/useTimers';
 import { useWakeLock } from '@/hooks/useWakeLock';
+import { useCookable, usePost } from '@/hooks/useWorld';
 import { clockText } from '@/lib/editor';
 import { cn } from '@/lib/utils';
+import { WORLD_OPEN } from '@/lib/world';
 import { unlockAudio } from '@/services/alerts';
 import { KEYS, localKeys } from '@/services/device';
 import { startTimer } from '@/services/timers';
@@ -26,44 +28,58 @@ import type { Recipe, StepBlock } from '@/types/recipe';
 /** /cook: sessions to resume and running timers (UI-PLAN §5). */
 export function CookTab() {
   const user = useUser();
-  const { recipes } = useRecipes(user.uid);
+  const { recipes, status } = useRecipes(user.uid);
   const { timers } = useTimers();
   const ids = new Set([...localKeys(KEYS.cookPrefix).map((k) => k.slice(KEYS.cookPrefix.length)), ...timers.map((t) => t.recipeId)]);
   const sessions = recipes.filter((r) => ids.has(r.id));
+  // Started from the World: not in this cook's recipes, so each is looked up as a shared one.
+  const others = WORLD_OPEN && status === 'ready' ? [...ids].filter((id) => !recipes.some((r) => r.id === id)) : [];
+  const [found, setFound] = useState<string[]>([]);
+  const inProgress = sessions.length + others.filter((id) => found.includes(id)).length;
 
   return (
     <>
       <PageTitle>Cook</PageTitle>
-      {!sessions.length && !timers.length ? (
+      {inProgress > 0 && <h2 id="sessions" className="mb-2 font-semibold">In progress</h2>}
+      <ul aria-labelledby={inProgress > 0 ? 'sessions' : undefined} className={cn('space-y-2', inProgress > 0 && 'mb-6')}>
+        {sessions.map((r) => <SessionRow key={r.id} id={r.id} title={r.title} />)}
+        {others.map((id) => <SharedSessionRow key={id} id={id} onFound={() => setFound((f) => (f.includes(id) ? f : [...f, id]))} />)}
+      </ul>
+      {!inProgress && !timers.length ? (
         <section className="rounded-lg border p-6 text-center">
           <h2 className="text-lg font-semibold">Nothing cooking yet</h2>
           <Button asChild className="mt-4 h-11"><Link href="/">Pick a recipe</Link></Button>
         </section>
       ) : (
-        <>
-          {sessions.length > 0 && (
-            <section aria-labelledby="sessions" className="mb-6">
-              <h2 id="sessions" className="mb-2 font-semibold">In progress</h2>
-              <ul className="space-y-2">
-                {sessions.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-2 rounded-lg border p-3">
-                    <span className="truncate">{r.title}</span>
-                    <Button asChild className="h-11"><Link href={`/cook/${encodeURIComponent(r.id)}`}>Resume<span className="sr-only"> {r.title}</span></Link></Button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          <TimersTray />
-        </>
+        <TimersTray />
       )}
     </>
   );
 }
 
+function SessionRow({ id, title }: { id: string; title: string }) {
+  return (
+    <li className="flex items-center justify-between gap-2 rounded-lg border p-3">
+      <span className="truncate">{title}</span>
+      <Button asChild className="h-11"><Link href={`/cook/${encodeURIComponent(id)}`}>Resume<span className="sr-only"> {title}</span></Link></Button>
+    </li>
+  );
+}
+
+/** Nothing until (and unless) the shared recipe is found: its cook may have stopped sharing it. */
+function SharedSessionRow({ id, onFound }: { id: string; onFound: () => void }) {
+  const { post } = usePost(id);
+  const exists = post !== null;
+  useEffect(() => {
+    if (exists) onFound();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- report once per recipe
+  }, [exists]);
+  return post && <SessionRow id={id} title={post.title} />;
+}
+
 /** /cook/:id: full-screen session (nav hidden by the shell). */
 export function CookingSession({ recipeId }: { recipeId: string }) {
-  const { recipe, status } = useRecipe(recipeId);
+  const { recipe, status, shared } = useCookable(recipeId);
   if (status === 'loading') return <Skeleton className="h-64" aria-label="Loading the recipe" />;
   if (!recipe) {
     return (
@@ -73,10 +89,10 @@ export function CookingSession({ recipeId }: { recipeId: string }) {
       </>
     );
   }
-  return <Session recipe={recipe} />;
+  return <Session recipe={recipe} shared={shared} />;
 }
 
-function Session({ recipe }: { recipe: Recipe }) {
+function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
   const view = useScalerView(recipe);
   const s = useCookingSession(recipe);
   const wake = useWakeLock(true);
@@ -99,7 +115,7 @@ function Session({ recipe }: { recipe: Recipe }) {
     <div className={cn(big ? 'text-xl' : 'text-lg')}>
       <header className="mb-4 flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" className="size-12 shrink-0">
-          <Link href={`/r/${encodeURIComponent(recipe.id)}`} aria-label="Exit cooking mode"><ArrowLeft aria-hidden /></Link>
+          <Link href={`/${shared ? 'world' : 'r'}/${encodeURIComponent(recipe.id)}`} aria-label="Exit cooking mode"><ArrowLeft aria-hidden /></Link>
         </Button>
         <h1 tabIndex={-1} className="min-w-0 flex-1 truncate font-heading text-2xl outline-none" title={recipe.title}>{recipe.title}</h1>
         {wake === 'on' && <span className="hidden items-center gap-1 font-mono text-xs text-sage sm:inline-flex"><SunMedium aria-hidden className="size-4" />Screen stays on</span>}
@@ -170,7 +186,7 @@ function Session({ recipe }: { recipe: Recipe }) {
           {s.steps.length === 0 ? (
             <div className="rounded-lg border p-6 text-center">
               <p>This recipe has no steps yet.</p>
-              <Button asChild className="mt-3 h-11"><Link href={`/r/${encodeURIComponent(recipe.id)}/edit`}>Edit recipe</Link></Button>
+              {!shared && <Button asChild className="mt-3 h-11"><Link href={`/r/${encodeURIComponent(recipe.id)}/edit`}>Edit recipe</Link></Button>}
             </div>
           ) : (
             <Steps recipe={recipe} session={s} byId={view.scaled.byId} />

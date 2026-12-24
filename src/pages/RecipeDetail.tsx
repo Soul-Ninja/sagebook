@@ -26,25 +26,20 @@ import { useRecipe } from '@/hooks/useCookbook';
 import { useCookbooks } from '@/hooks/useCookbooks';
 import { useOnline } from '@/hooks/useOnline';
 import { navigate } from '@/hooks/useRoute';
+import { usePost } from '@/hooks/useWorld';
 import { useScalerView } from '@/hooks/useScalerView';
 import { clockText } from '@/lib/editor';
 import { factorText, MAX_SERVINGS, MIN_SERVINGS, MODE_INFO, recipeTasteTags, TASTE_LABELS, TASTE_STEPS, type ScaledRow } from '@/lib/scaling';
 import { ingredientThreads, type StepRef } from '@/lib/threads';
 import { cn } from '@/lib/utils';
-import { WORLD_OPEN } from '@/lib/world';
+import { adaptedFrom, postAsRecipe, thumbUrl, WORLD_OPEN } from '@/lib/world';
+import { Byline } from '@/pages/World';
 import { deleteRecipe, moveRecipe, newRecipeId, restoreRecipe, saveRecipe, unpublishRecipe } from '@/services/recipes';
-import type { Recipe, VideoClipBlock } from '@/types/recipe';
+import type { Post, Recipe, VideoClipBlock } from '@/types/recipe';
 
 export default function RecipeDetail({ recipeId }: { recipeId: string }) {
   const { recipe, status } = useRecipe(recipeId);
-  if (status === 'loading') {
-    return (
-      <div aria-label="Loading the recipe" className="space-y-3">
-        <Skeleton className="h-9 w-2/3" />
-        <Skeleton className="h-40" />
-      </div>
-    );
-  }
+  if (status === 'loading') return <LoadingRecipe />;
   if (!recipe) {
     // Same message for missing and not-yours: no existence leak.
     return (
@@ -52,6 +47,30 @@ export default function RecipeDetail({ recipeId }: { recipeId: string }) {
     );
   }
   return <Detail recipe={recipe} />;
+}
+
+function LoadingRecipe() {
+  return (
+    <div aria-label="Loading the recipe" className="space-y-3">
+      <Skeleton className="h-9 w-2/3" />
+      <Skeleton className="h-40" />
+    </div>
+  );
+}
+
+/** /world/:id: somebody's shared recipe, read-only. */
+export function PostDetail({ postId }: { postId: string }) {
+  const { post, status } = usePost(postId);
+  const recipe = useMemo(() => post && postAsRecipe(post), [post]);
+  if (status === 'loading') return <LoadingRecipe />;
+  if (post && recipe) return <Detail recipe={recipe} post={post} />;
+  return (
+    <div>
+      <PageTitle>Recipe not found</PageTitle>
+      <p>Its cook may have stopped sharing it.</p>
+      <Link href="/world" className="inline-flex min-h-11 items-center underline underline-offset-4">Go to the World</Link>
+    </div>
+  );
 }
 
 function NotFound() {
@@ -69,7 +88,8 @@ export function StarterDetail({ starterId }: { starterId: string }) {
   return recipe ? <Detail recipe={recipe} starter /> : <NotFound />;
 }
 
-function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean }) {
+/** `post`: the recipe is this public copy, so nothing about it can be changed here. */
+function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: boolean; post?: Post }) {
   const user = useUser();
   const { cookbooks } = useCookbooks(user.uid);
   const view = useScalerView(recipe);
@@ -77,6 +97,7 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
   const otherCookbooks = cookbooks.filter((c) => c.id !== recipe.cookbookId);
   const cookbookTitle = cookbooks.find((c) => c.id === recipe.cookbookId)?.title;
   const isAuthor = recipe.authorId === user.uid;
+  const origin = post && adaptedFrom(post.source);
   const [saving, setSaving] = useState(false);
 
   const onSaveStarter = async () => {
@@ -136,7 +157,7 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
   const selectedSteps = new Set((selected && threads.get(selected)?.map((s) => s.id)) || []);
 
   const jacket = !recipe.photoUrl;
-  const options = !starter && !recipe.deleted && isAuthor && (
+  const options = !starter && !post && !recipe.deleted && isAuthor && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="size-11 shrink-0 text-current hover:bg-black/10 hover:text-current" aria-label="Recipe options"><MoreVertical aria-hidden /></Button>
@@ -183,7 +204,7 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
           jacket ? 'jacket -mx-4 -mt-5 flex-col px-5 pt-8 pb-7 sm:mx-0 sm:mt-0 sm:rounded-xl sm:px-10 sm:pt-12 sm:pb-10' : 'grid gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:items-center lg:gap-12',
         )}
       >
-        {!jacket && <img src={recipe.photoUrl} alt="" className="aspect-[4/3] w-full rounded-lg object-cover lg:order-2" />}
+        {!jacket && <img src={post ? thumbUrl(recipe.photoUrl!, 1200) : recipe.photoUrl} alt="" className="aspect-[4/3] w-full rounded-lg object-cover lg:order-2" />}
         <div className="min-w-0">
           <div className="flex items-start gap-2">
             <h1 tabIndex={-1} className="min-w-0 flex-1 font-heading text-[2.5rem] leading-[1.04] tracking-tight wrap-anywhere outline-none sm:text-6xl">{recipe.title}</h1>
@@ -193,7 +214,14 @@ function Detail({ recipe, starter = false }: { recipe: Recipe; starter?: boolean
             <p className={cn('mt-4 max-w-xl text-lg leading-relaxed whitespace-pre-line italic', jacket ? 'opacity-85' : 'text-muted-foreground')}>{recipe.riddle}</p>
           )}
           <MetaLine recipe={recipe} extra={starter ? 'From the Sagebook kitchen' : cookbookTitle} className={cn('mt-5 text-base', jacket && 'text-current opacity-85')} />
-          {recipe.published && <p className={cn('mt-3 inline-flex items-center gap-1.5 text-sm font-semibold', jacket ? 'opacity-85' : 'text-sage')}><Globe aria-hidden className="size-4" />Shared with the world</p>}
+          {origin && <p className="mt-2 text-sm">Adapted from <a href={origin.url} target="_blank" rel="noopener noreferrer" className="underline wrap-anywhere">{origin.site}</a></p>}
+          {post && <Byline post={post} className="mt-3 max-w-full" />}
+          {post && isAuthor && <p className="mt-1"><Link href={href} className="inline-flex min-h-11 items-center text-sm underline">This is yours. Open it in your cookbook</Link></p>}
+          {recipe.published && WORLD_OPEN && (
+            <p className="mt-1">
+              <Link href={`/world/${encodeURIComponent(recipe.id)}`} className={cn('inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold hover:underline', !jacket && 'text-sage')}><Globe aria-hidden className="size-4" />Shared with the world</Link>
+            </p>
+          )}
           {action && <div className="mt-7">{action}</div>}
           {starter && <p className={cn('mt-3 text-sm', jacket ? 'opacity-80' : 'text-muted-foreground')}>Saving makes your own copy to edit and cook hands‑free.</p>}
         </div>

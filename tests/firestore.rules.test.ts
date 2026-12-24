@@ -416,6 +416,9 @@ describe('profiles and posts (Phase 5)', () => {
     await publish(f);
     await assertSucceeds(db().collection('posts').where('hidden', '==', false).get());
     await assertFails(db().collection('posts').get());
+    // The two feed queries, exactly as useFeed() sends them.
+    await assertSucceeds(db().collection('posts').where('hidden', '==', false).orderBy('publishedAt', 'desc').limit(10).get());
+    await assertSucceeds(db('bob').collection('posts').where('authorId', '==', 'alice').where('hidden', '==', false).orderBy('publishedAt', 'desc').limit(10).get());
     await hide();
     await assertFails(db('bob').doc('posts/r1').get());
     await assertSucceeds(f.collection('posts').where('authorId', '==', 'alice').get());

@@ -82,7 +82,8 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
       firstRender.current = false;
       return;
     }
-    document.querySelector<HTMLElement>('main h1')?.focus();
+    // navigate() has already scrolled a new page to the top; Back keeps the place it returned to.
+    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
   }, [route.url]);
 
   return (

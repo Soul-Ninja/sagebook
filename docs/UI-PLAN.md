@@ -33,7 +33,7 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 
 *Built:* `src/components/shell/` (AppShell, Nav, Timers), `src/App.tsx` (routing + per-page error boundary). §2–§6 screens are in `src/pages/` (interim UI); their logic lives in `src/lib/` (home, editor, scaling) and `src/hooks/`, writes in `src/services/recipes.ts`.
 
-### Destinations (4)
+### Destinations (4, plus `World` once it opens)
 `Cookbook` · `Add recipe` · `Cook` · `Settings` — icon **and** text label always visible (`rule/accessible-name-required`).
 
 | Viewport | Pattern |
@@ -53,7 +53,7 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 - Focus: route change moves focus to the page `<h1>`; sticky bottom nav must never cover the focused control (`rule/keyboard-complete-flow`, WCAG 2.4.11).
 
 ### Routes
-`/` Home · `/?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/r/:id/share` (5A) · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:starterId` (a starter recipe from the Sagebook kitchen: read and scale it; **Save to my cookbook** copies it into the default cookbook and opens the copy). Back button always works (no history-pushing buttons).
+`/` Home · `/?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/r/:id/share` (5A) · `/world` the feed, `/world/:id` a shared recipe, `/u/:uid` a cook's page (5B, development only until 5D) · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:starterId` (a starter recipe from the Sagebook kitchen: read and scale it; **Save to my cookbook** copies it into the default cookbook and opens the copy). Back button always works (no history-pushing buttons).
 
 ---
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { STARTERS, starterCopy } from '@/data/starters';
-import { adaptedFrom, postSnapshot } from './world';
+import { postSchema } from '@/schemas/recipe';
+import { adaptedFrom, postSnapshot, thumbUrl } from './world';
 
 describe('postSnapshot', () => {
   const recipe = { ...starterCopy(STARTERS[0]!, 'r1', 'u1', 'secret-cookbook'), forkedFrom: { recipeId: 'x', authorId: 'y' } };
@@ -16,6 +17,28 @@ describe('postSnapshot', () => {
     const { riddle: _r, photoUrl: _p, scalingProfile: _s, ...bare } = recipe;
     expect(postSnapshot(bare, 'CLEAR')).toMatchObject({ riddle: 'CLEAR', photoUrl: 'CLEAR', scalingProfile: 'CLEAR' });
   });
+});
+
+describe('postSchema (posts come from strangers)', () => {
+  const at = { seconds: 1, nanoseconds: 0 };
+  const post = { ...postSnapshot(starterCopy(STARTERS[0]!, 'r1', 'u1', 'c1')), authorName: 'A', publishedAt: at, updatedAt: at, hidden: false };
+
+  test('accepts what publishing writes', () => {
+    expect(postSchema.safeParse(post).success).toBe(true);
+  });
+
+  test.each([
+    ['a block that is not a block', { blocks: ['boo'] }],
+    ['an ingredient group without ingredients', { blocks: [{ type: 'ingredient_group', id: 'g', name: 'x' }] }],
+    ['a video id that escapes its URL', { blocks: [{ type: 'video_clip', id: 'v', youtubeId: '../evil?x=' }] }],
+    ['a javascript: source', { source: { type: 'url', url: 'javascript:alert(1)' } }],
+  ])('refuses %s', (_label, over) => {
+    expect(postSchema.safeParse({ ...post, ...over }).success).toBe(false);
+  });
+});
+
+test('thumbUrl asks Cloudinary for a smaller copy', () => {
+  expect(thumbUrl('https://res.cloudinary.com/demo/image/upload/v1/a.jpg', 900)).toBe('https://res.cloudinary.com/demo/image/upload/c_limit,w_900,q_auto/v1/a.jpg');
 });
 
 describe('adaptedFrom', () => {
