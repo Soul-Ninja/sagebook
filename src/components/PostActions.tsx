@@ -75,12 +75,12 @@ export function LikeBar({ post }: { post: Post }) {
 
   return (
     <div className="mt-4">
-      <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1">
         {isAuthor ? (
           likes !== null && <span className="inline-flex items-center gap-2 font-semibold"><Heart aria-hidden className="size-5" />{people(likes, 'like', 'likes')}</span>
         ) : (
-          <button type="button" aria-pressed={liked} onClick={onToggle} className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-full px-2 font-semibold hover:bg-black/10">
-            <Heart aria-hidden className={cn('size-5', liked && 'fill-current')} />
+          <button type="button" aria-pressed={liked} onClick={onToggle} className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 font-bold underline-offset-4 hover:underline">
+            <Heart aria-hidden className={cn('size-6 stroke-[2.6] transition-[scale] duration-200 ease-[cubic-bezier(0.2,1.8,0.4,1)]', liked && 'scale-115 fill-current')} />
             {liked ? 'Liked' : 'Like'}
             {likes !== null && likes > 0 && <span className="font-normal" aria-live="polite">{people(likes, 'like', 'likes')}</span>}
           </button>
@@ -97,7 +97,7 @@ export function LikeBar({ post }: { post: Post }) {
 export function ForkCredit({ from, className }: { from: NonNullable<Recipe['forkedFrom']>; className?: string }) {
   const { profile } = useProfile(from.authorId);
   return (
-    <p className={cn('text-sm', className)}>
+    <p className={className}>
       Based on <Link href={`/world/${encodeURIComponent(from.recipeId)}`} className="underline wrap-anywhere">{profile ? `a recipe by ${profile.displayName}` : "another cook's recipe"}</Link>
     </p>
   );

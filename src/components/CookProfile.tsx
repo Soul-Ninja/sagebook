@@ -13,9 +13,9 @@ import type { Profile } from '@/types/recipe';
 
 /** A cook's picture, or the first letter of their name. Decorative: the name is always beside it. */
 export function CookAvatar({ name, photoUrl, className }: { name: string; photoUrl?: string; className?: string }) {
-  if (photoUrl) return <img src={photoUrl} alt="" className={cn('size-11 shrink-0 rounded-full bg-muted object-cover', className)} />;
+  if (photoUrl) return <img src={photoUrl} alt="" className={cn('size-11 shrink-0 rounded-lg border-[2.5px] border-ink bg-muted object-cover', className)} />;
   return (
-    <span aria-hidden className={cn('flex size-11 shrink-0 items-center justify-center rounded-full bg-sage-tint font-heading text-xl text-sage', className)}>
+    <span aria-hidden className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg border-[2.5px] border-ink bg-sun pt-[0.08em] font-heading text-2xl leading-none text-ink', className)}>
       {[...name.trim()][0]?.toUpperCase() ?? '?'}
     </span>
   );
@@ -39,7 +39,7 @@ export function ProfileForm({ profile, submitLabel = 'Save profile' }: { profile
     <form onSubmit={onSubmit} noValidate className="max-w-xl space-y-5">
       <div>
         <div className="flex items-center gap-4">
-          <CookAvatar name={form.name} photoUrl={form.photoUrl} className="size-16 text-3xl" />
+          <CookAvatar name={form.name} photoUrl={form.photoUrl} className="size-20 -rotate-3 text-5xl" />
           <div className="flex flex-wrap gap-2">
             <input
               ref={file}
@@ -80,11 +80,11 @@ export function ProfileForm({ profile, submitLabel = 'Save profile' }: { profile
       <div>
         <Label htmlFor="cook-bio" className="mb-1.5">Short bio (optional)</Label>
         <Textarea id="cook-bio" rows={3} maxLength={280} value={form.bio} onChange={(e) => form.setBio(e.target.value)} aria-describedby="cook-bio-count" />
-        <p id="cook-bio-count" className="mt-1 text-sm text-muted-foreground">{form.errors.bio ?? `${form.bio.length} of 280 characters`}</p>
+        <p id="cook-bio-count" className="mt-1.5 text-sm text-muted-foreground">{form.errors.bio ?? `${form.bio.length} of 280 characters`}</p>
       </div>
 
       <div>
-        <Button type="submit" className="h-11" disabled={!online || form.busy !== null} aria-busy={form.busy === 'save'}>
+        <Button type="submit" className="h-12 px-6" disabled={!online || form.busy !== null} aria-busy={form.busy === 'save'}>
           {form.busy === 'save' ? 'Saving…' : submitLabel}
         </Button>
         {!online && <p className="mt-2 text-sm text-muted-foreground">Connect to the internet to save your profile.</p>}

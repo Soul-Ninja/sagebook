@@ -28,7 +28,7 @@ describe('starter recipes', () => {
     expect('updatedAt' in copy).toBe(false);
   });
 
-  it('find by id and give every recipe a jacket colour', () => {
+  it('find by id and give every recipe a poster colour', () => {
     expect(starterById(STARTERS[1]!.id)).toBe(STARTERS[1]);
     expect(starterById('nope')).toBeNull();
     expect(isStarter(STARTERS[0]!.id)).toBe(true);

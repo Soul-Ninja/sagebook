@@ -24,16 +24,16 @@ export default function DeletedRecipes() {
 
   return (
     <>
-      <PageTitle>Deleted recipes</PageTitle>
+      <PageTitle tone="ink" sticker="core">Deleted recipes</PageTitle>
       {status === 'loading' && !recipes.length ? (
-        <Skeleton className="h-16" aria-label="Loading deleted recipes" />
+        <Skeleton className="h-20" aria-label="Loading deleted recipes" />
       ) : !deleted.length ? (
-        <p className="text-muted-foreground">No deleted recipes.</p>
+        <p className="text-xl font-semibold">No deleted recipes.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="space-y-4">
           {deleted.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-3 rounded-lg border p-3">
-              <Link href={`/r/${encodeURIComponent(r.id)}`} className="flex min-h-11 min-w-0 flex-1 items-center underline" title={r.title}><span className="truncate">{r.title}</span></Link>
+            <li key={r.id} className="flex items-center sheet justify-between gap-4 p-4">
+              <Link href={`/r/${encodeURIComponent(r.id)}`} className="flex min-h-11 min-w-0 display flex-1 items-center text-2xl underline-offset-4 hover:underline sm:text-3xl" title={r.title}><span className="truncate">{r.title}</span></Link>
               <Button variant="outline" className="h-11 shrink-0" onClick={() => onRestore(r)}>Restore recipe<span className="sr-only"> {r.title}</span></Button>
             </li>
           ))}

@@ -2,25 +2,25 @@
 version: 1
 slug: "src-pages-cookbookhome-tsx"
 primary_target: "src/pages/CookbookHome.tsx"
-related_targets: ["src/pages/RecipeDetail.tsx","src/components/shell/AppShell.tsx"]
+related_targets: ["src/pages/RecipeDetail.tsx","src/pages/World.tsx","src/components/shell/AppShell.tsx"]
 ---
 
 ## Scope
-The whole Sagebook app (Operate mode): shell, Home (now a scrolling recipe feed with starter recipes), recipe page, editor, Settings, Deleted. Cooking Mode stays the dark Sage display. Replaces the Tensura / Just Add Magic world, which the user rejected as "a log book with a stupid UI" (2026-12-18).
+The whole Sagebook app (Operate mode; recipe and legal text are Read passages inside it): shell, Home, recipe pages, World, editor, Cooking Mode, Settings, Deleted, Share, legal, error and loading states. Replaces the editorial bookcloth look (user, 2026-12-25).
 
 ## Audience and job
-Home cooks, phone on the counter; desktop for browsing and editing. Scroll many recipes, open one, scale it, cook it; save a starter recipe into their own cookbook.
+Home cooks, phone on the counter; laptop for browsing and editing. Find a recipe, scale it, cook it; add, save and share recipes.
 
 ## Constraints
-Keep every route, behaviour, label and state. Self-hosted fonts. Keep ingredient threads, the Sage scaler and the dark Cooking Mode. No real food photos available: recipes without a photo get a coloured jacket panel; starter recipes are original, written for Sagebook.
+Keep every route, behaviour and state. Self-hosted fonts, no new packages. No real food photos: photo-less recipes get a poster. Reading text stays calm: decoration lives in bands, covers and headings.
 
 ## Direction contract
-THESIS: A modern food-magazine cookbook: recipes as big, confident editorial pieces in a scrolling feed. Refuses the log-book card list and the costume worlds before it.
-OWN-WORLD: Warm off-white paper #f6f3ec, ink #1d1b17, hairline rules #ddd5c6; primary actions in solid ink; paprika #b3361e marks changed amounts and threads; deep teal #0e6f78 is the Sage. Photo-less recipes wear a bookcloth jacket (olive, paprika, indigo, plum, teal, saffron, ink) with the title set in the serif. Young Serif for titles, Atkinson Hyperlegible Next for everything else, tabular numerals. Radius 8px, no glow, soft offset shadows only on lifted cards.
-STORY: The cook scrolls a feed of their recipes and the Sagebook kitchen's, opens one like a magazine spread, lets the Sage scale it, and starts cooking or saves a starter to their cookbook.
-FIRST VIEWPORT: Phone: paper header with wordmark and Add; search field; cookbook chips; the first recipe as a full-width jacket or photo (4:3) with its serif title below, riddle in italic, time and servings. Desktop: sidebar left; the first recipe as a wide feature (jacket left, title right), then a three-column grid.
-FORM: seed: none (pinned). User chose "Editorial cookbook: like a modern food magazine (NYT Cooking / Bon Appétit feel): warm off-white, big recipe photos, a confident serif for titles, calm spacing. The Sage stays only as a cyan accent for scaling and a dark Cooking Mode." First surface pinned by the request "make it like a scrolling website were people can see multiple recipe" and the answer "Yes, add starter recipes: about 8 original recipes written for Sagebook, with an 'Explore' section under yours. Each can be saved into your cookbook." Pill-shaped search and chips are a deliberate exception to the 8px radius. Signature: the bookcloth jacket cards; the Sage's teal scaler panel.
+THESIS: Every recipe is a street poster and Sagebook is the wall. Refuses the quiet cream recipe-card grid and the magazine spread before it.
+OWN-WORLD: Whole fields of golden yellow #FFC800, near-black #080808 and ivory #FFFDF3, with bone #D9D1AE as the only half-tone; no other hue except error red. Londrina Solid Black capitals as die-cut lettering: thick ink outline, words tilting against each other, one hard offset shadow (dark yellow on yellow, ink on ivory). Ink borders 2-3px, 4px corners. Food drawn as outlined stickers. Paint drips where one field meets the next.
+STORY: The cook lands on their wall of posters, opens one, lets the Sage (black panel, yellow type) rescale it, and starts cooking; or slaps up a new recipe.
+FIRST VIEWPORT: Black rail left on desktop (black bar on top and black tab bar below on phones). A yellow field holds the page name as oversized two-line lettering, top left, stickers crowding the right edge; under it the search field and the black Add recipe button; paint drips into the ivory wall where the first poster starts.
+FORM: seed: none (pinned). User: "Bring that same energy into Sagebook", "Vibrant golden yellow as the signature colour", "Oversized, chunky and expressive display typography", "Strong black outlines and borders", "Dramatic offset shadows", "the boldness of a street-art poster", and the BE SAVAGE image; "I don't want a design proposal ... Actually implement the redesign". Signature: posters that lift off the wall and buttons that press flat into their own shadow.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 ## Unresolved
-App icon PNGs not regenerated (no image converter). Real photos for starter recipes.
+Real photos for starter recipes.

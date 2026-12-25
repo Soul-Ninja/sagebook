@@ -3,8 +3,9 @@
 import { ingredientFromLine } from '@/lib/editor';
 import type { Block, Ingredient, Recipe } from '@/types/recipe';
 
-export type Cloth = 'olive' | 'paprika' | 'indigo' | 'plum' | 'teal' | 'saffron' | 'ink' | 'sand';
-export const CLOTHS: Cloth[] = ['olive', 'paprika', 'indigo', 'plum', 'teal', 'saffron', 'ink', 'sand'];
+/** The poster's ground colour. Lettering and sticker colours follow from it (index.css, .poster). */
+export type Cloth = 'sun' | 'ink' | 'ivory' | 'bone';
+export const CLOTHS: Cloth[] = ['sun', 'ink', 'ivory', 'bone'];
 
 export const STARTER_PREFIX = 'starter-';
 export const STARTER_AUTHOR = 'sagebook';
@@ -30,7 +31,7 @@ const SPECS: StarterSpec[] = [
     slug: 'tadka-dal',
     title: 'Everyday Tadka Dal',
     riddle: 'Stir it slow and let it bubble,\nhot ghee and cumin end the trouble.',
-    cloth: 'saffron',
+    cloth: 'sun',
     serves: 4,
     prep: 10,
     cook: 30,
@@ -50,7 +51,7 @@ const SPECS: StarterSpec[] = [
     slug: 'buttermilk-pancakes',
     title: 'Saturday Buttermilk Pancakes',
     riddle: 'Wait for bubbles, then you flip,\na golden stack for every trip.',
-    cloth: 'sand',
+    cloth: 'ink',
     serves: 4,
     prep: 10,
     cook: 20,
@@ -66,7 +67,7 @@ const SPECS: StarterSpec[] = [
     slug: 'lemon-herb-chicken',
     title: 'Lemon & Herb Traybake Chicken',
     riddle: 'One tray, one oven, nothing more,\nthe lemon does the rest for sure.',
-    cloth: 'olive',
+    cloth: 'ivory',
     serves: 4,
     prep: 15,
     cook: 45,
@@ -83,7 +84,7 @@ const SPECS: StarterSpec[] = [
     slug: 'tomato-basil-pasta',
     title: 'Fifteen-Minute Tomato Basil Pasta',
     riddle: 'While the water finds its boil,\ngarlic sings in golden oil.',
-    cloth: 'paprika',
+    cloth: 'bone',
     serves: 2,
     prep: 5,
     cook: 15,
@@ -99,7 +100,7 @@ const SPECS: StarterSpec[] = [
     slug: 'chana-masala',
     title: 'Weeknight Chana Masala',
     riddle: 'Onions brown and spices bloom,\nchickpeas warm the whole room.',
-    cloth: 'plum',
+    cloth: 'sun',
     serves: 4,
     prep: 10,
     cook: 30,
@@ -138,7 +139,7 @@ const SPECS: StarterSpec[] = [
     slug: 'green-shakshuka',
     title: 'Green Shakshuka',
     riddle: 'Greens go soft and eggs go in,\nbread to dip makes everyone grin.',
-    cloth: 'teal',
+    cloth: 'ivory',
     serves: 2,
     prep: 10,
     cook: 20,
@@ -154,7 +155,7 @@ const SPECS: StarterSpec[] = [
     slug: 'overnight-oats',
     title: 'Make-Ahead Overnight Oats',
     riddle: 'Stir tonight and close the lid,\nbreakfast waits for every kid.',
-    cloth: 'indigo',
+    cloth: 'ink',
     serves: 2,
     prep: 5,
     cook: 0,
@@ -207,7 +208,7 @@ export const starterById = (id: string) => STARTERS.find((r) => r.id === id) ?? 
 export const isStarter = (id: string) => id.startsWith(STARTER_PREFIX);
 
 /**
- * The jacket colour for a recipe without a photo: fixed for starters (and for a saved copy, which keeps
+ * The poster colour for a recipe without a photo: fixed for starters (and for a saved copy, which keeps
  * the starter's title), from a hash of the id otherwise.
  */
 export function clothFor(r: Pick<Recipe, 'id' | 'title'>): Cloth {

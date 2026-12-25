@@ -1,6 +1,7 @@
 import { Link } from '@/components/Link';
 import { PageErrorBoundary } from '@/components/PageErrorBoundary';
 import { PageTitle } from '@/components/PageTitle';
+import { Button } from '@/components/ui/button';
 import { AppShell } from '@/components/shell/AppShell';
 import { useRoute } from '@/hooks/useRoute';
 import { WORLD_OPEN } from '@/lib/world';
@@ -16,8 +17,8 @@ import World, { CookPage } from '@/pages/World';
 
 const NotFound = () => (
   <>
-    <PageTitle>Page not found</PageTitle>
-    <Link href="/" className="inline-flex min-h-11 items-center underline">Go to your cookbook</Link>
+    <PageTitle sticker="core">Page not found</PageTitle>
+    <Button asChild className="h-12 justify-self-start px-6"><Link href="/">Go to your cookbook</Link></Button>
   </>
 );
 

@@ -72,15 +72,15 @@ export default function RecipeEditorPage({ recipeId }: { recipeId?: string }) {
   if (!editing.recipe) {
     return (
       <>
-        <PageTitle>Recipe not found</PageTitle>
-        <Link href="/" className="inline-flex min-h-11 items-center underline">Go to your cookbook</Link>
+        <PageTitle sticker="core">Recipe not found</PageTitle>
+        <Button asChild className="h-12 justify-self-start px-6"><Link href="/">Go to your cookbook</Link></Button>
       </>
     );
   }
   if (editing.recipe.deleted) {
     return (
       <>
-        <PageTitle>Edit recipe</PageTitle>
+        <PageTitle sticker="whisk">Edit recipe</PageTitle>
         <p>This recipe is deleted. Restore it before editing.</p>
         <Link href={`/r/${encodeURIComponent(editing.recipe.id)}`} className="inline-flex min-h-11 items-center underline">Go to the recipe</Link>
       </>
@@ -118,9 +118,9 @@ function ImportFromLink({ update }: { update: (change: (d: E.EditorDraft) => E.E
   };
 
   return (
-    <form onSubmit={onImport} className="mb-6 rounded-md border p-3">
-      <Label htmlFor="import-link" className="mb-1">Import from a link</Label>
-      <div className="flex gap-2">
+    <form onSubmit={onImport} className="sheet mb-6 p-5">
+      <Label htmlFor="import-link" className="display mb-3 text-3xl">Import from a link</Label>
+      <div className="flex gap-3">
         <Input
           id="import-link"
           type="url"
@@ -138,7 +138,7 @@ function ImportFromLink({ update }: { update: (change: (d: E.EditorDraft) => E.E
           Import
         </Button>
       </div>
-      <p id="import-hint" role={error ? 'alert' : undefined} className={error ? 'mt-1 text-sm text-destructive' : 'mt-1 text-sm text-muted-foreground'}>
+      <p id="import-hint" role={error ? 'alert' : undefined} className={error ? 'mt-3 text-base font-semibold text-destructive' : 'mt-3 text-base text-muted-foreground'}>
         {error || (online ? 'Or type the recipe below.' : 'Importing needs a connection. You can type the recipe below.')}
       </p>
     </form>
@@ -181,9 +181,9 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
   };
 
   return (
-    <section aria-labelledby="sage-tidy" className="mb-6">
-      <form onSubmit={onAsk} className="rounded-md border p-3">
-        <Label htmlFor="sage-text" id="sage-tidy" className="mb-1">Or paste a recipe for the Sage to tidy</Label>
+    <section aria-labelledby="sage-tidy" className="mb-14">
+      <form onSubmit={onAsk} className="on-ink sage-panel p-5 pb-6">
+        <Label htmlFor="sage-text" id="sage-tidy" className="display mb-3 text-3xl text-sun">Or paste a recipe for the Sage to tidy</Label>
         <Textarea
           id="sage-text"
           value={text}
@@ -195,21 +195,21 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
           aria-describedby="sage-hint"
           className="text-base"
         />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Button type="submit" variant="outline" className="h-11" disabled={!online || busy || !text.trim()} aria-busy={busy}>
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <Button type="submit" className="h-11" disabled={!online || busy || !text.trim()} aria-busy={busy}>
             {busy && <Loader2 aria-hidden className="size-4 animate-spin" />}
             {busy ? 'The Sage is reading…' : 'Ask the Sage to tidy'}
           </Button>
         </div>
-        <p id="sage-hint" role={error ? 'alert' : undefined} className={error ? 'mt-1 text-sm text-destructive' : 'mt-1 text-sm text-muted-foreground'}>
+        <p id="sage-hint" role={error ? 'alert' : undefined} className={error ? 'mt-3 text-base font-semibold text-destructive' : 'mt-3 text-base text-muted-foreground'}>
           {error || (online ? "Your text goes to Cloudflare's AI to be tidied. You check it before anything changes." : 'The Sage needs a connection.')}
         </p>
       </form>
 
       {proposal && (
-        <div role="region" aria-labelledby="sage-proposal" className="sage-note mt-3 p-4">
-          <p id="sage-proposal" className="sage-label">The Sage’s tidy-up</p>
-          <h3 className="mt-2 font-heading text-2xl">{proposal.recipe.title || 'Untitled recipe'}</h3>
+        <div role="region" aria-labelledby="sage-proposal" className="on-ink sage-panel mt-7 p-5 pb-6">
+          <p id="sage-proposal" className="font-bold text-sun">The Sage’s tidy-up</p>
+          <h3 className="display mt-2 text-5xl">{proposal.recipe.title || 'Untitled recipe'}</h3>
           {proposal.recipe.riddle && <p className="mt-1 text-base whitespace-pre-line text-muted-foreground italic">{proposal.recipe.riddle}</p>}
           <p className="tabular mt-1 text-sm text-muted-foreground">
             {[
@@ -242,8 +242,8 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
 function EditorSkeleton({ title }: { title: string }) {
   return (
     <>
-      <PageTitle>{title}</PageTitle>
-      <div aria-label="Loading the editor" className="space-y-3">
+      <PageTitle sticker="whisk">{title}</PageTitle>
+      <div aria-label="Loading the editor" className="space-y-4">
         <Skeleton className="h-11" />
         <Skeleton className="h-32" />
       </div>
@@ -288,15 +288,14 @@ function Editor({ target }: { target: EditorTarget }) {
   };
 
   return (
-    <div className="pb-20 lg:pb-0">
-      <PageTitle>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
-      {target.kind === 'edit' && target.recipe.published && <p className="-mt-3 mb-5 text-sm text-muted-foreground">This recipe is shared with the world. Saving updates what everyone sees.</p>}
+    <div className="bleed pb-20 [--measure:52rem] lg:pb-0">
+      <PageTitle sticker="whisk" intro={target.kind === 'edit' && target.recipe.published ? 'This recipe is shared with the world. Saving updates what everyone sees.' : undefined}>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
 
       {isNew && <ImportFromLink update={ed.update} />}
       {isNew && <AskTheSage update={ed.update} />}
 
       {showResumed && (
-        <div role="status" className="mb-4 rounded-md border p-3">
+        <div role="status" className="note mb-6 p-5" data-tone="tip">
           <p>Continue your unsaved recipe{draft.title ? ` "${draft.title}"` : ''}?</p>
           <div className="mt-2 flex gap-2">
             <Button variant="outline" className="h-11" onClick={() => setShowResumed(false)}>Continue editing</Button>
@@ -306,8 +305,8 @@ function Editor({ target }: { target: EditorTarget }) {
       )}
 
       {errors.length > 0 && (
-        <div ref={summaryRef} tabIndex={-1} role="alert" className="mb-4 rounded-md border border-destructive p-3 outline-none">
-          <p className="font-semibold">Fix these to save:</p>
+        <div ref={summaryRef} tabIndex={-1} role="alert" className="note mb-6 p-5 outline-none" data-tone="alert">
+          <p className="display text-3xl text-destructive">Fix these to save:</p>
           <ul className="mt-1 list-disc pl-5">
             {errors.map((e, i) => (
               <li key={i}>
@@ -322,14 +321,14 @@ function Editor({ target }: { target: EditorTarget }) {
       )}
 
       {ed.saveError && (
-        <div role="alert" className="mb-4 rounded-md border border-destructive p-3">
+        <div role="alert" className="note mb-6 p-5 font-semibold" data-tone="alert">
           Couldn't save "{draft.title || 'this recipe'}". Your changes are still here.
         </div>
       )}
 
-      <div className="space-y-4">
+      <div className="space-y-6">
         <Field id="title" label="Title" errors={errorAt('title')}>
-          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-11 font-heading text-lg" />
+          <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-16 font-heading text-3xl" />
         </Field>
 
         <Field id="riddle" label="Riddle (optional)" errors={errorAt('riddle')}>
@@ -348,7 +347,7 @@ function Editor({ target }: { target: EditorTarget }) {
           <Field id="cookbookId" label="Cookbook" errors={errorAt('cookbookId')}>
             <select
               id="field-cookbookId"
-              className="h-11 w-full rounded-md border bg-background px-3"
+              className="h-12 w-full rounded-lg border-[2.5px] border-input bg-card px-3 text-base font-semibold"
               value={draft.cookbookId}
               onChange={(e) => ed.update((d) => ({ ...d, cookbookId: e.target.value }))}
             >
@@ -363,9 +362,9 @@ function Editor({ target }: { target: EditorTarget }) {
           <NumberField id="cookMinutes" label="Cook (min)" value={draft.cookMinutes} errors={errorAt('cookMinutes')} onChange={(v) => ed.update((d) => ({ ...d, cookMinutes: v }))} />
         </div>
 
-        <details className="rounded-md border p-3" open={errorAt('makeAheadHours').length + errorAt('source').length > 0 || undefined}>
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
-            <ChevronDown aria-hidden className="size-4" /> Planning details
+        <details className="sheet p-4" open={errorAt('makeAheadHours').length + errorAt('source').length > 0 || undefined}>
+          <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-bold">
+            <ChevronDown aria-hidden className="size-5 stroke-[3]" /> Planning details
           </summary>
           <div className="mt-3 space-y-3">
             <NumberField id="makeAheadHours" label="Make ahead (hours)" value={draft.makeAheadHours} errors={errorAt('makeAheadHours')} onChange={(v) => ed.update((d) => ({ ...d, makeAheadHours: v }))} />
@@ -379,11 +378,11 @@ function Editor({ target }: { target: EditorTarget }) {
           </div>
         </details>
 
-        <ol className="space-y-4">
+        <ol className="space-y-7">
           {draft.blocks.map((b, i) => (
-            <li key={b.id} id={`block-${i}`} className="rounded-md bg-muted p-3">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <h2 className="text-base font-bold">{BLOCK_LABELS[b.type]}</h2>
+            <li key={b.id} id={`block-${i}`} className="sheet bg-secondary">
+              <div className="on-ink flex items-center justify-between gap-2 py-1 pr-1.5 pl-4">
+                <h2 className="display pt-1 text-3xl text-sun">{BLOCK_LABELS[b.type]}</h2>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon" className="size-11" aria-label={`Options for ${blockName(draft, i)}`}>
@@ -406,14 +405,14 @@ function Editor({ target }: { target: EditorTarget }) {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-              <BlockEditor draft={draft} index={i} update={ed.update} ingredients={ingredients} errors={errorAt(`block:${i}`)} />
+              <div className="p-4 sm:p-5"><BlockEditor draft={draft} index={i} update={ed.update} ingredients={ingredients} errors={errorAt(`block:${i}`)} /></div>
             </li>
           ))}
         </ol>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-11"><Plus aria-hidden /> Add block</Button>
+            <Button variant="outline" className="h-12 px-6"><Plus aria-hidden className="stroke-[3]" /> Add block</Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             {(Object.keys(BLOCK_LABELS) as E.BlockType[]).map((t) => (
@@ -424,8 +423,8 @@ function Editor({ target }: { target: EditorTarget }) {
       </div>
 
       {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
-      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-2 border-t bg-background p-3 lg:static lg:mt-6 lg:border-0 lg:p-0">
-        <p className="mr-auto text-xs text-muted-foreground" aria-live="polite">{ed.dirty ? 'Draft saved on this device' : ''}</p>
+      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-3 border-t-[3px] border-ink bg-background p-3 lg:static lg:mt-10 lg:border-0 lg:p-0">
+        <p className="mr-auto text-sm font-semibold text-muted-foreground" aria-live="polite">{ed.dirty ? 'Draft saved on this device' : ''}</p>
         {!isNew && ed.dirty && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -441,7 +440,7 @@ function Editor({ target }: { target: EditorTarget }) {
             </AlertDialogContent>
           </AlertDialog>
         )}
-        <Button className="h-11 px-6" onClick={onSave} disabled={ed.saving} aria-busy={ed.saving}>
+        <Button className="h-12 px-7 text-lg" onClick={onSave} disabled={ed.saving} aria-busy={ed.saving}>
           Save recipe
         </Button>
       </div>
@@ -516,13 +515,13 @@ function BlockEditor({ draft, index: i, update, ingredients, errors }: { draft: 
         <Label htmlFor={`step-${b.id}`} className="sr-only">Instruction</Label>
         <Textarea id={`step-${b.id}`} placeholder="What to do" value={b.text} maxLength={5000} onChange={(e) => update((d) => E.updateBlock(d, i, { text: e.target.value }))} />
         <div className="flex flex-wrap items-center gap-2">
-          {used.map((x) => <span key={x.id} className="rounded-full bg-muted px-3 py-1 text-sm">{x.name || x.line}</span>)}
+          {used.map((x) => <span key={x.id} className="rounded-md border-2 border-ink bg-sun px-2.5 py-1 text-sm font-bold">{x.name || x.line}</span>)}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-11" disabled={!ingredients.some((x) => x.name)}>Uses…</Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="max-h-80 overflow-y-auto">
-              <p className="mb-2 text-sm font-medium">Ingredients this step uses</p>
+              <p className="mb-1 text-base font-bold">Ingredients this step uses</p>
               {ingredients.filter((x) => x.name).map((x) => (
                 <label key={x.id} className="flex min-h-11 items-center gap-3">
                   <Checkbox checked={b.ingredientIds.includes(x.id)} onCheckedChange={() => update((d) => E.toggleStepIngredient(d, i, x.id))} />
@@ -547,7 +546,7 @@ function BlockEditor({ draft, index: i, update, ingredients, errors }: { draft: 
           <Input id={`video-${b.id}`} type="url" inputMode="url" placeholder="https://youtu.be/…" value={b.url} onChange={(e) => update((d) => E.updateBlock(d, i, { url: e.target.value }))} className="h-11" />
           {b.url.trim() && !id && <p className="mt-1 text-sm text-destructive">That isn't a YouTube video link.</p>}
         </div>
-        {id && <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="Video thumbnail" className="w-48 rounded-md" loading="lazy" />}
+        {id && <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="Video thumbnail" className="w-48 rounded-lg border-[2.5px] border-ink" loading="lazy" />}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor={`vs-${b.id}`} className="mb-1">Start (m:ss)</Label>
@@ -576,7 +575,7 @@ function TimerField({ seconds, onChange }: { seconds?: number; onChange: (s: num
   const [editing, setEditing] = useState(false);
   if (seconds !== undefined && !editing) {
     return (
-      <span className="inline-flex items-center rounded-full bg-muted pl-3 text-sm">
+      <span className="inline-flex items-center rounded-md border-2 border-ink bg-card pl-3 text-sm font-bold">
         Timer {E.clockText(seconds)}
         <Button variant="ghost" size="icon" className="size-11" aria-label="Remove timer" onClick={() => onChange(undefined)}><X aria-hidden /></Button>
       </span>
@@ -648,12 +647,12 @@ function ScaleModePopover({ ingredient: ing, label, onMode, onTag }: { ingredien
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="h-11 rounded-full px-3" aria-label={`Scaling for ${label}: ${MODE_INFO[ing.scaleMode].label}. Change`}>
+        <Button variant="ghost" size="sm" className="h-11 border-current px-3 text-sm hover:bg-sun" aria-label={`Scaling for ${label}: ${MODE_INFO[ing.scaleMode].label}. Change`}>
           {MODE_INFO[ing.scaleMode].label}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80">
-        <p className="mb-2 text-sm font-medium">How {label} scales</p>
+        <p className="mb-1 text-base font-bold">How {label} scales</p>
         <RadioGroup
           value={ing.scaleMode}
           onValueChange={(m) => {
@@ -663,17 +662,17 @@ function ScaleModePopover({ ingredient: ing, label, onMode, onTag }: { ingredien
         >
           {(Object.keys(MODE_INFO) as ScaleMode[]).map((m) => (
             <label key={m} className="flex min-h-11 items-start gap-3 py-1">
-              <RadioGroupItem value={m} className="mt-1" />
+              <RadioGroupItem value={m} />
               <span>
                 <span className="font-medium">{MODE_INFO[m].label}</span>
                 {ing.qty !== null && <span className="text-muted-foreground"> — 2× → {formatAmount(scaleQty({ ...ing, scaleMode: m }, 2), ing.unit)}</span>}
-                <span className="block text-xs text-muted-foreground">{MODE_INFO[m].meaning}</span>
+                <span className="block text-sm text-muted-foreground">{MODE_INFO[m].meaning}</span>
               </span>
             </label>
           ))}
         </RadioGroup>
-        <fieldset className="mt-3 border-t pt-3">
-          <legend className="text-sm font-medium">Taste sliders that affect it</legend>
+        <fieldset className="mt-2 border-t-2 border-line pt-3">
+          <legend className="text-base font-bold">Taste sliders that affect it</legend>
           {(Object.keys(TASTE_LABELS) as TasteTag[]).map((t) => (
             <label key={t} className="flex min-h-11 items-center gap-3">
               <Checkbox checked={ing.tasteTags?.includes(t) ?? false} onCheckedChange={() => onTag(t)} />

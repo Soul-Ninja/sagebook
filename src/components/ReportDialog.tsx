@@ -48,7 +48,7 @@ export function ReportDialog({ post }: { post: Post }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full px-2 hover:bg-black/10"><Flag aria-hidden className="size-4" />Report</button>
+        <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-md px-2 font-bold underline-offset-4 hover:underline"><Flag aria-hidden className="size-4" />Report</button>
       </DialogTrigger>
       <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
@@ -68,7 +68,7 @@ export function ReportDialog({ post }: { post: Post }) {
           {state === 'pick' && <p role="alert" className="text-sm text-destructive">Choose what's wrong with it.</p>}
           {state === 'error' && <p role="alert" className="text-sm text-destructive">Couldn't send your report. Try again.</p>}
           {!online && <p className="text-sm text-muted-foreground">Connect to the internet to send a report.</p>}
-          <Button type="submit" className="h-11 w-full" disabled={!online || state === 'busy'} aria-busy={state === 'busy'}>{state === 'busy' ? 'Sending…' : 'Send report'}</Button>
+          <Button type="submit" className="h-12 w-full" disabled={!online || state === 'busy'} aria-busy={state === 'busy'}>{state === 'busy' ? 'Sending…' : 'Send report'}</Button>
         </form>
       </DialogContent>
     </Dialog>

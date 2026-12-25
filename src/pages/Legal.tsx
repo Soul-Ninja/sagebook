@@ -7,12 +7,12 @@ import { CONTACT_EMAIL, SHARES_PER_DAY } from '@/lib/world';
 const UPDATED = '25 December 2026';
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="mt-9">
-    <h2 className="mb-2 font-heading text-2xl">{title}</h2>
+  <section className="mt-11">
+    <h2 className="display mb-3 text-4xl">{title}</h2>
     <div className="space-y-3">{children}</div>
   </section>
 );
-const List = ({ children }: { children: ReactNode }) => <ul className="list-disc space-y-1.5 pl-5">{children}</ul>;
+const List = ({ children }: { children: ReactNode }) => <ul className="list-[square] space-y-2 pl-5 marker:text-sun-deep">{children}</ul>;
 
 /** The public contact address; a build without one says so instead of showing a dead link. */
 export const Contact = () =>
@@ -20,10 +20,9 @@ export const Contact = () =>
 
 function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <article className="max-w-[68ch] text-[1.0625rem] leading-relaxed">
-      <PageTitle>{title}</PageTitle>
-      <p className="-mt-3 text-sm text-muted-foreground">Last updated {UPDATED}</p>
-      {children}
+    <article className="bleed">
+      <PageTitle tone="ink" intro={`Last updated ${UPDATED}`}>{title}</PageTitle>
+      <div className="max-w-[66ch] text-lg leading-relaxed">{children}</div>
     </article>
   );
 }
@@ -31,7 +30,7 @@ function LegalPage({ title, children }: { title: string; children: ReactNode }) 
 export function Terms() {
   return (
     <LegalPage title="Terms of Use">
-      <p className="mt-6">These terms apply when you use Sagebook. By using it you agree to them. If you don't agree, please don't use it.</p>
+      <p>These terms apply when you use Sagebook. By using it you agree to them. If you don't agree, please don't use it.</p>
       <Part title="Who can use it">
         <p>You must be at least 18, or have a parent or guardian who agrees to these terms for you.</p>
       </Part>
@@ -69,7 +68,7 @@ export function Terms() {
 export function Privacy() {
   return (
     <LegalPage title="Privacy">
-      <p className="mt-6">What Sagebook keeps, who can see it, and how to have it removed. We don't sell your information or show adverts.</p>
+      <p>What Sagebook keeps, who can see it, and how to have it removed. We don't sell your information or show adverts.</p>
       <Part title="What we keep">
         <List>
           <li><strong>Your account.</strong> As a guest, a random ID. If you continue with Google, also your name, email address and picture from Google.</li>

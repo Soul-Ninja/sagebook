@@ -33,11 +33,12 @@ A recipe book with a knowledgeable assistant inside it. The book holds personal,
 - Open: a per-recipe riddle or tagline (see Brand Commitments) needs a field in the recipe data model; not built yet.
 
 ## Brand Commitments
-- Name: **Sagebook** (final). Logo: a single teal sage leaf beside "Sagebook" set in the serif.
-- Binding direction (user, 2026-12-18): a professional **editorial cookbook**, like a modern food magazine: warm off-white paper, ink, big recipe covers, a confident serif for titles, calm spacing. Home is a scrolling feed of recipes, the cook's own first, then the Sagebook kitchen's starter recipes.
-- The "Sage" stays as the knowledgeable assistant: a teal accent wherever it scales or analyses, and the one dark screen, Cooking Mode.
-- Rejected looks, not to return: the cork-board "Case Board" and the dark Tensura / Just Add Magic world (both called "a log book" with a plain UI). Handwritten and sketch fonts are out.
-- Each recipe can carry a short riddle or tagline; designs make room for it (set in italic).
+- Name: **Sagebook** (final). Logo: "Sagebook" as die-cut street lettering with a sage leaf in a black dot.
+- Binding direction (user, 2026-12-25): **street-poster identity** from the user's BE SAVAGE reference: golden yellow #FFC800, deep black #080808, warm ivory #FFFDF3; oversized chunky display lettering, strong black outlines, hard offset shadows, stickers and hand-drawn accents, asymmetry. Section colours alternate; never yellow everywhere. No gradients or random accent colours. An original identity, never a copy of the reference.
+- Reading and cooking stay calm and legible; decoration lives in headings, bands and covers.
+- The "Sage" is the knowledgeable assistant: it speaks from black panels with yellow type. Cooking Mode is the one all-dark screen.
+- Rejected looks, not to return: the cork-board "Case Board", the dark Tensura / Just Add Magic world (both called "a log book"), and the editorial bookcloth cookbook (replaced at the user's request).
+- Each recipe can carry a short riddle or tagline; designs make room for it.
 - Starter recipes are original, written for Sagebook; never copy a published recipe's text.
 
 ## Evidence on Hand

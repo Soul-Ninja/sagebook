@@ -1,13 +1,28 @@
 import type { ReactNode } from 'react';
+import { Drips, Lettering } from '@/components/Lettering';
+import { Sticker } from '@/components/Sticker';
+import type { StickerName } from '@/lib/stickers';
+import { cn } from '@/lib/utils';
 
-/** The page <h1>. tabIndex -1: the shell moves focus here on every route change. */
-export function PageTitle({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
+const GROUND = { sun: ['on-sun', 'text-sun'], ink: ['on-ink', 'text-ink'] } as const;
+
+/**
+ * The page's colour field: the <h1> as lettering, optional intro and actions, a sticker leaning in from the
+ * right, and paint running into the page below. tabIndex -1: the shell moves focus here on route changes.
+ */
+export function PageTitle({ children, intro, actions, tone = 'sun', sticker }: { children: string; intro?: ReactNode; actions?: ReactNode; tone?: keyof typeof GROUND; sticker?: StickerName }) {
+  const [ground, paint] = GROUND[tone];
   return (
-    <div className="mb-5 flex items-start justify-between gap-x-3 sm:mb-7">
-      <h1 tabIndex={-1} className="min-w-0 font-heading text-3xl leading-tight tracking-tight wrap-anywhere outline-none sm:text-4xl">
-        {children}
-      </h1>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
-    </div>
+    <header className={cn('bleed mb-24', ground)}>
+      <div className="relative z-20 flex min-h-36 flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-8 pb-6 sm:min-h-48 sm:pt-12 lg:min-h-56">
+        <div className={cn('min-w-0', sticker && 'max-w-[calc(100%-6.5rem)] sm:max-w-[calc(100%-12rem)]')}>
+          <h1 tabIndex={-1} className="display text-[clamp(3rem,12vw,7.5rem)] outline-none lg:text-[clamp(4.5rem,8vw,7.5rem)]"><Lettering cut={children.length <= 18} text={children} /></h1>
+          {intro && <div className="mt-4 max-w-xl text-lg">{intro}</div>}
+        </div>
+        {actions && <div className="relative z-10 flex shrink-0 items-center gap-3">{actions}</div>}
+        {sticker && <Sticker name={sticker} className="drift absolute right-0 bottom-0 w-24 translate-y-1/4 rotate-6 sm:w-44" />}
+      </div>
+      <Drips className={paint} />
+    </header>
   );
 }

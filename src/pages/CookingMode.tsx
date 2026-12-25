@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
+import { Sticker } from '@/components/Sticker';
 import { TimerRow, TimersTray } from '@/components/shell/Timers';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -39,16 +40,19 @@ export function CookTab() {
 
   return (
     <>
-      <PageTitle>Cook</PageTitle>
-      {inProgress > 0 && <h2 id="sessions" className="mb-2 font-semibold">In progress</h2>}
+      <PageTitle tone="ink" sticker="pot">Cook</PageTitle>
+      {inProgress > 0 && <h2 id="sessions" className="display mb-4 text-5xl">In progress</h2>}
       <ul aria-labelledby={inProgress > 0 ? 'sessions' : undefined} className={cn('space-y-2', inProgress > 0 && 'mb-6')}>
         {sessions.map((r) => <SessionRow key={r.id} id={r.id} title={r.title} />)}
         {others.map((id) => <SharedSessionRow key={id} id={id} onFound={() => setFound((f) => (f.includes(id) ? f : [...f, id]))} />)}
       </ul>
       {!inProgress && !timers.length ? (
-        <section className="rounded-lg border p-6 text-center">
-          <h2 className="text-lg font-semibold">Nothing cooking yet</h2>
-          <Button asChild className="mt-4 h-11"><Link href="/">Pick a recipe</Link></Button>
+        <section className="sheet flex flex-col items-start gap-6 p-6 sm:flex-row sm:items-center sm:gap-10 sm:p-10">
+          <Sticker name="pan" className="w-32 -rotate-6 sm:w-44" />
+          <div>
+          <h2 className="display text-5xl sm:text-6xl">Nothing cooking yet</h2>
+          <Button asChild className="mt-5 h-12 px-6"><Link href="/">Pick a recipe</Link></Button>
+          </div>
         </section>
       ) : (
         <TimersTray />
@@ -59,8 +63,8 @@ export function CookTab() {
 
 function SessionRow({ id, title }: { id: string; title: string }) {
   return (
-    <li className="flex items-center justify-between gap-2 rounded-lg border p-3">
-      <span className="truncate">{title}</span>
+    <li className="sheet flex items-center justify-between gap-3 p-4">
+      <span className="display truncate text-3xl">{title}</span>
       <Button asChild className="h-11"><Link href={`/cook/${encodeURIComponent(id)}`}>Resume<span className="sr-only"> {title}</span></Link></Button>
     </li>
   );
@@ -84,8 +88,8 @@ export function CookingSession({ recipeId }: { recipeId: string }) {
   if (!recipe) {
     return (
       <>
-        <PageTitle>Recipe not found</PageTitle>
-        <Link href="/cook" className="inline-flex min-h-11 items-center underline">Back to Cook</Link>
+        <h1 tabIndex={-1} className="display text-5xl">Recipe not found</h1>
+        <Link href="/cook" className="mt-4 inline-flex min-h-11 items-center font-bold underline">Back to Cook</Link>
       </>
     );
   }
@@ -101,8 +105,8 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
 
   // The Sage's display: the whole page (and menus/toasts it opens) switches to the dark readout, before first paint.
   useLayoutEffect(() => {
-    document.body.classList.add('sage-hud');
-    return () => document.body.classList.remove('sage-hud');
+    document.body.classList.add('sage-hud', 'on-ink');
+    return () => document.body.classList.remove('sage-hud', 'on-ink');
   }, []);
 
   const onReset = () => {
@@ -117,8 +121,8 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
         <Button asChild variant="ghost" size="icon" className="size-12 shrink-0">
           <Link href={`/${shared ? 'world' : 'r'}/${encodeURIComponent(recipe.id)}`} aria-label="Exit cooking mode"><ArrowLeft aria-hidden /></Link>
         </Button>
-        <h1 tabIndex={-1} className="min-w-0 flex-1 truncate font-heading text-2xl outline-none" title={recipe.title}>{recipe.title}</h1>
-        {wake === 'on' && <span className="hidden items-center gap-1 font-mono text-xs text-sage sm:inline-flex"><SunMedium aria-hidden className="size-4" />Screen stays on</span>}
+        <h1 tabIndex={-1} className="min-w-0 flex-1 display truncate pt-1 text-4xl text-sun outline-none" title={recipe.title}>{recipe.title}</h1>
+        {wake === 'on' && <span className="hidden items-center gap-1.5 text-sm font-bold text-sun sm:inline-flex"><SunMedium aria-hidden className="size-4" />Screen stays on</span>}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-12" aria-label="Cooking options"><MoreVertical aria-hidden /></Button>
@@ -129,22 +133,22 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
         </DropdownMenu>
       </header>
 
-      {recipe.deleted && <p role="status" className="mb-3 rounded-md border p-3 text-base">This recipe is deleted. Timers still finish.</p>}
+      {recipe.deleted && <p role="status" className="note mb-4 p-4 text-base">This recipe is deleted. Timers still finish.</p>}
 
       {(wake === 'unsupported' || wake === 'denied') && !hideWakeBanner && (
-        <div role="status" className="sage-note mb-3 flex items-center gap-2 py-1 pr-1 pl-3 text-sm">
+        <div role="status" className="note mb-4 flex items-center gap-2 py-1 pr-1 pl-4 text-base">
           <p className="min-w-0 flex-1">Screen may turn off. On iPhone, add Sagebook to your Home Screen.</p>
           <Button variant="ghost" size="icon" className="size-11 shrink-0" aria-label="Dismiss screen notice" onClick={() => setHideWakeBanner(true)}><X aria-hidden /></Button>
         </div>
       )}
 
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-base">
-        <span className="inline-flex items-center gap-1">
-          <Button variant="outline" size="icon" className="size-11 bg-transparent" aria-label="Fewer servings" disabled={view.servings <= 1} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
-          <span className="min-w-24 text-center" aria-live="polite"><span className="font-mono font-semibold">{view.servings}</span> servings</span>
-          <Button variant="outline" size="icon" className="size-11 bg-transparent" aria-label="More servings" onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
+      <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 text-base">
+        <span className="inline-flex items-center gap-2">
+          <Button variant="outline" size="icon" className="size-12" aria-label="Fewer servings" disabled={view.servings <= 1} onClick={() => view.setServings(view.servings - 1)}><Minus aria-hidden /></Button>
+          <span className="min-w-24 text-center" aria-live="polite"><span className="font-mono text-xl font-bold text-sun">{view.servings}</span> servings</span>
+          <Button variant="outline" size="icon" className="size-12" aria-label="More servings" onClick={() => view.setServings(view.servings + 1)}><Plus aria-hidden /></Button>
         </span>
-        <label className="inline-flex min-h-11 items-center gap-2">
+        <label className="inline-flex min-h-11 items-center gap-3 font-bold">
           <Switch checked={big} onCheckedChange={s.setLarger} /> Larger text
         </label>
       </div>
@@ -152,14 +156,14 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
       <Tabs value={s.tab} onValueChange={(v) => s.setTab(v as 'ingredients' | 'steps')}>
         {s.hasIngredients && (
           <TabsList className="mb-4 w-full group-data-horizontal/tabs:h-auto">
-            <TabsTrigger value="ingredients" className="h-11 text-base data-active:bg-secondary data-active:font-bold data-active:text-foreground">Ingredients</TabsTrigger>
-            <TabsTrigger value="steps" className="h-11 text-base data-active:bg-secondary data-active:font-bold data-active:text-foreground">Steps</TabsTrigger>
+            <TabsTrigger value="ingredients" className="h-13 text-lg font-extrabold data-active:border-sun data-active:bg-sun data-active:text-ink">Ingredients</TabsTrigger>
+            <TabsTrigger value="steps" className="h-13 text-lg font-extrabold data-active:border-sun data-active:bg-sun data-active:text-ink">Steps</TabsTrigger>
           </TabsList>
         )}
 
         {/* TabsContent defaults to text-sm; Cooking Mode needs its large text. */}
         <TabsContent value="ingredients" className={big ? 'text-xl' : 'text-lg'}>
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {view.scaled.groups.flatMap((g) =>
               g.rows.map((row) => {
                 const checked = s.progress.checked.includes(row.ingredient.id);
@@ -170,10 +174,10 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
                       type="button"
                       aria-pressed={checked}
                       onClick={() => s.toggleChecked(row.ingredient.id)}
-                      className={cn('flex min-h-14 w-full items-center gap-3 rounded-lg border p-3 text-left', checked && 'bg-muted text-muted-foreground line-through')}
+                      className={cn('flex min-h-16 w-full items-center gap-4 rounded-lg border-[2.5px] p-3.5 text-left transition-[translate,background-color] active:translate-x-1', checked ? 'border-line bg-muted text-muted-foreground line-through decoration-2' : 'border-border bg-card')}
                     >
-                      <span className={cn('flex size-6 shrink-0 items-center justify-center rounded-full border-2 border-sage', checked && 'bg-sage text-sage-foreground')}>{checked && <Check aria-hidden className="size-4" />}</span>
-                      <span><span className="font-mono font-semibold">{row.amount}</span> {row.ingredient.name}</span>
+                      <span className={cn('flex size-8 shrink-0 items-center justify-center rounded-md border-[2.5px] border-sun', checked && 'bg-sun text-ink')}>{checked && <Check aria-hidden className="size-6 stroke-[3.5]" />}</span>
+                      <span><span className="font-mono font-bold text-sun">{row.amount}</span> {row.ingredient.name}</span>
                     </button>
                   </li>
                 );
@@ -184,7 +188,7 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
 
         <TabsContent value="steps" className={big ? 'text-xl' : 'text-lg'}>
           {s.steps.length === 0 ? (
-            <div className="rounded-lg border p-6 text-center">
+            <div className="sheet p-6">
               <p>This recipe has no steps yet.</p>
               {!shared && <Button asChild className="mt-3 h-11"><Link href={`/r/${encodeURIComponent(recipe.id)}/edit`}>Edit recipe</Link></Button>}
             </div>
@@ -194,12 +198,12 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
         </TabsContent>
       </Tabs>
 
-      <div className="sticky bottom-0 z-30 -mx-4 mt-6 space-y-2 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-base">
+      <div className="sticky bottom-0 z-30 -mx-4 mt-6 space-y-2.5 border-t-[3px] border-sun bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-base">
         <TimerDock />
         {s.tab === 'steps' && s.steps.length > 0 && (
-          <nav aria-label="Steps" className="grid grid-cols-2 gap-2">
-            <Button variant="outline" className="h-14 text-base" disabled={s.step === 0} onClick={() => s.goTo(s.step - 1)}><ChevronLeft aria-hidden /> Previous step</Button>
-            <Button className="h-14 text-base" disabled={s.step >= s.steps.length - 1} onClick={() => s.goTo(s.step + 1)}>Next step <ChevronRight aria-hidden /></Button>
+          <nav aria-label="Steps" className="grid grid-cols-2 gap-3">
+            <Button variant="outline" className="h-16 text-lg" disabled={s.step === 0} onClick={() => s.goTo(s.step - 1)}><ChevronLeft aria-hidden /> Previous step</Button>
+            <Button className="h-16 text-lg" disabled={s.step >= s.steps.length - 1} onClick={() => s.goTo(s.step + 1)}>Next step <ChevronRight aria-hidden /></Button>
           </nav>
         )}
       </div>
@@ -229,8 +233,8 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
         <ol className="space-y-2">
           {s.steps.map((st, i) => (
             <li key={st.id}>
-              <button type="button" onClick={() => { s.goTo(i); setOverview(false); }} className={cn('w-full rounded-md border p-3 text-left', i === s.step && 'border-2 border-pin')}>
-                <span className="font-semibold">Step {i + 1}{s.progress.done.includes(st.id) ? ' · done' : ''}</span>
+              <button type="button" onClick={() => { s.goTo(i); setOverview(false); }} className={cn('w-full rounded-lg border-[2.5px] bg-card p-4 text-left', i === s.step ? 'border-sun' : 'border-border')}>
+                <span className="display text-2xl text-sun">Step {i + 1}{s.progress.done.includes(st.id) ? ' · done' : ''}</span>
                 <span className="line-clamp-2 block text-base">{st.text}</span>
               </button>
             </li>
@@ -244,28 +248,28 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
   return (
     <div>
       {/* The Sage's step track: done steps filled, the current one pinned. The heading carries the same count in words. */}
-      <ol aria-hidden className="mb-4 flex gap-1.5">
+      <ol aria-hidden className="mb-6 flex gap-1.5">
         {s.steps.map((st, i) => (
           <li
             key={st.id}
             className={cn(
-              'h-1.5 flex-1 rounded-full',
-              i === s.step ? 'bg-primary' : s.progress.done.includes(st.id) ? 'bg-sage' : 'bg-sage/20',
+              'h-3 flex-1 -skew-x-12 rounded-[2px] border-2 transition-colors duration-200',
+              i === s.step ? 'border-sun bg-sun' : s.progress.done.includes(st.id) ? 'border-ivory bg-ivory' : 'border-border',
             )}
           />
         ))}
       </ol>
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-xl font-bold" aria-live="polite">Step {s.step + 1} <span className="font-mono text-base font-normal text-sage">/ {s.steps.length}{done ? ' · done' : ''}</span></h2>
-        <Button variant="ghost" className="-mr-2 h-11 text-sage underline underline-offset-4" onClick={() => setOverview(true)}>All steps</Button>
+        <h2 key={s.step} className="display text-[3.5em] text-sun" aria-live="polite">Step {s.step + 1} <span className="text-[0.4em] text-muted-foreground">/ {s.steps.length}{done ? ' · done' : ''}</span></h2>
+        <Button variant="ghost" className="-mr-2 h-11 underline underline-offset-4" onClick={() => setOverview(true)}>All steps</Button>
       </div>
-      <p className="mt-3 text-[1.5em] leading-snug font-medium whitespace-pre-wrap">{step.text}</p>
+      <p className="mt-4 text-[1.5em] leading-snug font-semibold whitespace-pre-wrap">{step.text}</p>
 
       {!!step.ingredientIds?.length && (
-        <ul className="sage-note mt-5 space-y-2 p-3 text-base">
+        <ul className="note mt-6 space-y-2.5 p-4 text-lg">
           {step.ingredientIds.map((id) => {
             const row = byId.get(id);
-            return row ? <li key={id} className="flex items-center gap-2"><span aria-hidden className="size-2 shrink-0 rounded-full bg-pin" /><span className="font-mono font-semibold">{row.amount}</span> {row.ingredient.name}</li> : null;
+            return row ? <li key={id} className="flex items-center gap-2"><span aria-hidden className="size-2.5 shrink-0 rounded-full bg-sun" /><span className="font-mono font-bold text-sun">{row.amount}</span> {row.ingredient.name}</li> : null;
           })}
         </ul>
       )}
@@ -274,7 +278,7 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
 
       <Button
         variant="outline"
-        className={cn('mt-6 h-12 w-full border-2 border-sage text-base text-sage hover:bg-sage-tint', done && 'bg-sage-tint')}
+        className={cn('mt-7 h-14 w-full text-lg', done && 'bg-ivory text-ink')}
         aria-pressed={done}
         onClick={() => s.toggleDone(step.id)}
       >
@@ -303,10 +307,10 @@ function StepTimer({ recipe, step, index }: { recipe: Recipe; step: StepBlock; i
     <div className="mt-6 space-y-3">
       {running
         ? <p className="text-base text-muted-foreground">This step's timer is in the bar below.</p>
-        : <Button className="h-12 bg-sage text-base text-sage-foreground hover:bg-sage/85" onClick={onStart}>Start <span className="font-mono">{clockText(step.timerSeconds)}</span> timer</Button>}
+        : <Button className="h-14 px-6 text-lg" onClick={onStart}>Start <span className="font-mono">{clockText(step.timerSeconds)}</span> timer</Button>}
 
       {promptVisible && alerts.shouldAsk && (
-        <div className="sage-note p-3 text-base">
+        <div className="note p-4 text-base">
           {/* Benefit first, in context of the first timer; honest about the page having to stay alive. */}
           <p>Get an alert when this timer ends, even if you switch apps. Alerts work while Sagebook is still open in the background.</p>
           <div className="mt-2 flex gap-2">

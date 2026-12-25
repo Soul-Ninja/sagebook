@@ -83,8 +83,8 @@ export default defineConfig({
         name: 'Sagebook',
         short_name: 'Sagebook',
         description: 'Your personal cookbook with smart scaling and hands-free cooking.',
-        theme_color: '#2a1d15',
-        background_color: '#c99a68',
+        theme_color: '#080808',
+        background_color: '#ffc800',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -94,7 +94,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png}', 'assets/geist-latin-wght-*.woff2'], // other font subsets load on demand
+        globPatterns: ['**/*.{js,css,html,png}', 'assets/londrina-solid-*.woff2', 'assets/atkinson-hyperlegible-next-latin-*.woff2'], // other font subsets load on demand
         // SPA offline fallback to index.html, but never for the Pages Functions API (Phase 1B importer).
         navigateFallbackDenylist: [/^\/api\//],
         importScripts: ['sw-notify.js'], // notification click → focus the app

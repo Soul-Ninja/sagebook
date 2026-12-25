@@ -17,11 +17,11 @@ export function SageDial({ timer, now, className }: { timer: Timer; now: number;
       ))}
       <circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="3" />
       <circle
-        cx="24" cy="24" r="15" fill="none" stroke={done ? 'var(--pin)' : 'currentColor'} strokeWidth="3" strokeLinecap="round"
+        cx="24" cy="24" r="15" fill="none" stroke={done ? 'var(--ink)' : 'currentColor'} strokeWidth="3" strokeLinecap="round"
         pathLength={1} strokeDasharray={`${used} 1`} transform="rotate(-90 24 24)"
         className="transition-[stroke-dasharray] duration-1000 ease-linear motion-reduce:transition-none"
       />
-      <circle cx="24" cy="24" r="2.5" fill={done ? 'var(--pin)' : 'currentColor'} />
+      <circle cx="24" cy="24" r="2.5" fill={done ? 'var(--ink)' : 'currentColor'} />
     </svg>
   );
 }
@@ -35,9 +35,10 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
     <div
       role={done ? 'alert' : undefined}
       className={cn(
-        'flex items-center gap-2 rounded-md border',
-        done ? (controls ? 'border-2 border-pin bg-pin/15 text-foreground' : 'border-paprika bg-paprika text-white') : 'border-sage bg-sage-tint',
-        compact ? 'shadow-lg' : '',
+        'flex items-center gap-2 rounded-lg border-[3px]',
+        // Running: yellow on black. Finished: the whole row flips to yellow and rings.
+        done ? 'on-sun animate-[ring_700ms_ease-in-out_3] border-ink motion-reduce:animate-none' : 'on-ink border-sun',
+        compact ? 'shadow-[4px_4px_0_var(--ink)]' : '',
       )}
     >
       <Link
@@ -45,15 +46,15 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
         className="flex min-h-12 min-w-0 flex-1 items-center gap-2 px-3 py-1.5"
       >
         {controls ? (
-          <SageDial timer={timer} now={now} className={cn('size-11', done ? 'text-pin' : 'text-sage')} />
+          <SageDial timer={timer} now={now} className={cn('size-11 max-sm:hidden', !done && 'text-sun')} />
         ) : done ? (
           <BellRing aria-hidden className="size-4 shrink-0" />
         ) : (
           <TimerIcon aria-hidden className="size-4 shrink-0" />
         )}
         <span className="flex min-w-0 flex-col">
-          <span className="truncate font-medium">{timer.label}</span>
-          <span className={cn('font-mono tabular-nums', done ? (controls ? 'text-paprika' : 'text-white') : 'text-sage', controls ? 'text-lg font-semibold' : 'text-sm')}>
+          <span className="truncate font-bold">{timer.label}</span>
+          <span className={cn('font-mono font-bold tabular-nums', !done && 'text-sun', controls ? 'text-xl' : 'text-base')}>
             {paused ? 'paused · ' : ''}
             {formatCountdown(remainingMs(timer, now))}
           </span>
@@ -61,18 +62,18 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
       </Link>
       {controls && (
         <>
-          <Button variant="outline" className="h-11 shrink-0 px-2" onClick={() => extendTimer(timer.id, 60_000)}>
+          <Button variant="outline" className="h-11 shrink-0 px-2.5 text-sm" onClick={() => extendTimer(timer.id, 60_000)}>
             +1 min<span className="sr-only"> on {timer.label}</span>
           </Button>
           {!done && (
-            <Button variant="outline" className="h-11 shrink-0 px-2" onClick={() => (paused ? resumeTimer(timer.id) : pauseTimer(timer.id))}>
+            <Button variant="outline" className="h-11 shrink-0 px-2.5 text-sm" onClick={() => (paused ? resumeTimer(timer.id) : pauseTimer(timer.id))}>
               {paused ? 'Resume' : 'Pause'}<span className="sr-only"> {timer.label}</span>
             </Button>
           )}
         </>
       )}
       {(done || controls) && (
-        <Button variant={done ? 'default' : 'ghost'} className="mr-1 h-11 shrink-0 px-2" onClick={() => removeTimer(timer.id)}>
+        <Button variant={done ? 'default' : 'ghost'} className="mr-2 h-11 shrink-0 px-2.5 text-sm" onClick={() => removeTimer(timer.id)}>
           {done ? 'Dismiss' : 'Stop'}<span className="sr-only"> {timer.label} timer</span>
         </Button>
       )}
@@ -94,7 +95,7 @@ export function TimerChip() {
       {timers.length > 1 && (
         <Link
           href="/cook"
-          className="flex min-h-12 min-w-12 items-center justify-center rounded-md border border-sage bg-sage-tint px-3 font-mono text-sm font-semibold text-sage shadow-lg"
+          className="flex min-h-12 on-ink min-w-12 items-center justify-center rounded-lg border-[3px] border-sun px-3 font-mono text-base font-bold text-sun shadow-[4px_4px_0_var(--ink)]"
           aria-label={`${timers.length - 1} more ${timers.length === 2 ? 'timer' : 'timers'}, open Cook`}
         >
           +{timers.length - 1}
@@ -110,7 +111,7 @@ export function TimersTray() {
   if (!timers.length) return null;
   return (
     <section aria-labelledby="sidebar-timers" className="mt-auto">
-      <h2 id="sidebar-timers" className="px-3 pb-1 text-sm font-semibold text-muted-foreground">
+      <h2 id="sidebar-timers" className="display pb-2 text-2xl text-current">
         Timers
       </h2>
       <ul className="flex flex-col gap-2">

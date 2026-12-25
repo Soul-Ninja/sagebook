@@ -1,11 +1,11 @@
 import { WifiOff } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Footer } from '@/components/shell/Footer';
 import { Logo } from '@/components/shell/Logo';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
 import { TimerChip } from '@/components/shell/Timers';
 import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 import { UserProvider, useAuthState } from '@/hooks/useAuth';
 import { useCookbooks } from '@/hooks/useCookbooks';
 import { useOnline } from '@/hooks/useOnline';
@@ -17,9 +17,9 @@ import type { User } from 'firebase/auth';
 
 function FullScreen({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center p-6">
-      <div className="flex max-w-sm flex-col items-center gap-4 text-center">
-        <Logo className="mb-2 text-2xl" markClassName="size-8" />
+    <main className="on-sun flex min-h-dvh flex-col items-center justify-center p-6">
+      <div className="flex max-w-md flex-col items-center gap-5 text-center text-lg">
+        <Logo className="mb-4 text-[clamp(3.5rem,16vw,6rem)]" />
         {children}
       </div>
     </main>
@@ -40,15 +40,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (auth.status === 'error') {
     return (
       <FullScreen>
-        <h1 className="font-heading text-2xl">
+        <h1 className="display text-4xl">
           {auth.offline ? 'Sagebook needs a connection the first time it opens' : "Couldn't open Sagebook"}
         </h1>
-        <p className="max-w-sm text-muted-foreground">
+        <p className="max-w-sm">
           {auth.offline
             ? 'Connect to the internet once to set up this device. After that, Sagebook works offline.'
             : 'Something went wrong while signing you in. Check your connection and try again.'}
         </p>
-        <Button className="h-11 px-6" onClick={auth.retry}>
+        <Button className="h-12 px-8" onClick={auth.retry}>
           Try again
         </Button>
       </FullScreen>
@@ -87,24 +87,25 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   }, [route.url]);
 
   return (
-    <div className={cooking ? 'min-h-dvh' : 'min-h-dvh lg:pl-64'}>
+    <div className={cooking ? 'min-h-dvh' : 'flex min-h-dvh flex-col lg:pl-64'}>
       {!cooking && (
         <Sidebar {...status} cookbooks={cookbooks} activeCookbookId={route.search.get('cookbook')} />
       )}
       {!cooking && (
-        <header className="sticky top-0 z-30 flex h-14 items-center border-b bg-background/95 px-4 backdrop-blur-sm lg:hidden">
-          <Link href="/" className="-mx-1 rounded-md px-1"><Logo className="text-[1.375rem]" markClassName="size-7" /></Link>
+        <header className="on-ink sticky top-0 z-30 flex h-14 items-center px-4 sm:px-8 lg:hidden">
+          <Link href="/" className="-mx-1 inline-flex min-h-11 items-center rounded-md px-1"><Logo className="text-[1.75rem]" /></Link>
         </header>
       )}
       {!online && (
-        <p role="status" className="sticky top-14 z-30 flex items-center justify-center gap-2 bg-saffron px-4 py-1.5 text-sm text-ink lg:top-0">
+        <p role="status" className="sticky top-14 z-30 flex items-center justify-center gap-2 border-b-[3px] border-ink bg-ivory px-4 py-1.5 text-sm font-bold text-ink lg:top-0">
           <WifiOff aria-hidden className="size-4 shrink-0" />
           Offline — changes are saved on this device and sync when you reconnect.
         </p>
       )}
-      <main className={cooking ? 'mx-auto max-w-5xl px-4 pt-4' : cn('mx-auto px-4 pt-5 pb-[calc(9rem+env(safe-area-inset-bottom))] sm:px-8 lg:pt-10 lg:pb-16', route.name === 'home' ? 'max-w-6xl' : 'max-w-5xl')}>
+      <main className={cooking ? 'mx-auto max-w-5xl px-4 pt-4' : 'page grow overflow-x-clip pb-24'}>
         {children}
       </main>
+      {!cooking && <Footer route={route.name} />}
       {!cooking && route.name !== 'cook' && <TimerChip />}{/* the Cook tab lists every timer itself */}
       {!cooking && <BottomNav {...status} />}
     </div>

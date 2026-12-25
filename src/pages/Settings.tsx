@@ -21,9 +21,9 @@ import { useAlertPermission } from '@/hooks/useTimers';
 import { WORLD_OPEN } from '@/lib/world';
 
 const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
-  <section aria-labelledby={id} className="mb-6 border-b border-border pb-6 last:mb-0 last:border-b-0 last:pb-0">
-    <h2 id={id} className="mb-2 font-heading text-2xl">{title}</h2>
-    {children}
+  <section aria-labelledby={id} className="grid gap-x-12 gap-y-3 border-b-[3px] border-ink py-10 text-lg first-of-type:pt-0 last-of-type:border-b-0 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
+    <h2 id={id} className="display text-5xl">{title}</h2>
+    <div className="min-w-0 max-w-2xl">{children}</div>
   </section>
 );
 
@@ -35,7 +35,7 @@ function CookProfile({ uid }: { uid: string }) {
       <p className="mb-4 max-w-xl">The name, picture and bio on recipes you share with the world. Anyone can see it. Your email stays private.</p>
       {status === 'error' || (status === 'loading' && !online)
         ? <p role="status" className="text-sm text-muted-foreground">Couldn't load your profile. Connect to the internet and reload.</p>
-        : status === 'loading' ? <Skeleton className="h-40 max-w-xl" /> : <ProfileForm profile={profile} />}
+        : status === 'loading' ? <Skeleton className="h-48 max-w-xl" /> : <ProfileForm profile={profile} />}
     </Section>
   );
 }
@@ -50,13 +50,13 @@ export default function Settings() {
 
   return (
     <>
-      <PageTitle>Settings</PageTitle>
+      <PageTitle sticker="shaker">Settings</PageTitle>
 
       <Section id="account" title="Account">
         {user.isAnonymous ? (
           <>
             <p>You're using Sagebook as a guest on this device. If you clear your browser data or lose this device, your recipes are gone.</p>
-            <Button className="mt-3 h-11" onClick={claim.claim} disabled={!online || claim.state === 'busy'} aria-busy={claim.state === 'busy'}>
+            <Button className="mt-4 h-12 px-6" onClick={claim.claim} disabled={!online || claim.state === 'busy'} aria-busy={claim.state === 'busy'}>
               Continue with Google
             </Button>
             {!online && <p className="mt-2 text-sm text-muted-foreground">Connect to the internet to claim your account.</p>}
@@ -65,7 +65,7 @@ export default function Settings() {
               {claim.state === 'error' && <p className="text-destructive">Couldn't connect to Google. Check your connection and try again.</p>}
             </div>
             {claim.state === 'in-use' && (
-              <div role="alert" className="mt-3 rounded-md border p-3">
+              <div role="alert" className="note mt-4 p-4">
                 <p>This Google account already has a Sagebook account. Merging isn't available yet — your recipes here are safe on this device.</p>
                 <div className="mt-2 flex flex-wrap gap-2">
                   <Button variant="outline" className="h-11" onClick={data.download}>Download my data</Button>
@@ -80,7 +80,7 @@ export default function Settings() {
             <p>Signed in as <span className="font-medium">{user.displayName ?? user.email}</span>{user.displayName && user.email ? ` (${user.email})` : ''}.</p>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" className="mt-3 h-11" disabled={signOut.state === 'busy'}>Sign out</Button>
+                <Button variant="outline" className="mt-4 h-12 px-6" disabled={signOut.state === 'busy'}>Sign out</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogTitle>Sign out of Sagebook?</AlertDialogTitle>
@@ -103,7 +103,7 @@ export default function Settings() {
 
       <Section id="data" title="Your data">
         <p>Download a copy of your cookbooks, recipes (including deleted ones) and events as a JSON file.</p>
-        <Button variant="outline" className="mt-3 h-11" onClick={data.download} disabled={data.state === 'busy'} aria-busy={data.state === 'busy'}>Download my data</Button>
+        <Button variant="outline" className="mt-4 h-12 px-6" onClick={data.download} disabled={data.state === 'busy'} aria-busy={data.state === 'busy'}>Download my data</Button>
         <div role="status" aria-live="polite" className="mt-2 text-sm">
           {data.state === 'done' && <p>Downloaded your backup.{data.offline ? " Made from this device's copy — changes from other devices may be missing." : ''}</p>}
           {data.state === 'error' && <p className="text-destructive">Couldn't create your backup. Try again.</p>}
@@ -117,15 +117,15 @@ export default function Settings() {
         {alerts.permission === 'default' && (
           <>
             <p>Off. Turn on alerts to hear about finished timers when you switch apps (Sagebook must stay open in the background).</p>
-            <Button variant="outline" className="mt-3 h-11" onClick={alerts.request}>Turn on alerts</Button>
+            <Button variant="outline" className="mt-4 h-12 px-6" onClick={alerts.request}>Turn on alerts</Button>
           </>
         )}
       </Section>
 
       <Section id="about" title="About">
-        <p className="text-sm text-muted-foreground">Sagebook, your personal cookbook.</p>
+        <p>Sagebook, your personal cookbook.</p>
         {WORLD_OPEN && (
-          <p className="mt-1 flex gap-6">
+          <p className="mt-1 flex gap-6 font-bold">
             <Link href="/terms" className="inline-flex min-h-11 items-center underline">Terms of Use</Link>
             <Link href="/privacy" className="inline-flex min-h-11 items-center underline">Privacy</Link>
           </p>

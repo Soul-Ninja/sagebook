@@ -6,32 +6,16 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: 'Young Serif', Georgia, serif;
+    --font-heading: 'Londrina Solid', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
     --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
     --font-mono: 'Atkinson Hyperlegible Mono', ui-monospace, monospace;
-    --font-cookbook: var(--font-heading);
-    --color-paper: var(--paper);
+    --color-sun: var(--sun);
+    --color-sun-deep: var(--sun-deep);
     --color-ink: var(--ink);
-    --color-paprika: var(--paprika);
-    --color-pin: var(--paprika);
-    --color-sage: var(--sage);
-    --color-sage-tint: var(--sage-tint);
-    --color-sage-foreground: var(--sage-foreground);
-    --color-saffron: var(--saffron);
-    --color-herb: var(--herb);
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
-    --color-chart-5: var(--chart-5);
-    --color-chart-4: var(--chart-4);
-    --color-chart-3: var(--chart-3);
-    --color-chart-2: var(--chart-2);
-    --color-chart-1: var(--chart-1);
+    --color-ivory: var(--ivory);
+    --color-bone: var(--bone);
+    --color-line: var(--line);
+    --color-sidebar-ring: var(--ring);
     --color-ring: var(--ring);
     --color-input: var(--input);
     --color-border: var(--border);
@@ -50,75 +34,122 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-sm: 2px;
+    --radius-md: 3px;
+    --radius-lg: 4px;
+    --radius-xl: 6px;
 }
 
+/* ---------- Colour fields ----------
+   Three grounds, each a full set of roles. Put on-sun / on-ink / on-ivory on any element and everything
+   inside it (buttons, text, borders, shadows, lettering) takes that ground's colours. */
 :root {
-    /* Editorial cookbook: warm paper, ink, one paprika accent; deep teal is the Sage. */
-    --paper: #f6f3ec;
-    --ink: #1d1b17;
-    --paprika: #b3361e;
-    --saffron: #d99a1e;
-    --herb: #3f6b3a;
-    --sage: #0e6f78;
-    --sage-tint: #e4f0ee;
-    --sage-foreground: #ffffff;
-
-    --background: #f6f3ec;
-    --foreground: #1d1b17;
-    --card: #fffdf8;
-    --card-foreground: #1d1b17;
-    --popover: #fffdf8;
-    --popover-foreground: #1d1b17;
-    --primary: #1d1b17;
-    --primary-foreground: #fffdf8;
-    --secondary: #ece6da;
-    --secondary-foreground: #1d1b17;
-    --muted: #ece6da;
-    --muted-foreground: #5c564b;
-    --accent: #ebe4d6;
-    --accent-foreground: #1d1b17;
-    --destructive: #b3261e;
-    --border: #ddd5c6;
-    --input: #a39a89;
-    --ring: #0e6f78;
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.5rem;
-    --sidebar: #f6f3ec;
-    --sidebar-foreground: #1d1b17;
-    --sidebar-primary: #1d1b17;
-    --sidebar-primary-foreground: #fffdf8;
-    --sidebar-accent: #ebe4d6;
-    --sidebar-accent-foreground: #1d1b17;
-    --sidebar-border: #ddd5c6;
-    --sidebar-ring: #0e6f78;
+    --sun: #ffc800;
+    --sun-deep: #b98f00;
+    --ink: #080808;
+    --ivory: #fffdf3;
+    --bone: #d9d1ae;
+}
+:root, .on-ivory {
+    --background: var(--ivory);
+    --foreground: var(--ink);
+    --muted-foreground: #585140;
+    --card: #ffffff;
+    --card-foreground: var(--ink);
+    --popover: var(--ivory);
+    --popover-foreground: var(--ink);
+    --primary: var(--sun);
+    --primary-foreground: var(--ink);
+    --secondary: #f3edd6;
+    --secondary-foreground: var(--ink);
+    --muted: #f3edd6;
+    --accent: var(--sun);
+    --accent-foreground: var(--ink);
+    --destructive: #b3160b;
+    --border: var(--ink);
+    --input: var(--ink);
+    --line: var(--bone);
+    --ring: var(--ink);
+    --drop: var(--ink);
+    --letter: var(--ink);
+    --letter-edge: transparent;
+    --letter-drop: var(--sun);
     color-scheme: light;
+}
+.on-sun {
+    --background: var(--sun);
+    --foreground: var(--ink);
+    --muted-foreground: #3d3000;
+    --card: var(--ivory);
+    --card-foreground: var(--ink);
+    --primary: var(--ink);
+    --primary-foreground: var(--sun);
+    --secondary: #ffdc5c;
+    --secondary-foreground: var(--ink);
+    --muted: #ffdc5c;
+    --accent: var(--ink);
+    --accent-foreground: var(--sun);
+    --destructive: #8f0f06;
+    --border: var(--ink);
+    --input: var(--ink);
+    --line: var(--sun-deep);
+    --ring: var(--ink);
+    --drop: var(--sun-deep);
+    --letter: var(--ivory);
+    --letter-edge: var(--ink);
+    --letter-drop: var(--sun-deep);
+    color-scheme: light;
+}
+.on-ink {
+    --background: var(--ink);
+    --foreground: var(--ivory);
+    --muted-foreground: #cfc7a4;
+    --card: #1a1813;
+    --card-foreground: var(--ivory);
+    --popover: #1a1813;
+    --popover-foreground: var(--ivory);
+    --primary: var(--sun);
+    --primary-foreground: var(--ink);
+    --secondary: #2b2820;
+    --secondary-foreground: var(--ivory);
+    --muted: #2b2820;
+    --accent: var(--sun);
+    --accent-foreground: var(--ink);
+    --destructive: #ff8a7a;
+    --border: #6f684f;
+    --input: #8d8566;
+    --line: #38342a;
+    --ring: var(--sun);
+    --drop: var(--sun-deep);
+    --letter: var(--sun);
+    --letter-edge: transparent;
+    --letter-drop: #5a4600;
+    color-scheme: dark;
+}
+.on-sun, .on-ink, .on-ivory {
+    background-color: var(--background);
+    color: var(--foreground);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border;
     }
   body {
     @apply bg-background text-foreground;
     -webkit-tap-highlight-color: transparent;
     }
   ::selection {
-    background: #f2d6a2;
-    color: var(--ink);
+    background: var(--ink);
+    color: var(--sun);
     }
   :focus-visible {
-    outline-color: var(--ring);
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+    }
+  input, textarea {
+    caret-color: var(--sun-deep);
+    accent-color: var(--ink);
     }
   h1, h2, h3 {
     text-wrap: balance;
@@ -126,10 +157,12 @@
   html {
     @apply font-sans;
     font-variant-numeric: tabular-nums;
-    font-synthesis: none; /* Young Serif has one weight: never fake a bold */
+    font-synthesis: none; /* Londrina Solid ships one weight: never fake another */
+    scrollbar-color: var(--ink) var(--bone);
     }
   a {
     text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
     }
 }
 /* Keyboard focus must never land behind the fixed bottom chrome on phones (WCAG 2.4.11):
@@ -154,124 +187,255 @@ body[data-action-bar] {
   }
 }
 
-/* ---------- Editorial cookbook ---------- */
-.tabular { font-variant-numeric: tabular-nums; }
+/* ---------- Page grid ----------
+   Pages lay out on one grid: content sits in the middle track, a .bleed field runs edge to edge and
+   hands the same tracks to its own children. */
+@layer components {
+  .page {
+    --gutter: 1rem;
+    display: grid;
+    grid-template-columns:
+      [full-start] minmax(var(--gutter), 1fr)
+      [content-start] minmax(0, var(--measure, 66rem)) [content-end]
+      minmax(var(--gutter), 1fr) [full-end];
+    align-content: start;
+  }
+  @media (min-width: 640px) { .page { --gutter: 2rem; } }
+  @media (min-width: 1280px) { .page { --gutter: 3rem; } }
+  .page > *, .bleed > * { grid-column: content; min-width: 0; }
+  .page > .bleed, .bleed > .bleed { grid-column: full; }
+  .bleed > .bleed-phone, .bleed > .drips { grid-column: full; }
+  .bleed { position: relative; display: grid; grid-template-columns: subgrid; align-content: start; }
 
-/* A recipe without a photo wears a bookcloth jacket: a colour field with its title set in the serif. */
-.jacket {
-  --cloth: #5b6b3a;
-  --cloth-ink: #fffdf8;
+  /* Poster type: Londrina capitals, set tight. */
+  .display { font-family: var(--font-heading); text-transform: uppercase; line-height: 0.92; letter-spacing: 0.005em; }
+
+  /* Set --fit to the size wanted; see fitWords(). A capital with its outline is at most about 0.52em wide. */
+  .fit { font-size: min(var(--fit), calc(100cqi / (var(--longest) * 0.52))); }
+
+  /* A framed sheet: ink border and a hard shadow, square to the wall. */
+  .sheet { border: 2.5px solid var(--border); background: var(--card); color: var(--card-foreground); border-radius: var(--radius-lg); }
+  .sheet-lift { box-shadow: 6px 6px 0 var(--drop); }
+}
+
+/* ---------- Lettering ----------
+   Thick outline behind the fill, one hard shadow under the whole word shape. */
+.lettering {
+  color: var(--letter);
+  filter: drop-shadow(0.055em 0.055em 0 var(--letter-drop));
+}
+.lettering-word {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  rotate: var(--tilt);
+  -webkit-text-stroke: 0.15em var(--letter-edge);
+  paint-order: stroke fill;
+}
+.lettering-cut {
   position: relative;
-  display: flex; /* no overflow clip: a long title grows the jacket past 4:3 rather than being cut */
-  background-color: var(--cloth);
-  color: var(--cloth-ink);
+  display: inline-block;
+  margin-inline: 0.035em;
+  translate: 0 var(--drop-y);
+  rotate: var(--tilt);
+  color: var(--letter-shade, var(--letter));
+  -webkit-text-stroke: 0.17em var(--letter-edge);
+  paint-order: stroke fill;
+  animation: slap 460ms cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--i) * 26ms) backwards;
 }
-.jacket[data-cloth='olive'] { --cloth: #55663a; }
-.jacket[data-cloth='paprika'] { --cloth: #a8361f; }
-.jacket[data-cloth='indigo'] { --cloth: #2f3d6b; }
-.jacket[data-cloth='plum'] { --cloth: #6a2d4c; }
-.jacket[data-cloth='teal'] { --cloth: #0e5e66; }
-.jacket[data-cloth='saffron'] { --cloth: #e0a42a; --cloth-ink: #1d1b17; }
-.jacket[data-cloth='ink'] { --cloth: #26231e; }
-.jacket[data-cloth='sand'] { --cloth: #d9c9a8; --cloth-ink: #1d1b17; }
-
-/* A lifted recipe card in the feed: soft offset shadow, a small rise on hover. */
-.feed-card {
-  transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+/* The bone edge along the lower right of each letter: the fill, shifted up and left over its shade. */
+.lettering-cut::after {
+  content: attr(data-c);
+  position: absolute;
+  inset: 0;
+  translate: -0.03em -0.025em;
+  color: var(--letter);
+  -webkit-text-stroke: 0;
 }
-.feed-card:hover {
-  translate: 0 -3px;
-}
-.feed-card:hover .feed-cover {
-  box-shadow: 0 14px 28px -16px rgb(29 27 23 / 0.45);
-}
-.feed-cover {
-  transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+.on-sun { --letter-shade: var(--bone); }
+.on-ink { --letter-shade: #c79a00; }
+.on-ivory { --letter-shade: var(--ink); }
+@keyframes slap {
+  from { scale: 1.18; rotate: calc(var(--tilt) * -3); }
 }
 
-/* Ingredient pin: a small paprika dot; hollow when no step uses the ingredient. */
+/* ---------- Posters ---------- */
+.poster[data-cloth='bone'] {
+  --background: #ece4c4;
+  --letter: var(--sun);
+  --letter-shade: var(--sun);
+  --letter-edge: var(--ink);
+  --letter-drop: var(--ink);
+  --muted-foreground: #4c452f;
+  --secondary: #ddd4ad;
+}
+/* Overspray: a few loose dots, always the same ones. */
+.spatter {
+  background-image:
+    radial-gradient(circle at 12px 14px, currentColor 5px, transparent 5.5px),
+    radial-gradient(circle at 30px 6px, currentColor 2.5px, transparent 3px),
+    radial-gradient(circle at 27px 27px, currentColor 3px, transparent 3.5px),
+    radial-gradient(circle at 46px 20px, currentColor 2px, transparent 2.5px);
+  background-repeat: no-repeat;
+  width: 52px;
+  height: 36px;
+}
+.poster-card {
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 6px 6px 0 var(--card-drop, var(--ink));
+  transition: translate 160ms cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.poster-link:hover .poster-card { translate: -4px -4px; box-shadow: 10px 10px 0 var(--card-drop, var(--ink)); }
+.poster-link:active .poster-card { translate: 6px 6px; box-shadow: 0 0 0 var(--card-drop, var(--ink)); transition-duration: 60ms; }
+.on-ink { --card-drop: var(--sun); }
+.on-ink .poster-card { border-color: var(--ivory); }
+
+/* Stickers: the ivory die-cut under the drawing, and a peel on hover. */
+.sticker { overflow: visible; filter: drop-shadow(3px 4px 0 rgb(8 8 8 / 0.9)); transition: rotate 260ms cubic-bezier(0.2, 1.6, 0.4, 1), scale 260ms cubic-bezier(0.2, 1.6, 0.4, 1); }
+.on-ink .sticker, .poster[data-cloth='ink'] .sticker { filter: drop-shadow(3px 4px 0 var(--sun-deep)); }
+.sticker-cut * { fill: var(--ivory) !important; stroke: var(--ivory) !important; stroke-width: 19 !important; stroke-linecap: round; stroke-linejoin: round; }
+.sticker-cut [data-shade] { display: none; }
+.poster-link:hover .sticker { rotate: -9deg; scale: 1.07; }
+
+/* Paint drips run a little further as their edge scrolls up the screen. */
+.drips { transform-origin: top; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .drips { animation: run linear both; animation-timeline: view(); animation-range: entry 0% exit 60%; }
+    .drift { animation: drift linear both; animation-timeline: scroll(); animation-range: 0 60vh; }
+    .rise { animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+  }
+}
+@keyframes run { from { scale: 1 0.55; } to { scale: 1 1.25; } }
+@keyframes drift { to { translate: 0 var(--drift, -2.5rem); rotate: var(--drift-turn, 8deg); } }
+@keyframes rise { from { translate: 0 2.25rem; rotate: 0.8deg; } }
+
+/* ---------- Controls ---------- */
+/* A button is a slab standing on its own shadow: it lifts on hover and presses flat into it. */
+.slab {
+  border: 2.5px solid var(--slab-edge, var(--border));
+  box-shadow: 3px 3px 0 var(--drop);
+  transition: translate 110ms cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 110ms cubic-bezier(0.2, 0.9, 0.3, 1), background-color 110ms;
+}
+.slab:hover { translate: -1px -1px; box-shadow: 4px 4px 0 var(--drop); }
+.slab:active, .slab[aria-expanded='true'] { translate: 3px 3px; box-shadow: 0 0 0 var(--drop); transition-duration: 40ms; }
+.slab:disabled { box-shadow: none; translate: none; }
+
+/* A leaning tag (filters, cookbooks, nav): the shape is skewed behind upright text. */
+.tag { position: relative; isolation: isolate; transition: translate 120ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.tag::before {
+  content: '';
+  position: absolute;
+  inset: 3px 0;
+  z-index: -1;
+  transform: skewX(-9deg);
+  border: 2.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--tag, var(--card));
+  transition: background-color 120ms, box-shadow 120ms;
+}
+.tag:hover { translate: 0 -2px; }
+.tag:hover::before { box-shadow: 2px 3px 0 var(--drop); }
+.tag:active { translate: 0 1px; }
+.tag[data-on='true']::before { background: var(--foreground); }
+.tag[data-on='true'] { color: var(--background); }
+
+/* Amounts the Sage changed: a highlighter stroke, stamped each time the number moves. */
+.changed {
+  background: var(--sun);
+  color: var(--ink);
+  padding: 0 0.3em;
+  margin-inline: -0.1em;
+  border-radius: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  display: inline-block;
+  animation: stamp 260ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes stamp { from { scale: 1.22; rotate: -2deg; } }
+
+@keyframes ring { 0%, 100% { rotate: 0deg; } 25% { rotate: -1.4deg; } 75% { rotate: 1.4deg; } }
+
+/* Ingredient dot; hollow when no step uses the ingredient. */
 .pin-head {
   display: inline-block;
-  width: 10px;
-  height: 10px;
+  width: 13px;
+  height: 13px;
   border-radius: 9999px;
-  background: var(--paprika);
+  border: 2.5px solid var(--foreground);
+  background: var(--sun);
   flex: none;
 }
-.pin-head[data-state='unused'] {
-  background: transparent;
-  border: 1.5px dashed var(--paprika);
+.pin-head[data-state='unused'] { background: transparent; border-style: dashed; border-width: 2px; }
+
+/* Notes stuck beside the text. tip = sun, alert = error outline, plain = bone. */
+.note { border: 2.5px solid var(--border); border-radius: var(--radius-lg); background: var(--secondary); color: var(--secondary-foreground); }
+.note[data-tone='tip'] { background: var(--sun); color: var(--ink); }
+.note[data-tone='alert'] { background: var(--card); border-color: var(--destructive); color: var(--foreground); }
+
+/* The Sage speaks from a black panel with a tail. */
+.sage-panel { position: relative; border: 3px solid var(--sun); border-radius: var(--radius-xl); }
+.sage-panel::after {
+  content: '';
+  position: absolute;
+  bottom: -15px;
+  left: 1.75rem;
+  width: 24px;
+  height: 24px;
+  background: var(--background);
+  border: solid var(--sun);
+  border-width: 0 3px 3px 0;
+  transform: skewY(38deg) scaleX(0.7);
 }
 
-/* Tinted tags and notes (step tags, notes, taste tips, alerts). */
-.tone-note {
-  --tone: var(--saffron);
-  background: color-mix(in oklab, var(--tone) 12%, var(--card));
-  border: 1px solid color-mix(in oklab, var(--tone) 45%, transparent);
-  color: inherit;
-}
-.tone-note[data-tone='pink'] { --tone: var(--paprika); }
-.tone-note[data-tone='yellow'] { --tone: var(--saffron); }
-.tone-note[data-tone='green'] { --tone: var(--herb); }
-
-/* The Sage: its messages sit in a teal-ruled panel. */
-.sage-note {
-  border: 1px solid color-mix(in oklab, var(--sage) 55%, transparent);
-  background: var(--sage-tint);
-  border-radius: var(--radius);
-}
-.sage-label {
-  font-size: 0.8125rem;
+/* Pop-up messages: a black strip with a sun edge. */
+[data-sonner-toast].cn-toast {
+  border: 3px solid var(--sun);
+  border-radius: var(--radius-lg);
+  background: var(--ink);
+  color: var(--ivory);
+  box-shadow: 5px 5px 0 var(--sun-deep);
+  font-family: var(--font-sans);
+  font-size: 1rem;
   font-weight: 700;
-  color: var(--sage);
+}
+[data-sonner-toast].cn-toast [data-button] {
+  height: 2.5rem;
+  padding-inline: 0.9rem;
+  border-radius: var(--radius-md);
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
 }
 
-/* Thread: which steps use an ingredient, drawn once along its path. */
+/* Thread: which steps use an ingredient, sprayed once along its path. */
 .thread-path {
-  stroke: var(--paprika);
-  stroke-width: 1.75;
+  stroke: var(--ink);
+  stroke-width: 4;
   fill: none;
   stroke-linecap: round;
   stroke-dasharray: var(--len, 1000);
   stroke-dashoffset: var(--len, 1000);
-  animation: thread-draw 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: thread-draw 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+.thread-core { stroke: var(--sun); stroke-width: 1.75; }
 @keyframes thread-draw { to { stroke-dashoffset: 0; } }
+
+.tabular { font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
   .thread-path { animation: none; stroke-dashoffset: 0; }
-  .feed-card, .feed-cover { transition: none; }
-  .feed-card:hover { translate: none; }
+  .lettering-cut, .changed { animation: none; }
+  .poster-card, .sticker, .slab, .tag { transition: none; }
+  .poster-link:hover .poster-card, .slab:hover, .tag:hover { translate: none; }
+  .poster-link:hover .sticker { rotate: none; scale: none; }
 }
 
 /* ---------- The Sage's display (Cooking Mode) ----------
-   The one dark screen: deep ink, light text, bright teal. Set on <body> so menus and toasts opened from Cooking Mode share it. */
-.sage-hud {
-  --sage: #5ad1d6;
-  --sage-tint: #10292b;
-  --sage-foreground: #071317;
-  --paprika: #f07a5f;
-  --background: #12110f;
-  --foreground: #f3efe6;
-  --card: #1c1a17;
-  --card-foreground: #f3efe6;
-  --popover: #1f1d19;
-  --popover-foreground: #f3efe6;
-  --primary: #f3efe6;
-  --primary-foreground: #12110f;
-  --secondary: #2a2722;
-  --secondary-foreground: #f3efe6;
-  --muted: #24211d;
-  --muted-foreground: #b4ad9f;
-  --accent: #2e2a24;
-  --accent-foreground: #ffffff;
-  --destructive: #ff8a7a;
-  --border: #3a362f;
-  --input: #6b6457;
-  --ring: #5ad1d6;
-  color-scheme: dark;
-}
-body.sage-hud { background-color: #12110f; color: var(--foreground); }
+   The one all-dark screen. <body> gets on-ink too, so menus and toasts opened from it match. */
+body.sage-hud { background-color: var(--ink); color: var(--ivory); }
 
 /* ---------- World feed ----------
    Phones and tablets: each recipe fills the space between the header (3.5rem) and the bottom nav (3.75rem)
@@ -294,6 +458,6 @@ body.sage-hud { background-color: #12110f; color: var(--foreground); }
 @media (min-width: 1024px) {
   .world-page {
     scroll-margin-top: 2.5rem;
-    min-height: min(36rem, 75svh);
+    min-height: 40rem;
   }
 }
