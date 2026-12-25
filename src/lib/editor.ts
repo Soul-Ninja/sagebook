@@ -5,7 +5,6 @@ import { parseIngredientLine } from '@/engine/units';
 import { recipeDraftSchema } from '@/schemas/recipe';
 import type { Block, Ingredient, Recipe, RecipeDraft, ScaleMode, TasteTag } from '@/types/recipe';
 import type { ImportError, ImportResult } from '../../functions/api/import';
-import type { TidyError } from '../../functions/api/sage/tidy';
 import type { TidiedRecipe } from './tidy';
 
 export interface EditorIngredient extends Ingredient {
@@ -300,6 +299,97 @@ function isYouTube(url: string): boolean {
   }
 }
 
+// ---------- the Sage's chat ----------
+
+/** Nothing written yet: no title, ingredients, steps, notes or clips. */
+export const isBlank = (d: EditorDraft) =>
+  !d.title.trim() && d.blocks.every((b) => (b.type === 'ingredient_group' ? b.ingredients.every((i) => !i.line.trim()) : b.type === 'video_clip' ? !b.url.trim() : !b.text.trim()));
+
+/** The draft as the Sage reads and writes recipes: one list of ingredients, one of steps. */
+export function toTidied(d: EditorDraft): TidiedRecipe {
+  const amount = (s: string) => (Number(s) > 0 ? Number(s) : undefined);
+  return {
+    title: d.title.trim(),
+    riddle: d.riddle?.trim() || undefined,
+    servings: amount(d.baseServings),
+    prepMinutes: amount(d.prepMinutes),
+    cookMinutes: amount(d.cookMinutes),
+    ingredients: allEditorIngredients(d).map((i) => i.line.trim()).filter(Boolean),
+    steps: d.blocks.flatMap((b) => (b.type === 'step' && b.text.trim() ? b.text.trim() : [])),
+  };
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The Sage's rewritten recipe into the draft, touching only what changed: groups, scaling choices, step links, timers,
+ * notes, clips and planning details stay. A list the answer left out entirely is kept, not emptied.
+ */
+export function applyChat(d: EditorDraft, r: TidiedRecipe): EditorDraft {
+  if (isBlank(d)) return applyTidy(d, r);
+
+  const old = d.blocks.flatMap((b, bi) => (b.type === 'ingredient_group' ? b.ingredients.filter((i) => i.line.trim()).map((ing) => ({ ing, bi })) : []));
+  const free = new Set(old);
+  const take = (match: (i: EditorIngredient) => boolean) => {
+    const hit = [...free].find((o) => match(o.ing));
+    if (hit) free.delete(hit);
+    return hit;
+  };
+  // Unchanged lines claim their row first, then a line about the same ingredient takes over the row it replaces.
+  const rows = r.ingredients.map((line) => ({ line, hit: take((i) => same(i.line, line)) }));
+  const groups = new Map<number, EditorIngredient[]>();
+  let bi = old[0]?.bi ?? d.blocks.findIndex((b) => b.type === 'ingredient_group');
+  for (const { line, hit } of rows) {
+    const fresh = ingredientFromLine(line);
+    const from = hit ?? take((i) => same(i.name, fresh.name));
+    bi = from?.bi ?? bi;
+    groups.set(bi, [...(groups.get(bi) ?? []), hit ? hit.ing : from ? ingredientFromLine(line, from.ing) : fresh]);
+  }
+
+  const oldSteps = d.blocks.flatMap((b) => (b.type === 'step' ? [b] : []));
+  const freeSteps = new Set(oldSteps);
+  const kept = r.steps.map((text) => {
+    const hit = [...freeSteps].find((s) => same(s.text, text));
+    if (hit) freeSteps.delete(hit);
+    return hit;
+  });
+  const steps = r.steps.map((text, i): EditorBlock => {
+    if (kept[i]) return kept[i];
+    const place = r.steps.length === oldSteps.length ? oldSteps[i]! : undefined; // reworded in place
+    if (!place || !freeSteps.delete(place)) return { type: 'step', id: uid(), text, ingredientIds: [] };
+    return { type: 'step', id: place.id, text, ingredientIds: place.ingredientIds }; // its timer went with the old words
+  });
+
+  const lastStep = d.blocks.findLastIndex((b) => b.type === 'step');
+  let next = 0;
+  let blocks = d.blocks.flatMap((b, i): EditorBlock[] => {
+    if (b.type === 'ingredient_group') {
+      if (!r.ingredients.length) return [b];
+      const ingredients = groups.get(i);
+      return ingredients ? [{ ...b, ingredients }] : [];
+    }
+    if (b.type !== 'step' || !r.steps.length) return [b];
+    const slots = i === lastStep ? steps.slice(next) : steps.slice(next, next + 1);
+    next += slots.length;
+    return slots;
+  });
+  if (r.ingredients.length && groups.has(-1)) blocks = [{ type: 'ingredient_group', id: uid(), name: 'Ingredients', ingredients: groups.get(-1)! }, ...blocks];
+  if (lastStep < 0) blocks = [...blocks, ...steps];
+  const alive = new Set(blocks.flatMap((b) => (b.type === 'ingredient_group' ? b.ingredients.map((i) => i.id) : [])));
+  const gone = new Set(old.map((o) => o.ing.id).filter((id) => !alive.has(id)));
+
+  const str = (n: number | undefined, fallback: string) => (n === undefined ? fallback : String(n));
+  return {
+    ...d,
+    title: r.title || d.title,
+    riddle: d.riddle?.trim() ? d.riddle : (r.riddle ?? ''),
+    baseServings: str(r.servings, d.baseServings),
+    prepMinutes: str(r.prepMinutes, d.prepMinutes),
+    cookMinutes: str(r.cookMinutes, d.cookMinutes),
+    blocks: dropRefs(blocks, gone),
+  };
+}
+
 // ---------- import (UI-PLAN §3 "Import from a link") ----------
 
 /** Fills the draft from an import; cookbook and planning details stay, missing fields keep what was there. */
@@ -330,19 +420,6 @@ export function applyTidy(d: EditorDraft, r: TidiedRecipe): EditorDraft {
   const next = applyImport(d, { ok: true, source: { type: 'original' }, recipe: r });
   return { ...next, riddle: (d.riddle ?? '').trim() ? d.riddle : (r.riddle ?? d.riddle ?? '') };
 }
-
-const TIDY_ERRORS: Record<TidyError | 'unreachable' | 'stopped', string> = {
-  stopped: '',
-  bad_request: 'Paste some recipe text first.',
-  too_long: 'That text is too long for the Sage. Paste just the recipe part.',
-  unauthorized: 'The Sage could not confirm who you are. Reload the page and try again.',
-  limit: "You've used today's Sage tidy-ups. Try again tomorrow, or type the recipe below.",
-  not_configured: "The Sage isn't switched on for this site yet. Type the recipe below.",
-  ai_failed: "The Sage couldn't make a recipe from that text. Try again, or type it below.",
-  unreachable: "Couldn't reach the Sage. Check your connection.",
-};
-
-export const tidyErrorMessage = (error: TidyError | 'unreachable' | 'stopped') => TIDY_ERRORS[error];
 
 const IMPORT_ERRORS: Record<ImportError | 'unreachable', string> = {
   bad_url: "That isn't a web link.",

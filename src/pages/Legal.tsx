@@ -85,7 +85,7 @@ export function Privacy() {
       <Part title="Who helps us run it">
         <List>
           <li><strong>Google Firebase</strong> stores accounts, cookbooks and recipes.</li>
-          <li><strong>Cloudflare</strong> delivers the site. When you use "Ask the Sage to tidy", the text you paste goes to an AI model that runs at Cloudflare. We don't keep that text; we count how many times a day you use it.</li>
+          <li><strong>Cloudflare</strong> delivers the site. When you talk with the Sage, your messages and the recipe you are writing go to an AI model that runs at Cloudflare. We don't keep them; we count how many times a day you use it.</li>
           <li><strong>Cloudinary</strong> stores photos and pictures.</li>
           <li><strong>YouTube</strong> supplies video previews, and gets your visit when a recipe has a video.</li>
           {import.meta.env.VITE_FIREBASE_MEASUREMENT_ID && <li><strong>Google Analytics</strong> counts visits and uses cookies to do it.</li>}

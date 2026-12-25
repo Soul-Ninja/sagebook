@@ -1,0 +1,143 @@
+import { ArrowDown, ArrowUp, Square, Undo2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { LogoMark } from '@/components/shell/Logo';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { useOnline } from '@/hooks/useOnline';
+import type { ChatMessage, useSageChat } from '@/hooks/useSageChat';
+import { swapsIn } from '@/lib/substitutes';
+import { cn } from '@/lib/utils';
+
+const STARTERS = ['Dal for 4, not too spicy', 'Banana bread without egg', 'A quick dinner with paneer and peas'];
+
+/** Talk with the Sage while the recipe fills in beside it. `ingredients` = what the recipe holds now, for the suggestions. */
+export function SageChat({ chat, ingredients, blank, sheetId }: { chat: ReturnType<typeof useSageChat>; ingredients: string[]; blank: boolean; sheetId: string }) {
+  const online = useOnline();
+  const [text, setText] = useState('');
+  const log = useRef<HTMLOListElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const { messages, busy, saying, live } = chat;
+
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages.length, saying]);
+  useEffect(() => {
+    if (messages.length) form.current?.scrollIntoView({ block: 'nearest' }); // the next message is typed here
+  }, [messages.length, busy]);
+
+  const send = (question: string) => {
+    if (!question.trim() || busy) return;
+    void chat.send(question);
+    setText('');
+  };
+
+  const swappable = ingredients.map((l) => swapsIn(l)?.name).find(Boolean);
+  const suggestions = blank ? STARTERS : ['Make it less spicy', 'Make it vegetarian', swappable && `What can I use instead of ${swappable}?`].filter((s) => typeof s === 'string');
+
+  return (
+    <section aria-labelledby="sage-chat" className="on-ink sage-panel flex flex-col p-4 pb-6 sm:p-5 sm:pb-6">
+      <h2 id="sage-chat" className="display flex items-center gap-2.5 text-3xl text-sun"><LogoMark className="size-8 shrink-0" />{blank ? 'Tell the Sage' : 'Ask the Sage'}</h2>
+
+      {messages.length === 0 && (
+        <p className="mt-2 text-base">
+          {blank ? 'Say what you want to cook, or paste a recipe from anywhere. Then keep asking until it’s right.' : 'Ask a question, or say what to change. The recipe updates as you talk.'}
+        </p>
+      )}
+
+      <ol ref={log} role="log" aria-label="Your talk with the Sage" aria-busy={busy} tabIndex={messages.length ? 0 : undefined} className="space-y-5 overflow-y-auto overscroll-contain [scrollbar-color:var(--sun)_transparent] [scrollbar-width:thin] not-empty:mt-4 xl:pr-3 xl:max-h-[calc(100dvh-27rem)] xl:min-h-0">
+        {messages.map((m) => <Message key={m.id} message={m} chat={chat} blank={blank} sheetId={sheetId} onSend={send} />)}
+        {busy && (
+          <li className="max-w-[60ch] text-base">
+            {saying && <p className="whitespace-pre-line">{saying}</p>}
+            <p className="mt-1 font-semibold text-muted-foreground">{live ? 'Writing the recipe…' : saying ? '' : 'Thinking…'}</p>
+          </li>
+        )}
+      </ol>
+
+      {!busy && !text && (
+        <ul aria-label="Suggestions" className="mt-4 flex flex-wrap gap-2">
+          {suggestions.map((s) => (
+            <li key={s}><Button type="button" variant="outline" className="h-auto min-h-11 px-3 py-2 text-left text-sm whitespace-normal" onClick={() => send(s)}>{s}</Button></li>
+          ))}
+        </ul>
+      )}
+
+      <form ref={form} className="mt-4 scroll-mb-44 lg:scroll-mb-10" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+        <Label htmlFor="sage-text" className="sr-only">Message to the Sage</Label>
+        <div className="flex items-end gap-2">
+          <Textarea
+            id="sage-text"
+            value={text}
+            rows={blank && !messages.length ? 4 : 2}
+            maxLength={12_000}
+            placeholder={blank ? 'e.g. chicken curry for 2, no cream' : 'e.g. what can I use instead of cream?'}
+            aria-describedby="sage-hint"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends where there is a real keyboard; on a phone it stays a new line.
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) {
+                e.preventDefault();
+                send(text);
+              }
+            }}
+            className="max-h-60 min-w-0 flex-1 text-base"
+          />
+          {busy
+            ? <Button type="button" size="icon" className="size-12 shrink-0" aria-label="Stop the Sage" onClick={chat.stop}><Square aria-hidden className="size-4 fill-current" /></Button>
+            : <Button type="submit" size="icon" className="size-12 shrink-0" aria-label="Send" disabled={!text.trim()}><ArrowUp aria-hidden className="size-6 stroke-[3]" /></Button>}
+        </div>
+        <p id="sage-hint" className="mt-3 text-sm text-muted-foreground">
+          {online ? 'Your messages and this recipe go to Cloudflare’s AI. It can be wrong, so check amounts and allergens.' : 'You’re offline. Common swaps still work; anything else needs a connection.'}
+          {chat.remaining !== undefined && chat.remaining <= 5 && ` ${chat.remaining} left today.`}
+        </p>
+      </form>
+    </section>
+  );
+}
+
+function Message({ message: m, chat, blank, sheetId, onSend }: { message: ChatMessage; chat: ReturnType<typeof useSageChat>; blank: boolean; sheetId: string; onSend: (text: string) => void }) {
+  if (m.who === 'cook') {
+    const long = m.text.length > 400;
+    return (
+      <li className="ml-auto w-fit max-w-[85%] rounded-lg bg-sun px-4 py-2.5 text-base font-semibold wrap-anywhere whitespace-pre-line text-ink">
+        <span className="sr-only">You: </span>{long ? `${m.text.slice(0, 300).trimEnd()}…` : m.text}
+      </li>
+    );
+  }
+  const c = m.change;
+  return (
+    <li className="max-w-[60ch] text-base">
+      <p className={cn('whitespace-pre-line', m.retry && 'font-semibold')}><span className="sr-only">The Sage: </span>{m.text}</p>
+
+      {m.swaps && (
+        <ul className="mt-3 space-y-5">
+          {m.swaps.swaps.map((s) => (
+            <li key={s.use}>
+              {blank ? <strong className="text-sun">{s.use}</strong> : (
+                <Button variant="outline" className="h-auto min-h-11 px-3 py-2 text-left whitespace-normal" disabled={chat.busy} onClick={() => onSend(`Use ${s.use} instead of ${m.swaps!.name} (${s.how.split('.')[0]}).`)}>Use {s.use}</Button>
+              )}
+              <span className={blank ? '' : 'mt-1.5 block'}>{blank ? `: ${s.how}` : s.how[0]!.toUpperCase() + s.how.slice(1)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {c && !c.first && (
+        <ul className="mt-2 space-y-1 font-semibold">
+          {c.added.length > 0 && <li><span className="text-sun">In:</span> {c.added.join('; ')}</li>}
+          {c.removed.length > 0 && <li><span className="text-sun">Out:</span> {c.removed.join('; ')}</li>}
+          {c.servings && <li><span className="text-sun">Now serves:</span> {c.servings}</li>}
+          {c.steps > 0 && <li>{c.steps} {c.steps === 1 ? 'step' : 'steps'} changed</li>}
+        </ul>
+      )}
+      {(c || m.retry) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {c && <Button variant="outline" className="h-11 xl:hidden" asChild><a href={`#${sheetId}`}><ArrowDown aria-hidden /> See the recipe</a></Button>}
+          {c && chat.canUndo(m) && <Button variant="outline" className="h-11" onClick={() => chat.undo(m)}><Undo2 aria-hidden /> Undo</Button>}
+          {m.retry && <Button variant="outline" className="h-11" disabled={chat.busy} onClick={() => onSend(m.retry!)}>Try again</Button>}
+        </div>
+      )}
+    </li>
+  );
+}

@@ -1,9 +1,12 @@
-import { ChevronDown, Loader2, MoreVertical, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, Eye, Loader2, MoreVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Link } from '@/components/Link';
 import { toastCommit } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
+import { RecipeSheet } from '@/components/RecipeSheet';
+import { SageChat } from '@/components/SageChat';
+import { LogoMark } from '@/components/shell/Logo';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,13 +41,12 @@ import { useCookbooks } from '@/hooks/useCookbooks';
 import { useOnline } from '@/hooks/useOnline';
 import { useRecipeEditor, type EditorTarget } from '@/hooks/useRecipeEditor';
 import { navigate, useRoute } from '@/hooks/useRoute';
+import { useSageChat } from '@/hooks/useSageChat';
 import { formatAmount } from '@/engine/format';
 import { scaleQty } from '@/engine/scaler';
 import * as E from '@/lib/editor';
+import { cn } from '@/lib/utils';
 import { importFromLink } from '@/services/importer';
-import { tidyRecipe } from '@/services/sage';
-import { estimateMinutes } from '@/lib/duration';
-import type { TidiedRecipe } from '@/lib/tidy';
 import { MODE_INFO, TASTE_LABELS } from '@/lib/scaling';
 import type { ScaleMode, TasteTag } from '@/types/recipe';
 
@@ -119,8 +121,8 @@ function ImportFromLink({ update }: { update: (change: (d: E.EditorDraft) => E.E
   };
 
   return (
-    <form onSubmit={onImport} className="sheet mb-6 p-5">
-      <Label htmlFor="import-link" className="display mb-3 text-3xl">Import from a link</Label>
+    <form onSubmit={onImport} className="sheet p-5">
+      <Label htmlFor="import-link" className="display mb-3 text-3xl">Or import from a link</Label>
       <div className="flex gap-3">
         <Input
           id="import-link"
@@ -140,114 +142,9 @@ function ImportFromLink({ update }: { update: (change: (d: E.EditorDraft) => E.E
         </Button>
       </div>
       <p id="import-hint" role={error ? 'alert' : undefined} className={error ? 'mt-3 text-base font-semibold text-destructive' : 'mt-3 text-base text-muted-foreground'}>
-        {error || (online ? 'Or type the recipe below.' : 'Importing needs a connection. You can type the recipe below.')}
+        {error || (online ? 'Reads the recipe from the page.' : 'Importing needs a connection.')}
       </p>
     </form>
-  );
-}
-
-/**
- * Phase 4A: paste messy recipe text, the Sage proposes a tidy recipe, the cook accepts or discards it.
- * Nothing reaches the draft until "Use this recipe"; Undo is offered after.
- */
-function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.EditorDraft) => void }) {
-  const online = useOnline();
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [proposal, setProposal] = useState<{ recipe: TidiedRecipe; remaining?: number } | null>(null); // no `remaining` = still being written
-  const stop = useRef<AbortController>(null);
-  useEffect(() => () => stop.current?.abort(), []);
-
-  const onAsk = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!text.trim() || busy) return;
-    setBusy(true);
-    setError('');
-    setProposal(null);
-    stop.current = new AbortController();
-    const r = await tidyRecipe(text, (recipe) => setProposal({ recipe }), stop.current.signal);
-    setBusy(false);
-    setProposal(r.ok ? { recipe: r.recipe, remaining: r.remaining } : null);
-    if (!r.ok) setError(E.tidyErrorMessage(r.error));
-  };
-
-  const onAccept = () => {
-    if (!proposal) return;
-    let before: E.EditorDraft | undefined;
-    update((d) => {
-      before = d;
-      return E.applyTidy(d, proposal.recipe);
-    });
-    toast(`Filled in "${proposal.recipe.title || 'recipe'}" — check the amounts`, { action: { label: 'Undo', onClick: () => before && update(() => before!) } });
-    setProposal(null);
-    setText('');
-  };
-
-  const estimate = proposal ? estimateMinutes(proposal.recipe.steps) : 0;
-
-  return (
-    <section aria-labelledby="sage-tidy" className="mb-14">
-      <form onSubmit={onAsk} className="on-ink sage-panel p-5 pb-6">
-        <Label htmlFor="sage-text" id="sage-tidy" className="display mb-3 text-3xl text-sun">Or paste a recipe for the Sage to tidy</Label>
-        <Textarea
-          id="sage-text"
-          value={text}
-          rows={4}
-          maxLength={12_000}
-          readOnly={busy}
-          placeholder="Notes, a message from family, a page's text…"
-          onChange={(e) => setText(e.target.value)}
-          aria-describedby="sage-hint"
-          className="text-base"
-        />
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button type="submit" className="h-11" disabled={!online || busy || !text.trim()} aria-busy={busy}>
-            {busy && <Loader2 aria-hidden className="size-4 animate-spin" />}
-            {busy ? (proposal ? 'The Sage is writing…' : 'The Sage is reading…') : 'Ask the Sage to tidy'}
-          </Button>
-          {busy && <Button type="button" variant="ghost" className="h-11" onClick={() => stop.current?.abort()}>Stop</Button>}
-        </div>
-        <p id="sage-hint" role={error ? 'alert' : undefined} className={error ? 'mt-3 text-base font-semibold text-destructive' : 'mt-3 text-base text-muted-foreground'}>
-          {error || (online ? "Your text goes to Cloudflare's AI to be tidied. You check it before anything changes." : 'The Sage needs a connection.')}
-        </p>
-      </form>
-
-      {proposal && (
-        <div role="region" aria-labelledby="sage-proposal" aria-busy={busy} className="on-ink sage-panel mt-7 p-5 pb-6">
-          <p id="sage-proposal" className="font-bold text-sun">The Sage’s tidy-up</p>
-          <h3 className="display mt-2 text-5xl">{proposal.recipe.title || 'Untitled recipe'}</h3>
-          {proposal.recipe.riddle && <p className="mt-1 text-base whitespace-pre-line text-muted-foreground italic">{proposal.recipe.riddle}</p>}
-          <p className="tabular mt-1 text-sm text-muted-foreground">
-            {[
-              proposal.recipe.servings && `serves ${proposal.recipe.servings}`,
-              proposal.recipe.prepMinutes && `prep ${proposal.recipe.prepMinutes} min`,
-              proposal.recipe.cookMinutes && `cook ${proposal.recipe.cookMinutes} min`,
-              !proposal.recipe.prepMinutes && !proposal.recipe.cookMinutes && estimate > 0 && `about ${estimate} min, added up from the steps`,
-            ].filter(Boolean).join(' · ') || (busy ? '' : 'No servings or times found')}
-          </p>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <div>
-              <h4 className="text-sm font-bold">Ingredients</h4>
-              <ul className="mt-1 space-y-0.5 text-base">{proposal.recipe.ingredients.map((l, i) => <li key={i}>• {l}</li>)}</ul>
-            </div>
-            <div>
-              <h4 className="text-sm font-bold">Method</h4>
-              <ol className="mt-1 space-y-1 text-base">{proposal.recipe.steps.map((l, i) => <li key={i}>{i + 1}. {l}</li>)}</ol>
-            </div>
-          </div>
-          {proposal.remaining !== undefined && (
-            <>
-              <p className="mt-3 text-sm text-muted-foreground">The Sage can misread amounts. Check them before you save. {proposal.remaining} tidy-ups left today.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button className="h-11" onClick={onAccept}>Use this recipe</Button>
-                <Button variant="ghost" className="h-11" onClick={() => setProposal(null)}>Discard</Button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -273,10 +170,24 @@ function Editor({ target }: { target: EditorTarget }) {
   const isNew = target.kind === 'new';
   const errorAt = (at: string) => errors.filter((e) => e.at === at || e.at.startsWith(`${at}:`));
   const ingredients = E.allEditorIngredients(draft);
+  const chat = useSageChat(draft, ed.update);
+  const blank = E.isBlank(draft);
+  const recipe = E.toTidied(draft);
+  // A new recipe starts with the Sage and the page it writes; an existing one opens in the form.
+  const [byHand, setByHand] = useState(!isNew);
+  const [chatOpen, setChatOpen] = useState(isNew);
+  const form = byHand;
+  const writing = Boolean(chat.live);
+  useEffect(() => {
+    if (writing) setByHand(false); // show the Sage's change, and leave it on screen
+  }, [writing]);
 
   useEffect(() => {
-    if (errors.length) summaryRef.current?.focus();
+    if (errors.length) setByHand(true); // the fields to fix are in the form
   }, [errors]);
+  useEffect(() => {
+    if (errors.length && form) summaryRef.current?.focus();
+  }, [errors, form]);
 
   // Lets the timer chip sit above the sticky Save bar instead of covering it.
   useEffect(() => {
@@ -300,11 +211,8 @@ function Editor({ target }: { target: EditorTarget }) {
   };
 
   return (
-    <div className="bleed pb-20 *:max-w-[52rem] lg:pb-0 [&>header]:max-w-none">
+    <div className="bleed pb-20 lg:pb-0">
       <PageTitle sticker="whisk" intro={target.kind === 'edit' && target.recipe.published ? 'This recipe is shared with the world. Saving updates what everyone sees.' : undefined}>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
-
-      {isNew && <ImportFromLink update={ed.update} />}
-      {isNew && <AskTheSage update={ed.update} />}
 
       {showResumed && (
         <div role="status" className="note mb-6 p-5" data-tone="tip">
@@ -316,6 +224,17 @@ function Editor({ target }: { target: EditorTarget }) {
         </div>
       )}
 
+      {!chatOpen && <Button variant="outline" className="mb-6 h-12 justify-self-start px-6" onClick={() => setChatOpen(true)}><LogoMark className="size-6" /> Change it with the Sage</Button>}
+
+      <div className={cn('grid items-start gap-8', chatOpen ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'max-w-[52rem]')}>
+      {chatOpen && (
+        <div className="min-w-0 space-y-8 xl:sticky xl:top-6">
+          <SageChat chat={chat} ingredients={recipe.ingredients} blank={blank} sheetId="recipe-sheet" />
+          {isNew && blank && !chat.busy && !chat.messages.length && <ImportFromLink update={ed.update} />}
+        </div>
+      )}
+
+      <div id="recipe-sheet" className="min-w-0 scroll-mt-20">
       {errors.length > 0 && (
         <div ref={summaryRef} tabIndex={-1} role="alert" className="note mb-6 p-5 outline-none" data-tone="alert">
           <p className="display text-3xl text-destructive">Fix these to save:</p>
@@ -338,7 +257,29 @@ function Editor({ target }: { target: EditorTarget }) {
         </div>
       )}
 
-      <div className="space-y-6">
+      {!form && (
+        <>
+          {blank && !chat.live ? (
+            <div className="sheet p-5 sm:p-7">
+              <p className="display text-4xl">Your recipe goes here</p>
+              <p className="mt-2 max-w-[45ch] text-base text-muted-foreground">It fills in as you talk with the Sage. Nothing is saved to your cookbook until you say so.</p>
+              <Button variant="outline" className="mt-5 h-12 px-6" onClick={() => setByHand(true)}><Pencil aria-hidden /> Write it by hand</Button>
+            </div>
+          ) : (
+            <div className="sheet sheet-lift">
+              <RecipeSheet recipe={recipe} live={chat.live} marked={chat.marked?.added} />
+              <div className="px-5 pb-5 sm:px-7 sm:pb-7">
+                <Button variant="outline" className="h-12 px-6" disabled={chat.busy} onClick={() => setByHand(true)}><Pencil aria-hidden /> Edit by hand</Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {form && chatOpen && (
+        <Button variant="outline" className="mb-6 h-12 px-6" onClick={() => setByHand(false)}><Eye aria-hidden /> See the recipe</Button>
+      )}
+      {form && <div className="space-y-6">
         <Field id="title" label="Title" errors={errorAt('title')}>
           <Input id="field-title" value={draft.title} maxLength={200} onChange={(e) => ed.update((d) => ({ ...d, title: e.target.value }))} className="h-16 font-heading text-3xl" />
         </Field>
@@ -432,6 +373,8 @@ function Editor({ target }: { target: EditorTarget }) {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>}
+      </div>
       </div>
 
       {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
@@ -452,7 +395,7 @@ function Editor({ target }: { target: EditorTarget }) {
             </AlertDialogContent>
           </AlertDialog>
         )}
-        <Button className="h-12 px-7 text-lg" onClick={onSave} disabled={ed.saving} aria-busy={ed.saving}>
+        <Button className="h-12 px-7 text-lg" onClick={onSave} disabled={ed.saving || chat.busy} aria-busy={ed.saving}>
           Save recipe
         </Button>
       </div>

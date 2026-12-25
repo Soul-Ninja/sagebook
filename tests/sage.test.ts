@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { DAILY_CAP, MAX_TEXT, MODELS, onRequestPost, START_MS, verifyIdToken, type SageEnv } from '../functions/api/sage/tidy';
+import { DAILY_CAP, MAX_TEXT, onRequestPost } from '../functions/api/sage/tidy';
+import { MODELS, START_MS, verifyIdToken, type SageEnv } from '../functions/lib/sage';
+import { DAILY_CAP as ASK_CAP, MAX_CHARS, onRequestPost as onAsk } from '../functions/api/sage/ask';
 
 const PROJECT = 'demo-sagebook';
 const NOW = Date.UTC(2026, 11, 17, 12);
@@ -163,4 +165,40 @@ describe('onRequestPost', () => {
     await vi.advanceTimersByTimeAsync(START_MS);
     expect((await pending).headers.get('x-sage-model')).toBe(MODELS[1]);
   });
+});
+
+describe('ask', () => {
+  beforeEach(() => vi.useFakeTimers({ now: NOW, toFake: ['Date'] }));
+  const ask = (body: unknown, e = env()) => onAsk({ request: post(body), env: e });
+  const cook = (content: string) => ({ role: 'cook', content });
+
+  test('sends the talk so far, with the recipe beside the newest message only', async () => {
+    const e = env();
+    const res = await ask({ recipe: 'TITLE: Dal', messages: [cook('hi'), { role: 'sage', content: 'Hello!' }, cook('less salt')] }, e);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('x-sage-remaining')).toBe(String(ASK_CAP.member - 1));
+    const { messages } = vi.mocked(e.AI!.run).mock.calls[0]![1] as { messages: { role: string; content: string }[] };
+    expect(messages.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
+    expect(messages[1]!.content).toBe('hi');
+    expect(messages[3]!.content).toBe('CURRENT RECIPE:\nTITLE: Dal\n\nTHE COOK SAYS:\nless salt');
+  });
+
+  test('has its own daily cap, apart from tidy-ups', async () => {
+    const e = env();
+    await onRequestPost({ request: post({ text: 'x' }), env: e });
+    const body = { recipe: '', messages: [cook('x')] };
+    for (let i = 0; i < ASK_CAP.member; i++) expect((await ask(body, e)).status).toBe(200);
+    expect((await ask(body, e)).status).toBe(429);
+    expect((await onRequestPost({ request: post({ text: 'x' }), env: e })).status).toBe(200);
+  });
+
+  test.each([
+    ['no messages', { recipe: '', messages: [] }, 400],
+    ['no recipe field', { messages: [cook('x')] }, 400],
+    ['a role the client may not use', { recipe: '', messages: [{ role: 'system', content: 'x' }] }, 400],
+    ['the last word is not the cook’s', { recipe: '', messages: [cook('x'), { role: 'sage', content: 'y' }] }, 400],
+    ['a blank question', { recipe: '', messages: [cook('  ')] }, 400],
+    ['null', null, 400],
+    ['too much text', { recipe: 'x'.repeat(MAX_CHARS), messages: [cook('x')] }, 413],
+  ])('refuses %s', async (_name, body, status) => expect((await ask(body)).status).toBe(status));
 });

@@ -27,7 +27,7 @@ export default defineConfig({
       },
     },
     {
-      // Dev only: runs the Sage tidy-up Pages Function in Node. No Workers AI here, so it answers "not switched on"
+      // Dev only: runs the Sage's Pages Functions in Node. No Workers AI here, so it answers "not switched on"
       // unless SAGE_FAKE_AI=1, which swaps in a canned, clearly-labelled sample answer for UI work.
       name: 'dev-api-sage',
       apply: 'serve',
@@ -36,16 +36,21 @@ export default defineConfig({
         const kv = { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => void store.set(k, v) };
         const fakeAi = {
           run: async (_model: string, input: Record<string, unknown>) => {
-            const text = String((input.messages as { content: string }[])[1]?.content ?? '');
+            const text = String((input.messages as { content: string }[]).at(-1)?.content ?? '');
+            const [, recipe, said = ''] = text.match(/^CURRENT RECIPE:\n([\s\S]*)\n\nTHE COOK SAYS:\n([\s\S]*)$/) ?? [];
             const rows = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-            const answer = [
-              `TITLE: (sample) ${rows[0] ?? 'Recipe'}`,
-              'RIDDLE: A sample rhyme, not from the AI.',
-              'INGREDIENTS:',
-              ...rows.filter((l) => /^\d/.test(l)).map((l) => `- ${l}`),
-              'METHOD:',
-              ...rows.slice(1).filter((l) => !/^\d/.test(l)).map((l, i) => `${i + 1}. ${l}`),
-            ].join('\n');
+            const answer = recipe !== undefined
+              ? said.includes('?')
+                ? '(sample) Yes, that works. Tell me if you want it in the recipe.'
+                : `(sample) Done, I made that change.\n\nRECIPE\n${recipe.startsWith('TITLE:') ? recipe.replace('METHOD:', '- 1 tsp sample spice\nMETHOD:') : `TITLE: Sample curry\nSERVES: 2\nINGREDIENTS:\n- 500 g chicken\n- 1 cup cream\n- 2 onions\nMETHOD:\n1. Fry the onions for 8 minutes.\n2. Add the chicken and cream and simmer for 20 minutes.`}`
+              : [
+                  `TITLE: (sample) ${rows[0] ?? 'Recipe'}`,
+                  'RIDDLE: A sample rhyme, not from the AI.',
+                  'INGREDIENTS:',
+                  ...rows.filter((l) => /^\d/.test(l)).map((l) => `- ${l}`),
+                  'METHOD:',
+                  ...rows.slice(1).filter((l) => !/^\d/.test(l)).map((l, i) => `${i + 1}. ${l}`),
+                ].join('\n');
             const words = answer.split(/(?<=\s)/);
             return new ReadableStream({
               async pull(c) {
@@ -57,9 +62,9 @@ export default defineConfig({
             });
           },
         };
-        server.middlewares.use('/api/sage/tidy', async (req, res, next) => {
+        for (const name of ['tidy', 'ask']) server.middlewares.use(`/api/sage/${name}`, async (req, res, next) => {
           try {
-            const fn = (await server.ssrLoadModule('/functions/api/sage/tidy.ts')) as typeof import('./functions/api/sage/tidy');
+            const fn = (await server.ssrLoadModule(`/functions/api/sage/${name}.ts`)) as typeof import('./functions/api/sage/tidy');
             const chunks: Buffer[] = [];
             for await (const c of req) chunks.push(c as Buffer);
             const headers = new Headers();

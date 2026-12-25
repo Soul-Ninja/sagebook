@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import type { Recipe } from '@/types/recipe';
 import {
-  applyImport, applyTidy,
+  allEditorIngredients,
+  applyChat,
+  applyImport,
+  applyTidy,
   emptyDraft,
   importErrorMessage,
   fromRecipe,
@@ -18,6 +21,7 @@ import {
   setScaleMode,
   toggleStepIngredient,
   toRecipeDraft,
+  toTidied,
   updateBlock,
   validateDraft,
   type EditorDraft,
@@ -221,5 +225,56 @@ describe('import', () => {
     expect(importErrorMessage('no_recipe')).toBe("Couldn't find a recipe on that page. Type the recipe below; the link is saved as its source.");
     expect(importErrorMessage('fetch_failed', 403)).toContain('(error 403)');
     expect(importErrorMessage('bad_url')).toBe("That isn't a web link. Type the recipe below.");
+  });
+});
+
+describe('applyChat', () => {
+  const start = () => {
+    let d = applyChat(emptyDraft('r', 'u', 'c'), { title: 'Curry', servings: 2, ingredients: ['500 g chicken', '1 cup cream', '2 onions'], steps: ['Fry the onions.', 'Add cream and simmer 10 min.'] });
+    const [chicken, cream] = allEditorIngredients(d);
+    d = { ...d, makeAheadHours: '3', blocks: [...d.blocks, { type: 'note', id: 'n', text: 'Family favourite' }] };
+    const at = d.blocks.findIndex((b) => b.type === 'step');
+    d = updateBlock(d, at + 1, { ingredientIds: [chicken!.id, cream!.id], timerSeconds: 600 });
+    return setScaleMode(d, 0, 0, 'fixed');
+  };
+
+  test('fills a blank draft and keeps the link an import left behind', () => {
+    const d = applyChat({ ...emptyDraft('r', 'u', 'c'), sourceUrl: 'https://x.y' }, { title: 'Dal', ingredients: ['1 cup dal'], steps: ['Boil.'] });
+    expect(d).toMatchObject({ title: 'Dal', sourceUrl: 'https://x.y' });
+    expect(toTidied(d)).toMatchObject({ ingredients: ['1 cup dal'], steps: ['Boil.'] });
+  });
+
+  test('a swap changes only its own lines; everything else about the recipe stays', () => {
+    const before = start();
+    const after = applyChat(before, { title: 'Curry', ingredients: ['500 g chicken', '1 cup coconut milk', '3 onions'], steps: ['Fry the onions.', 'Add coconut milk and simmer 10 min.'] });
+    expect(toTidied(after)).toMatchObject({ servings: 2, ingredients: ['500 g chicken', '1 cup coconut milk', '3 onions'], steps: ['Fry the onions.', 'Add coconut milk and simmer 10 min.'] });
+    const [was, is] = [allEditorIngredients(before), allEditorIngredients(after)];
+    expect(is[0]).toBe(was[0]); // chicken, with the cook's scaling choice
+    expect(is[2]!.id).toBe(was[2]!.id); // same ingredient, new amount
+    expect(is[1]!.id).not.toBe(was[1]!.id);
+    const steps = after.blocks.filter((b) => b.type === 'step');
+    expect(steps[1]).toEqual({ type: 'step', id: before.blocks[2]!.id, text: 'Add coconut milk and simmer 10 min.', ingredientIds: [was[0]!.id] }); // no link to the removed cream, no stale timer
+    expect(after.blocks.at(-1)).toMatchObject({ type: 'note', text: 'Family favourite' });
+    expect(after.makeAheadHours).toBe('3');
+    expect(validateDraft(after).ok).toBe(true);
+  });
+
+  test('ingredients stay in their own groups, new ones join the line above', () => {
+    let d = start();
+    d = insertBlock(d, 'ingredient_group', 1);
+    d = setIngredientLine(d, 1, 0, '1 tsp cumin');
+    const after = applyChat(d, { title: '', ingredients: ['500 g chicken', '1 tsp cumin', '1 bay leaf'], steps: [] });
+    const groups = after.blocks.flatMap((b) => (b.type === 'ingredient_group' ? [b.ingredients.map((i) => i.line)] : []));
+    expect(groups).toEqual([['500 g chicken'], ['1 tsp cumin', '1 bay leaf']]);
+    expect(toTidied(after).steps).toHaveLength(2); // an answer without a method does not empty it
+    expect(after.title).toBe('Curry');
+  });
+
+  test('more or fewer steps than before', () => {
+    const d = start();
+    expect(toTidied(applyChat(d, { title: '', ingredients: [], steps: ['Marinate.', 'Fry the onions.', 'Serve.'] })).steps).toEqual(['Marinate.', 'Fry the onions.', 'Serve.']);
+    const fewer = applyChat(d, { title: '', ingredients: [], steps: ['Serve.'] });
+    expect(toTidied(fewer)).toMatchObject({ steps: ['Serve.'], ingredients: ['500 g chicken', '1 cup cream', '2 onions'] });
+    expect(fewer.blocks.at(-1)).toMatchObject({ type: 'note' });
   });
 });
