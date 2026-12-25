@@ -54,7 +54,7 @@
     --background: var(--ivory);
     --foreground: var(--ink);
     --muted-foreground: #585140;
-    --card: #ffffff;
+    --card: var(--ivory);
     --card-foreground: var(--ink);
     --popover: var(--ivory);
     --popover-foreground: var(--ink);
@@ -70,6 +70,7 @@
     --input: var(--ink);
     --line: var(--bone);
     --ring: var(--ink);
+    --slab-edge: var(--ink);
     --drop: var(--ink);
     --letter: var(--ink);
     --letter-edge: transparent;
@@ -94,6 +95,7 @@
     --input: var(--ink);
     --line: var(--sun-deep);
     --ring: var(--ink);
+    --slab-edge: var(--ink);
     --drop: var(--sun-deep);
     --letter: var(--ivory);
     --letter-edge: var(--ink);
@@ -120,6 +122,7 @@
     --input: #8d8566;
     --line: #38342a;
     --ring: var(--sun);
+    --slab-edge: var(--ivory);
     --drop: var(--sun-deep);
     --letter: var(--sun);
     --letter-edge: transparent;
@@ -261,13 +264,13 @@ body[data-action-bar] {
 
 /* ---------- Posters ---------- */
 .poster[data-cloth='bone'] {
-  --background: #ece4c4;
+  --background: var(--bone);
   --letter: var(--sun);
   --letter-shade: var(--sun);
   --letter-edge: var(--ink);
   --letter-drop: var(--ink);
-  --muted-foreground: #4c452f;
-  --secondary: #ddd4ad;
+  --muted-foreground: #433c28;
+  --secondary: #cabf94;
 }
 /* Overspray: a few loose dots, always the same ones. */
 .spatter {
@@ -280,6 +283,10 @@ body[data-action-bar] {
   width: 52px;
   height: 36px;
 }
+/* The spray lands differently on each ground. */
+[data-cloth='ink'] .spatter { transform: scaleX(-1) rotate(24deg); }
+[data-cloth='ivory'] .spatter { transform: rotate(96deg) scale(1.15); }
+[data-cloth='bone'] .spatter { transform: scaleY(-1) rotate(-18deg) scale(0.9); }
 .poster-card {
   border: 3px solid var(--ink);
   border-radius: var(--radius-lg);
@@ -330,7 +337,7 @@ body[data-action-bar] {
   inset: 3px 0;
   z-index: -1;
   transform: skewX(-9deg);
-  border: 2.5px solid var(--border);
+  border: 2.5px solid var(--tag-edge, var(--border));
   border-radius: var(--radius-md);
   background: var(--tag, var(--card));
   transition: background-color 120ms, box-shadow 120ms;
@@ -379,14 +386,11 @@ body[data-action-bar] {
 .sage-panel::after {
   content: '';
   position: absolute;
-  bottom: -15px;
+  top: calc(100% - 1px); /* over the panel's own bottom edge, so the bubble stays open */
   left: 1.75rem;
-  width: 24px;
+  width: 34px;
   height: 24px;
-  background: var(--background);
-  border: solid var(--sun);
-  border-width: 0 3px 3px 0;
-  transform: skewY(38deg) scaleX(0.7);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='24' viewBox='0 0 34 24'%3E%3Cpath d='M1.5 0L8 21 32 0z' fill='%23080808'/%3E%3Cpath d='M1.5 2L8 21 30 2' fill='none' stroke='%23ffc800' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat;
 }
 
 /* Pop-up messages: a black strip with a sun edge. */
@@ -431,6 +435,8 @@ body[data-action-bar] {
   .poster-card, .sticker, .slab, .tag { transition: none; }
   .poster-link:hover .poster-card, .slab:hover, .tag:hover { translate: none; }
   .poster-link:hover .sticker { rotate: none; scale: none; }
+  .poster-link:active .poster-card, .slab:active, .slab[aria-expanded='true'], .tag:active { translate: none; }
+  [data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='dropdown-menu-content'], [data-slot='popover-content'] { animation: none !important; }
 }
 
 /* ---------- The Sage's display (Cooking Mode) ----------

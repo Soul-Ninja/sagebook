@@ -131,7 +131,7 @@ export default function CookbookHome() {
           </div>
           <Sticker name="pot" className="drift absolute top-5 right-0 w-24 rotate-8 sm:hidden" />
 
-          <h1 tabIndex={-1} className={cn('display relative outline-none', heading.length <= 12 ? 'max-w-[6ch] text-[clamp(5.25rem,25vw,8rem)] lg:text-[clamp(7rem,13vw,12rem)]' : firstVisit ? 'max-w-[10ch] text-[clamp(4.25rem,19vw,7rem)] lg:text-[clamp(5.5rem,9.5vw,9rem)]' : 'max-w-[14ch] text-[clamp(3.25rem,14vw,6rem)] lg:text-[clamp(4rem,8vw,7rem)]')}>
+          <h1 tabIndex={-1} className={cn('display relative outline-none', heading.length <= 12 ? 'max-w-[6ch] text-[clamp(4rem,22vw,8rem)] lg:text-[clamp(7rem,13vw,12rem)]' : firstVisit ? 'max-w-[10ch] text-[clamp(3.75rem,18vw,7rem)] lg:text-[clamp(5.5rem,9.5vw,9rem)]' : 'max-w-[14ch] text-[clamp(3.25rem,14vw,6rem)] lg:text-[clamp(4rem,8vw,7rem)]')}>
             <Lettering cut={heading.length <= 26} text={heading} />
           </h1>
           {firstVisit && <p className="relative mt-9 max-w-md text-xl leading-snug font-semibold">Your cookbook is empty. Add a recipe once, then scale it for any crowd and cook it hands‑free.</p>}

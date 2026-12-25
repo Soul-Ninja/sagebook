@@ -13,7 +13,7 @@ const buttonVariants = cva(
         outline: "slab bg-card text-card-foreground",
         secondary: "slab bg-secondary text-secondary-foreground",
         ghost: "border-2 border-transparent transition-colors hover:border-current aria-expanded:border-current",
-        destructive: "slab bg-destructive text-white [--slab-edge:var(--ink)]",
+        destructive: "slab bg-destructive text-background [--slab-edge:var(--ink)]",
         link: "underline underline-offset-4",
       },
       size: {

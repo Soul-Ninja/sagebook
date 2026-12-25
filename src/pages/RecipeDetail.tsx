@@ -234,7 +234,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
             ? <Sticker name={stickerFor(recipe)} className="drift pointer-events-none -my-4 w-44 justify-self-end rotate-6 max-lg:absolute max-lg:right-0 max-lg:-bottom-10 max-lg:z-20 max-lg:w-28 max-sm:w-24 lg:w-full lg:max-w-80" />
             : <img src={post ? thumbUrl(recipe.photoUrl!, 1200) : recipe.photoUrl} alt="" className="poster-card aspect-[4/3] w-full rotate-1 object-cover max-lg:order-first" />}
         </div>
-        {cloth !== 'ivory' && <Drips className={{ sun: 'text-sun', ink: 'text-ink', bone: 'text-[#ece4c4]' }[cloth]} />}
+        {cloth !== 'ivory' && <Drips className={{ sun: 'text-sun', ink: 'text-ink', bone: 'text-bone' }[cloth]} />}
       </header>
 
       {post?.hidden && (
@@ -471,7 +471,7 @@ function IngredientLine({ row, factor, steps, selected, onSelect }: { row: Scale
             <>
               Used in
               {steps.map((s) => (
-                <a key={s.id} href={`#step-${s.id}`} className="inline-flex min-h-9 items-center rounded-md border-2 border-ink bg-sun px-2.5 font-bold">
+                <a key={s.id} href={`#step-${s.id}`} className="inline-flex min-h-11 items-center rounded-md border-2 border-ink bg-sun px-2.5 font-bold">
                   Step {s.number}
                 </a>
               ))}

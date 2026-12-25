@@ -69,7 +69,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
                 )}
               >
                 {/* The active tab is a sun sticker popping out of the bar. */}
-                <span className={cn('flex items-center gap-1 rounded-lg border-2 px-2.5 py-1 transition-[translate,rotate,background-color] duration-200 ease-[cubic-bezier(0.2,1.6,0.4,1)]', active ? '-translate-y-1 -rotate-4 border-ink bg-sun text-ink' : 'border-transparent')}>
+                <span className={cn('flex items-center gap-1 rounded-lg border-2 px-2.5 py-1 transition-[translate,rotate,background-color] duration-200 motion-reduce:transition-none ease-[cubic-bezier(0.2,1.6,0.4,1)]', active ? '-translate-y-1 -rotate-4 border-ink bg-sun text-ink' : 'border-transparent')}>
                   <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.8 : 2.2} />
                   <Marker item={item} timerCount={timerCount} claimNudge={claimNudge} />
                 </span>
@@ -107,7 +107,7 @@ export function Sidebar({
                   aria-current={active ? 'page' : undefined}
                   className={cn(
                     'flex min-h-12 items-center gap-3 px-4 text-lg font-bold',
-                    active ? 'tag text-ink [--tag:var(--sun)]' : 'transition-[translate,color] duration-150 hover:translate-x-1 hover:text-sun',
+                    active ? 'tag text-ink [--tag-edge:var(--sun)] [--tag:var(--sun)]' : 'transition-[translate,color] duration-150 hover:translate-x-1 hover:text-sun',
                   )}
                 >
                   <item.icon aria-hidden className="size-5.5" strokeWidth={active ? 2.8 : 2.2} />

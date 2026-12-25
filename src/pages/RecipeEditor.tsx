@@ -288,7 +288,7 @@ function Editor({ target }: { target: EditorTarget }) {
   };
 
   return (
-    <div className="bleed pb-20 [--measure:52rem] lg:pb-0">
+    <div className="bleed pb-20 *:max-w-[52rem] lg:pb-0 [&>header]:max-w-none">
       <PageTitle sticker="whisk" intro={target.kind === 'edit' && target.recipe.published ? 'This recipe is shared with the world. Saving updates what everyone sees.' : undefined}>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
 
       {isNew && <ImportFromLink update={ed.update} />}

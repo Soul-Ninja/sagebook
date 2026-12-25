@@ -63,16 +63,18 @@ export function Lettering({ text, cut = false, className }: { text: string; cut?
 
 const DRIPS: [x: number, width: number, length: number][] = [
   [26, 14, 30], [58, 20, 58], [96, 12, 22], [182, 18, 44], [214, 12, 18], [318, 22, 66], [358, 14, 34],
-  [452, 16, 26], [486, 20, 50], [588, 14, 40], [620, 24, 72], [668, 12, 24],
+  [452, 16, 26], [486, 20, 50], [588, 14, 40], [620, 24, 66], [668, 12, 24],
+  [734, 20, 46], [776, 12, 20], [848, 24, 62], [892, 14, 28], [1004, 14, 36], [1030, 18, 60], [1118, 12, 26],
+  [1190, 22, 52], [1226, 12, 32], [1320, 16, 40], [1352, 20, 70], [1404, 12, 22],
 ];
-const DRIP_PATH = `M0 0V8${DRIPS.map(([x, w, len]) => `H${x - 6}Q${x} 8 ${x} 14V${len}a${w / 2} ${w / 2} 0 0 0 ${w} 0V14Q${x + w} 8 ${x + w + 6} 8`).join('')}H720V0z`;
+const DRIP_PATH = `M0 0V8${DRIPS.map(([x, w, len]) => `H${x - 6}Q${x} 8 ${x} 14V${len}a${w / 2} ${w / 2} 0 0 0 ${w} 0V14Q${x + w} 8 ${x + w + 6} 8`).join('')}H1440V0z`;
 
 /** Paint running from the bottom of a colour field into the next one. The parent must be `relative`; takes its colour from `className`. */
 export function Drips({ className }: { className?: string }) {
   const id = useId();
   return (
     <svg aria-hidden className={cn('drips pointer-events-none absolute inset-x-0 top-full z-10 -mt-px h-21 w-full', className)}>
-      <pattern id={id} width="720" height="84" patternUnits="userSpaceOnUse"><path d={DRIP_PATH} fill="currentColor" /></pattern>
+      <pattern id={id} width="1440" height="84" patternUnits="userSpaceOnUse"><path d={DRIP_PATH} fill="currentColor" /></pattern>
       <rect width="100%" height="82" fill={`url(#${id})`} />
     </svg>
   );

@@ -1,391 +1,623 @@
 ---
 name: Sagebook
-description: An editorial cookbook on warm paper, recipes set as magazine spreads in bookcloth jackets, with a teal Sage that scales and a dark Cooking Mode.
+description: A street-poster cookbook. Fields of golden yellow, near-black and ivory, die-cut lettering, food stickers, and controls that press flat into their own hard shadow.
 colors:
-  paper: "#f6f3ec"
-  ink: "#1d1b17"
-  card: "#fffdf8"
-  oat: "#ece6da"
-  accent: "#ebe4d6"
-  muted-foreground: "#5c564b"
-  border: "#ddd5c6"
-  input: "#a39a89"
-  paprika: "#b3361e"
-  saffron: "#d99a1e"
-  herb: "#3f6b3a"
-  sage: "#0e6f78"
-  sage-tint: "#e4f0ee"
-  sage-foreground: "#ffffff"
-  destructive: "#b3261e"
-  selection: "#f2d6a2"
-  cloth-olive: "#55663a"
-  cloth-paprika: "#a8361f"
-  cloth-indigo: "#2f3d6b"
-  cloth-plum: "#6a2d4c"
-  cloth-teal: "#0e5e66"
-  cloth-saffron: "#e0a42a"
-  cloth-ink: "#26231e"
-  cloth-sand: "#d9c9a8"
-  hud-ground: "#12110f"
-  hud-card: "#1c1a17"
-  hud-popover: "#1f1d19"
-  hud-secondary: "#2a2722"
-  hud-muted: "#24211d"
-  hud-text: "#f3efe6"
-  hud-muted-text: "#b4ad9f"
-  hud-border: "#3a362f"
-  hud-input: "#6b6457"
-  hud-sage: "#5ad1d6"
-  hud-sage-tint: "#10292b"
-  hud-sage-foreground: "#071317"
-  hud-paprika: "#f07a5f"
-  hud-destructive: "#ff8a7a"
+  sun: "#ffc800"
+  sun-deep: "#b98f00"
+  ink: "#080808"
+  ivory: "#fffdf3"
+  bone: "#d9d1ae"
+  white: "#ffffff"
+  ivory-secondary: "#f3edd6"
+  ivory-muted-text: "#585140"
+  ivory-destructive: "#b3160b"
+  sun-secondary: "#ffdc5c"
+  sun-muted-text: "#3d3000"
+  sun-destructive: "#8f0f06"
+  ink-card: "#1a1813"
+  ink-secondary: "#2b2820"
+  ink-line: "#38342a"
+  ink-border: "#6f684f"
+  ink-input: "#8d8566"
+  ink-muted-text: "#cfc7a4"
+  ink-destructive: "#ff8a7a"
+  ink-letter-drop: "#5a4600"
+  ink-letter-shade: "#c79a00"
+  poster-bone-secondary: "#cabf94"
+  poster-bone-muted-text: "#433c28"
 typography:
-  display:
-    fontFamily: "Young Serif, Georgia, serif"
-    fontSize: "3.75rem"
-    fontWeight: 400
-    lineHeight: 1.04
-    letterSpacing: "-0.025em"
-  display-phone:
-    fontFamily: "Young Serif, Georgia, serif"
-    fontSize: "2.5rem"
-    fontWeight: 400
-    lineHeight: 1.04
-    letterSpacing: "-0.025em"
-  jacket-title:
-    fontFamily: "Young Serif, Georgia, serif"
-    fontSize: "2.125rem"
-    fontWeight: 400
-    lineHeight: 1.06
-    letterSpacing: "-0.025em"
+  wall-name:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(7rem, 13vw, 12rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+    letterSpacing: "0.005em"
+  wall-name-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(4rem, 22vw, 8rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+    letterSpacing: "0.005em"
+  wall-name-first-visit:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(5.5rem, 9.5vw, 9rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  wall-name-first-visit-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(3.75rem, 18vw, 7rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  wall-name-long:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(4rem, 8vw, 7rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  wall-name-long-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(3.25rem, 14vw, 6rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  footer-name:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(6rem, 12vw, 11rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  footer-name-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(4.5rem, 21vw, 10rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  page-title:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(4.5rem, 8vw, 7.5rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+    letterSpacing: "0.005em"
+  page-title-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(3rem, 12vw, 7.5rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  band-title:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(5rem, 8.5vw, 8rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  band-title-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(3.5rem, 15vw, 6rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  cook-name:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(4rem, 7vw, 6.5rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  cook-name-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(3rem, 13vw, 6.5rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  splash-logo:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(3.5rem, 16vw, 6rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  recipe-title:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "7.75rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  recipe-title-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(4rem, 17.5vw, 6.5rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  recipe-title-long:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "5.75rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  recipe-title-long-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(3rem, 13vw, 5rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  world-title:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(4.25rem, 20vw, 7rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  world-title-long:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(3rem, 14.5vw, 5.5rem)"
+    fontWeight: 900
+    lineHeight: 0.92
+  avatar-initial:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "6rem"
+    fontWeight: 900
+  poster-title-feature:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "5rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  photo-title-feature:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "4.5rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  poster-title-feature-laptop:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "4.25rem"
+    fontWeight: 900
+    lineHeight: 0.92
   headline:
-    fontFamily: "Young Serif, Georgia, serif"
-    fontSize: "2.25rem"
-    fontWeight: 400
-    lineHeight: 1.25
-    letterSpacing: "-0.025em"
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "3.75rem"
+    fontWeight: 900
+    lineHeight: 0.92
+    letterSpacing: "0.005em"
+  poster-title-phone:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "3.25rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  section:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  poster-title-small:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "2.5rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  poster-title-long:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "2.375rem"
+    fontWeight: 900
+    lineHeight: 0.92
   title:
-    fontFamily: "Young Serif, Georgia, serif"
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "2.25rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  poster-title-long-small:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  panel-title:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  header-logo:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.75rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  small-title:
+    fontFamily: "Londrina Solid, Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "1.5rem"
+    fontWeight: 900
+    lineHeight: 0.92
+  lead:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 500
+    lineHeight: 1.375
+  reading:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.125rem"
     fontWeight: 400
-    lineHeight: 1.25
-    letterSpacing: "-0.025em"
+    lineHeight: 1.625
+  ingredient:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.375
   body:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.5
     fontFeature: "tnum"
-  recipe-body:
+  button:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "1.0625rem"
-    fontWeight: 400
-    lineHeight: 1.625
-    fontFeature: "tnum"
-  riddle:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "1.125rem"
-    fontWeight: 400
-    lineHeight: 1.625
+    fontSize: "1rem"
+    fontWeight: 700
   label:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "0.875rem"
-    fontWeight: 400
+    fontWeight: 600
     lineHeight: 1.43
-  sage-label:
+  micro:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    fontSize: "0.75rem"
     fontWeight: 700
-    lineHeight: 1.4
+    lineHeight: 1.33
   readout:
     fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, monospace"
-    fontSize: "1rem"
-    fontWeight: 600
-    lineHeight: 1.5
+    fontSize: "1.25rem"
+    fontWeight: 700
     fontFeature: "tnum"
 rounded:
-  md: "6.4px"
-  lg: "8px"
+  sm: "2px"
+  md: "3px"
+  lg: "4px"
+  xl: "6px"
   full: "9999px"
 spacing:
   gutter-phone: "16px"
-  gutter-wide: "32px"
-  feed-column-gap: "24px"
-  feed-row-gap: "40px"
-  feed-row-gap-desktop: "56px"
-  jacket-inset: "20px"
-  jacket-inset-wide: "24px"
-  section-break: "64px"
-  section-break-desktop: "96px"
+  gutter-tablet: "32px"
+  gutter-desktop: "48px"
+  poster-inset: "20px"
+  poster-inset-feature: "32px"
+  wall-column-gap: "28px"
+  wall-row-gap: "44px"
+  wall-row-gap-desktop: "64px"
+  field-break: "96px"
   touch-min: "44px"
-  action-height: "48px"
+  action: "48px"
+  action-lead: "56px"
+  action-cooking: "64px"
 components:
   button-primary:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.card}"
-    typography: "{typography.body}"
+    backgroundColor: "{colors.sun}"
+    textColor: "{colors.ink}"
+    typography: "{typography.button}"
     rounded: "{rounded.lg}"
     height: "48px"
-    padding: "0 32px"
-  button-primary-compact:
+    padding: "0 24px"
+  button-primary-on-sun:
     backgroundColor: "{colors.ink}"
-    textColor: "{colors.card}"
+    textColor: "{colors.sun}"
+    typography: "{typography.button}"
+    rounded: "{rounded.lg}"
+    height: "56px"
+    padding: "0 24px"
+  button-outline:
+    backgroundColor: "{colors.ivory}"
+    textColor: "{colors.ink}"
+    typography: "{typography.button}"
     rounded: "{rounded.lg}"
     height: "44px"
     padding: "0 16px"
-  button-on-jacket:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.cloth-olive}"
-    rounded: "{rounded.lg}"
-    height: "48px"
-    padding: "0 32px"
-  button-outline:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    height: "44px"
   button-ghost:
     textColor: "{colors.ink}"
+    typography: "{typography.button}"
     rounded: "{rounded.lg}"
     height: "44px"
-  button-ghost-hover:
-    backgroundColor: "{colors.oat}"
-  button-sage-round:
-    textColor: "{colors.sage}"
-    rounded: "{rounded.full}"
-    size: "44px"
-  button-sage-round-hover:
-    backgroundColor: "{colors.sage}"
-    textColor: "{colors.sage-foreground}"
+    padding: "0 16px"
+  button-destructive:
+    backgroundColor: "{colors.ivory-destructive}"
+    textColor: "{colors.white}"
+    typography: "{typography.button}"
+    rounded: "{rounded.lg}"
   input:
-    backgroundColor: "{colors.card}"
+    backgroundColor: "{colors.ivory}"
     textColor: "{colors.ink}"
+    typography: "{typography.body}"
     rounded: "{rounded.lg}"
     height: "44px"
-    padding: "0 10px"
+    padding: "4px 12px"
   input-search:
-    backgroundColor: "{colors.card}"
+    backgroundColor: "{colors.ivory}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.full}"
-    height: "48px"
-    padding: "0 16px 0 40px"
-  chip:
-    backgroundColor: "{colors.card}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.full}"
-    height: "44px"
-    padding: "0 16px"
-  chip-active:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.full}"
-    height: "44px"
-    padding: "0 16px"
-  recipe-jacket:
-    backgroundColor: "{colors.cloth-olive}"
-    textColor: "{colors.card}"
-    typography: "{typography.jacket-title}"
+    typography: "{typography.reading}"
     rounded: "{rounded.lg}"
-    padding: "20px"
-  sage-panel:
-    backgroundColor: "{colors.sage-tint}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    padding: "16px"
-  nav-bottom:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.muted-foreground}"
-    height: "60px"
-  nav-sidebar-item-active:
-    backgroundColor: "{colors.accent}"
+    height: "56px"
+    padding: "4px 12px 4px 48px"
+  tag:
+    backgroundColor: "{colors.ivory}"
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
     height: "44px"
-    padding: "0 12px"
-  cooking-mode:
-    backgroundColor: "{colors.hud-ground}"
-    textColor: "{colors.hud-text}"
-  cooking-timer-start:
-    backgroundColor: "{colors.hud-sage}"
-    textColor: "{colors.hud-sage-foreground}"
+    padding: "0 16px"
+  tag-on:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ivory}"
+    rounded: "{rounded.md}"
+    height: "44px"
+    padding: "0 16px"
+  poster-sun:
+    backgroundColor: "{colors.sun}"
+    textColor: "{colors.ivory}"
     rounded: "{rounded.lg}"
+    padding: "20px"
+  poster-ink:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.sun}"
+    rounded: "{rounded.lg}"
+    padding: "20px"
+  poster-ivory:
+    backgroundColor: "{colors.ivory}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "20px"
+  poster-bone:
+    backgroundColor: "{colors.bone}"
+    textColor: "{colors.sun}"
+    rounded: "{rounded.lg}"
+    padding: "20px"
+  sheet:
+    backgroundColor: "{colors.ivory}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "24px"
+  note:
+    backgroundColor: "{colors.ivory-secondary}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "20px"
+  note-tip:
+    backgroundColor: "{colors.sun}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "20px"
+  sage-panel:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ivory}"
+    rounded: "{rounded.xl}"
+    padding: "20px 20px 24px"
+  changed-amount:
+    backgroundColor: "{colors.sun}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0 0.3em"
+  nav-rail:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ivory}"
+    width: "256px"
+    padding: "20px"
+  nav-rail-item-active:
+    backgroundColor: "{colors.sun}"
+    textColor: "{colors.ink}"
+    typography: "{typography.reading}"
+    rounded: "{rounded.md}"
     height: "48px"
+    padding: "0 16px"
+  nav-bottom:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.ivory}"
+    typography: "{typography.micro}"
+    height: "60px"
+  timer-running:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.sun}"
+    rounded: "{rounded.lg}"
+  timer-finished:
+    backgroundColor: "{colors.sun}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+  dialog:
+    backgroundColor: "{colors.ivory}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.xl}"
+    padding: "24px"
 ---
 
 # Design System: Sagebook
 
 ## Overview
 
-**Creative North Star: "The Bookcloth Spread"**
+**Creative North Star: "The Poster Wall"**
 
-Sagebook reads like a modern food magazine bound as a cookbook. Warm off-white paper, ink type, hairline rules, and recipes set large and confident: a scrolling feed of covers on Home, a full spread when one opens. Where there is no photo, a recipe wears a bookcloth jacket, a flat field of olive, paprika, indigo, plum, teal, saffron, ink or sand with its title set in the serif. The jackets are the colour of the world; the chrome around them stays paper and ink.
+Every recipe is a street poster and Sagebook is the wall it is pasted on. Whole fields of golden yellow, near-black and ivory meet at dripping paint edges. Page names and recipe titles are fat capitals cut out like stickers, each word leaning against the next. Food appears as outlined stickers peeling off the surface. Everything that can be pressed is a slab standing on its own hard shadow.
 
-Density is calm. Covers are big (4:3), rows of the feed sit 40 to 56px apart, and section breaks are generous. Colour beyond the jackets is spent on meaning: paprika says "this changed" or "this ingredient is used here", teal says "the Sage is speaking". Cooking Mode is the one dark screen, the Sage's own display, where the same roles brighten against near-black.
+The loudness has a place. It lives in the field at the top of a page, on recipe covers, in headings and in the footer. Ingredient lists, method steps, forms and legal text sit on plain ivory in Atkinson Hyperlegible, with ink rules and no decoration behind the words. Cooking Mode is the one all-dark screen: black ground, yellow readouts, one step at a time.
 
-This world replaces two rejected ones: the cork-board Case Board and the dark Tensura / Just Add Magic slate world, both of which read as a log book. Handwritten and sketch fonts are out, and the app does not go dark outside Cooking Mode.
+The Sage, the assistant that scales and tidies recipes, has its own voice: a black panel with a yellow border, yellow heading and a speech tail.
 
 **Key Characteristics:**
-- Paper and ink chrome; colour lives in recipe jackets and in meaning.
-- One serif with one weight for titles, one hyperlegible sans for everything else, tabular numerals throughout.
-- Big 4:3 covers in a feed; the first recipe is a wide feature on desktop.
-- Teal belongs to the Sage; paprika marks change and connection.
-- Flat at rest; the only lift is a feed card rising on hover.
-- Cooking Mode alone is dark.
+- Three grounds (sun, ink, ivory), each a complete set of colour roles; components take their colours from the ground they sit on.
+- Londrina Solid 900 capitals as die-cut lettering, tilted by word or by letter.
+- Ink borders of 2 to 3px, 2 to 6px corners, hard offset shadows with no blur.
+- Food stickers and paint drips drawn in ink, yellow, ivory and bone only.
+- Controls lift on hover and press flat into their shadow.
+- Calm reading surfaces under loud headings.
 
 ## Colors
 
-A warm paper-and-ink neutral base, eight bookcloth jacket colours, and three meaning colours (paprika, teal, saffron) that are never decorative.
+Golden yellow, near-black and warm ivory, with bone as the half-tone. Red appears only for errors and deletion.
 
 ### Primary
-- **Kitchen Ink** (#1d1b17): all body text, and the fill of every primary button. Primary actions are solid ink, not a brand colour.
-
-### Secondary
-- **Paprika** (#b3361e): marks amounts the Sage changed, the ingredient dots, the thread lines from an ingredient to its steps, lit step numbers, the "claim your account" dot in nav, and finished timers. Never a button fill, never decoration.
-
-### Tertiary
-- **Sage Teal** (#0e6f78) on **Sage Mist** (#e4f0ee): the Sage's voice. The scaler panel, scaling-mode badges, the Sage's analysis note in the editor, step-timer pills, and the running-timer chip.
-- **Saffron** (#d99a1e): attention without alarm. The offline banner, the running-timer count badge, notes, and the claim-account card (as a 12% tint).
-- **Herb** (#3f6b3a): taste tips only, as a tinted note.
+- **Sun** (`sun`): the signature. Page-title fields, the footer, primary buttons on ivory and ink, the active nav item, changed amounts, taste tips, and all display type on black.
+- **Shaded Sun** (`sun-deep`): the hard shadow under things on a sun or ink ground; also the text caret.
 
 ### Neutral
-- **Counter Paper** (#f6f3ec): the page ground, the bottom nav, the sidebar.
-- **Card Stock** (#fffdf8): raised surfaces (inputs, chips, empty-state panels, menus, dialogs) and the light ink on dark jackets.
-- **Oat** (#ece6da): secondary and muted fills, ghost-button hover.
-- **Linen** (#ebe4d6): the active sidebar item and menu highlight.
-- **Pencil** (#5c564b): secondary text, meta lines, inactive nav.
-- **Hairline** (#ddd5c6): every rule and border.
-- **Field Edge** (#a39a89): input borders, darker than a hairline so fields read as fields.
-- **Burnt Red** (#b3261e): destructive actions and errors.
-- **Saffron Highlight** (#f2d6a2): text selection.
+- **Poster Ink** (`ink`): text, borders and shadows on light grounds; the nav rail, phone bars, Sage panels and Cooking Mode as a ground.
+- **Wall Ivory** (`ivory`): the default page ground, lettering fill on sun, body text on ink, cards and fields on ivory pages, the die-cut edge of every sticker.
+- **Bone** (`bone`): the only half-tone in artwork (sticker shading, the lower-right edge of cut letters), the hairline between ingredients, and the fourth poster ground, which has its own secondary and muted text.
+- **White** (`white`): the label on a destructive button, nothing else.
 
-### Bookcloth jackets
-Olive (#55663a), Paprika cloth (#a8361f), Indigo (#2f3d6b), Plum (#6a2d4c), Teal cloth (#0e5e66) and Ink cloth (#26231e) carry Card Stock type; Saffron cloth (#e0a42a) and Sand (#d9c9a8) carry Kitchen Ink type. Each recipe gets a stable cloth from its id (starter recipes have a fixed cloth), and the feed shifts a recipe to the next cloth whenever it would repeat its neighbour's.
+### The three grounds
+Each ground redefines the same roles, so a button or field needs no per-section variant.
 
-### Cooking Mode (the Sage's display)
-Applied to the whole body, so menus and toasts opened from Cooking Mode share it: Night Counter ground (#12110f), Night Card (#1c1a17), Night Popover (#1f1d19), Steam text (#f3efe6), Ash secondary text (#b4ad9f), Night Rule borders (#3a362f), Bright Sage (#5ad1d6) on Deep Sage (#10292b), Warm Paprika (#f07a5f) and Soft Alarm (#ff8a7a). Primary buttons invert to Steam on Night Counter.
+| Role | On ivory (default) | On sun | On ink |
+| --- | --- | --- | --- |
+| Text / muted text | `ink` / `ivory-muted-text` | `ink` / `sun-muted-text` | `ivory` / `ink-muted-text` |
+| Card | `ivory` | `ivory` | `ink-card` |
+| Primary action | `sun` with ink text | `ink` with sun text | `sun` with ink text |
+| Secondary, muted | `ivory-secondary` | `sun-secondary` | `ink-secondary` |
+| Border / field border | `ink` / `ink` | `ink` / `ink` | `ink-border` / `ink-input` |
+| Button edge | `ink` | `ink` | `ivory` |
+| Inner rule | `bone` | `sun-deep` | `ink-line` |
+| Hard shadow | `ink` | `sun-deep` | `sun-deep` |
+| Error | `ivory-destructive` | `sun-destructive` | `ink-destructive` |
+| Focus ring | `ink` | `ink` | `sun` |
 
 ### Named Rules
-**The Sage Owns Teal Rule.** Teal (#0e6f78, #5ad1d6 in Cooking Mode) belongs only to the Sage: scaling, analysis, and its timers. The only other teal in the app is the logo leaf, the teal bookcloth, and the keyboard focus ring. Never use teal for a generic link, button or highlight.
+**The Three Grounds Rule.** Put a colour field on its container by choosing a ground (sun, ink or ivory) and let everything inside inherit. Never recolour a component by hand to suit a section.
 
-**The Paprika Means Change Rule.** Paprika marks what the Sage changed and what connects an ingredient to its steps: changed amounts, ingredient dots, threads, lit step numbers. If nothing changed or connects, nothing is paprika.
+**The Changing Wall Rule.** Neighbouring fields and neighbouring posters never share a ground. A page opens on sun or ink, reads on ivory, and closes on the sun footer; a feed moves a poster to the next cloth when it would repeat the one before.
 
-**The Ink Action Rule.** Primary buttons are solid ink with Card Stock text. On a jacket, the primary action inverts the cloth: the button takes the cloth's ink colour as its fill and the cloth colour as its text, so it reads on every cloth.
+**The One Red Rule.** Red means an error or a deletion. No other hue joins yellow, black, ivory and bone.
+
+**The Yellow On Black Rule.** Yellow text needs an ink ground, or an ink outline as on bone posters. On ivory, yellow is a fill behind ink text, never the text.
 
 ## Typography
 
-**Display Font:** Young Serif (with Georgia, serif)
-**Body Font:** Atkinson Hyperlegible Next (with system-ui, sans-serif)
-**Label/Mono Font:** Atkinson Hyperlegible Mono (with ui-monospace), for numbers in Cooking Mode and timers
+**Display Font:** Londrina Solid 900 (with Atkinson Hyperlegible Next, system-ui)
+**Body Font:** Atkinson Hyperlegible Next (with system-ui)
+**Mono Font:** Atkinson Hyperlegible Mono (with ui-monospace)
 
-**Character:** A soft, sturdy old-style serif gives every recipe title the weight of a printed headline; Atkinson Hyperlegible keeps amounts and steps readable at arm's length in kitchen light. All fonts are self-hosted so the PWA renders offline.
+**Character:** a hand-cut poster black beside a typeface built for legibility. The contrast is deliberate: one shouts from the wall, the other is read at arm's length with messy hands. All three are self-hosted, and numerals are tabular throughout. Londrina ships one weight, so synthetic weights are switched off.
 
 ### Hierarchy
-- **Display** (400, 2.5rem phone to 3.75rem from 640px, line-height 1.04, tracking -0.025em): the recipe title on its spread.
-- **Jacket title** (400, 2.125rem phone, 1.75rem at 640px, 1.625rem at 1024px, line-height 1.06): titles set on a jacket cover, clamped to four lines. The desktop feature cover grows to 2.25rem then 3rem.
-- **Headline** (400, 1.875rem to 2.25rem, line-height 1.25): page titles, "Ingredients", "Method", "From the Sagebook kitchen".
-- **Title** (400, 1.5rem, line-height 1.25): a photo card's title below its cover; the feature grows to 2.75rem on desktop.
-- **Body** (400, 1rem, line-height 1.5): interface text. Recipe ingredients and steps run larger (1.0625rem, line-height 1.625).
-- **Riddle** (400 italic, 1.125rem on the spread, 1rem on cards): each recipe's riddle or tagline, always italic, in Pencil on paper or at 85% opacity on a jacket.
-- **Label** (400, 0.875rem): meta lines (time, servings, cookbook), chips, helper text. The Sage's own label is 0.8125rem bold in teal.
-- **Readout** (Atkinson Hyperlegible Mono, 600): amounts and countdowns in Cooking Mode and timers. Cooking Mode's current step is set at 1.5em, weight 500, in an 18 to 20px container.
+- **Wall name** (900, 4 to 12rem fluid, 0.92): the Home heading in two stacked lines. Longer names step down through the first-visit and long sizes. The footer repeats "Sagebook" at a similar scale.
+- **Page title** (900, 3 to 7.5rem fluid, 0.92): the title of every other page, in its colour field.
+- **Recipe title** (900, up to 7.75rem, 0.92): the recipe page. Titles over 32 characters use the long size.
+- **Poster title** (900, 2 to 5rem, 0.92): the title on a cover. The lead poster on Home is the largest. World pages use 3 to 7rem.
+- **Headline** (900, 3.75rem, 0.92): Ingredients and Method. Settings and cooking sections use the section size (3rem).
+- **Title** (900, 1.5 to 2.25rem, 0.92): panels, editor blocks, dialogs with a heading, sidebar groups.
+- **Lead** (500 to 600, 1.25rem, 1.375): riddles, in italic with their line breaks kept, and first-visit copy.
+- **Reading** (400, 1.125rem, 1.625): method steps, at most 62ch wide.
+- **Ingredient** (400, 1.0625rem, 1.375): ingredient lines, with the amount in 800.
+- **Body and button** (400 / 700, 1rem): everything else; all buttons are bold.
+- **Label** (600 to 700, 0.875rem) and **Micro** (700, 0.75rem): meta lines, timer labels; tab-bar labels and scale-mode chips.
+- **Readout** (mono 700, 1 to 1.25rem): servings, amounts and countdowns in Cooking Mode and timers.
+
+Cooking Mode sizes relative to one switch: base text is 1.125rem, or 1.25rem with Larger text. The step number is 3.5em and the instruction 1.5em of that base, in 600; the step count beside the number is 0.4em of the number.
+
+### Lettering
+Two forms of the same die-cut look, both coloured by the ground:
+- **Cut:** letters are placed one by one, each with a fixed small tilt and drop, an outline (0.17em) and a shade along the lower right edge. For a page's own name and the logo.
+- **Plain:** whole words tilt between -2 and 2 degrees with a 0.15em outline. For anything a user wrote, and for long headings.
+
+Both cast one hard shadow (0.055em) under the whole word. On sun: ivory letters, ink outline, bone shade, dark-yellow shadow. On ink: yellow letters, no outline, brown shadow. On ivory: ink letters with a yellow shadow. On bone posters: yellow letters, ink outline, ink shadow.
 
 ### Named Rules
-**The One Weight Rule.** Young Serif has one weight (400) and font synthesis is off. Never set the serif bold or italic; hierarchy in the serif comes from size alone.
+**The Display Only Rule.** Londrina is for headings, titles and step numbers, always in capitals. Sentences, labels, buttons and form text are Atkinson.
 
-**The Tabular Rule.** Numerals are tabular everywhere, so scaled amounts and timers do not jitter.
-
-**The No Hand Rule.** No handwritten, sketch or script faces. Two families (plus the matching mono) are the whole type system.
+**The Fit Rule.** A user-written title is sized so its longest word fits on one line; the type shrinks before a word breaks.
 
 ## Layout
 
-Mobile first. Below 1024px: a sticky 56px paper header with the wordmark, content in a single column with 16px gutters (32px from 640px), and a fixed 60px bottom nav with four icon-and-label destinations. From 1024px: a fixed 256px sidebar (wordmark, destinations, cookbooks, running timers) replaces header and bottom nav; content sits in a centred column, 1152px wide on Home and 1024px elsewhere.
+Pages share one grid: a centred content track of at most 66rem, with gutters of 16px on phones, 32px from 640px and 48px from 1280px. A colour field runs edge to edge while its content stays on the same track.
 
-The Home feed is a grid: one column on phones, two from 640px, three from 1024px, with 24px column gaps and 40px row gaps (56px on desktop). The first recipe spans the row as a feature: on desktop its cover takes 7 of 12 parts on the left and its words take 5 on the right, bottom-aligned. "From the Sagebook kitchen" follows after a hairline rule and a 64px break (96px on desktop).
+Most pages open with a title field: name at the lower left, a sticker leaning in from the right, drips running into the ivory below, then a 96px break. The sticker may cross the field's edge. The editor's form is capped at 52rem on the same left edge, under a full-width title field.
 
-A recipe opens as a spread: on a jacket the header is a full-bleed cloth field on phones and an inset panel from 640px; with a photo, the photo sits beside the title on desktop (6:5). Below, ingredients and method sit side by side from 1280px (5:7), stacked otherwise, with the Sage's scaler above the ingredients.
+The recipe wall is one column on phones, two from 640px and three from 1024px, with gaps of 28px across and 44px down (64px on desktop). On Home the first recipe spans the wall: poster on the left at seven twelfths, words on the right. In three columns the middle one hangs 40px lower, so the wall looks pasted up.
 
-Every touch target is at least 44px; primary actions are 48px tall and full-width on phones. The fixed bottom chrome reserves scroll padding so focus never hides behind it.
+A recipe page sets its poster at full width, then ingredients beside method (5 to 7) from 1280px; below that they stack. Settings puts section names in a 17rem column beside their controls from 1024px.
+
+On desktop navigation is a 256px black rail. Below 1024px it becomes a 56px black top bar and a 60px black tab bar, with the timer chip and the editor's save bar stacked above the tabs. Scroll padding keeps keyboard focus clear of them. In World on phones and tablets, each recipe fills the space between the bars and scrolling settles on one at a time; short screens scroll freely.
+
+### Named Rules
+**The Quiet Middle Rule.** Drips, stickers and lettering stay in title fields, covers, headings and the footer. Behind ingredients, steps, forms and legal text there is only ivory or a plain sheet.
+
+**The Thumb Rule.** Touch targets are at least 44px. Main actions are 48 to 56px tall, and Cooking Mode's step buttons 64px.
 
 ## Elevation & Depth
 
-Flat by default. Depth comes from the jackets' colour against paper, Card Stock against Counter Paper, and hairline rules. Shadows appear only where something lifts or floats.
+Depth is printed, not lit: one flat shadow, offset down and to the right, in ink on ivory and dark yellow on sun or ink. There is no blur and no tonal layering. The offset says how far a thing stands off the wall, and pressing it closes the gap.
 
 ### Shadow Vocabulary
-- **Cover lift** (`box-shadow: 0 14px 28px -16px rgb(29 27 23 / 0.45)`): under a feed card's cover while hovered, with the card rising 3px.
-- **Floating layer** (Tailwind `shadow-md` plus a 1px ring at ink 10%): dropdown menus and popovers.
+- **Slab** (`box-shadow: 3px 3px 0 var(--drop)`): buttons at rest; 4px on hover, 0 when pressed. Focused fields take the same 3px.
+- **Search and phone timer** (`box-shadow: 4px 4px 0 ...`): the Home search field and the timer chip.
+- **Floating** (`box-shadow: 5px 5px 0 var(--ink)`): menus and popovers. Toasts use dark yellow.
+- **Poster** (`box-shadow: 6px 6px 0 var(--card-drop, var(--ink))`): recipe covers and lifted sheets; covers go to 10px on hover and 0 when pressed. On an ink ground a cover's shadow is sun and its border ivory.
+- **Dialog and World page** (`box-shadow: 8px 8px 0 ...`): dialogs in sun over a 70% ink scrim; World pages on desktop in ink.
+- **Sticker** (`filter: drop-shadow(3px 4px 0 rgb(8 8 8 / 0.9))`): follows the drawing's outline; dark yellow on ink.
+
+### Motion
+Motion behaves like paper and paint, and explains a press or a change:
+- A slab moves 1px up on hover and 3px into its shadow when pressed (110ms, 40ms on press). A poster lifts 4px and presses 6px (160ms, 60ms), while its sticker peels 9 degrees.
+- Cut letters slap on one after another (460ms, 26ms apart). A changed amount is stamped (260ms) each time the number moves. A finished timer rings three times (700ms each).
+- Drips lengthen, stickers drift and posters rise with the scroll, only where the browser supports scroll-driven animation.
+- The overshoot curves belong to stickers, stamps, letters and nav pops; slabs and posters settle without a bounce.
+- With reduced motion, lettering, stamps, the ring, the thread, scroll effects and the opening of dialogs and menus are still, and slabs, posters and tags stay put on hover and press; their shadows still change.
 
 ### Named Rules
-**The Lifted Card Rule.** Surfaces are flat at rest. A feed card rises 3px and casts its soft offset shadow only on hover; no glow, no coloured shadow, no permanent drop shadows on panels.
+**The Press Flat Rule.** A pressed control travels exactly the length of its shadow, and the shadow goes to zero. A button never just changes colour.
+
+**The No Blur Rule.** Shadows are solid and share one light: down and to the right.
 
 ## Shapes
 
-Gently rounded rectangles (8px) for covers, jackets, buttons, inputs, notes, panels and empty states; slightly tighter corners (6.4px) for items inside them (nav items, menu items, timer rows). Pills (fully rounded) are a deliberate exception for the search field, filter and cookbook chips, step and mode tags, the Sage's round plus/minus scaler buttons, and the ingredient-dot hit area. Covers are always 4:3. Borders are 1px hairlines; the unused-ingredient dot is a dashed 1.5px paprika ring.
+Corners are barely eased: 2px on highlighter marks, 3px on tags and checkboxes, 4px on buttons, fields, posters and notes, 6px on dialogs, Sage panels and World pages. Full circles are kept for things that are round: ingredient dots, radio buttons, switches, slider thumbs and count badges.
+
+Borders are part of the drawing: 2.5px on controls, sheets and notes, 3px on posters, dialogs, timers and field edges, 2px on small chips. Section rules in Settings are 3px ink; rules between ingredients are 2px bone.
+
+Asymmetry comes from three devices: tags skewed 9 degrees behind upright text, step numbers tilted alternately (-3 and 2 degrees), and lettering that leans. Text blocks stay level, except the taste tip at 0.6 degrees.
+
+**Stickers** are drawn on a 120 by 120 grid with an ink outline and fills of yellow, ivory and bone, over an ivory die-cut edge. The set has 18: pot, pan, chilli, garlic, lemon, tomato, banana, pancakes, jar, drumstick, bowl, carrot, bread, mushroom, whisk, egg, core, shaker. **Drips** are one 1440px run of uneven rounded paint, repeated across the field in its own colour.
 
 ## Components
 
 ### Buttons
-Solid and quiet: ink blocks with no gradient, no shadow.
-- **Shape:** gently rounded (8px).
-- **Primary:** Kitchen Ink fill, Card Stock text, medium weight; 44px for in-page actions, 48px with 32px side padding for the main action of a page (Start cooking, Save to my cookbook). Hover lightens to 80% ink; press nudges down 1px.
-- **On a jacket:** the primary action inverts the cloth's colours (cloth ink fill, cloth colour text).
-- **Outline:** Card Stock fill, hairline border, oat hover. Used for secondary actions and the options button.
-- **Ghost:** no fill, oat on hover. Cancel, Not now, New cookbook.
-- **Destructive:** Burnt Red text on a 10% red tint.
-- **Focus:** teal ring at 50% with a 3px spread.
+Slabs that stand on a shadow and press flat.
+- **Shape:** 4px corners, a 2.5px border (ink on light grounds, ivory on black), bold 1rem text. Pages set the height: 44px for minor actions, 48px as standard, 56px for a page's lead action, 64px in Cooking Mode.
+- **Primary:** yellow with ink text on ivory and ink; black with yellow text on sun.
+- **Outline / Secondary:** the ground's card or secondary colour, with the same border and shadow.
+- **Ghost:** no shadow; a 2px border in the text colour appears on hover or while its menu is open.
+- **Destructive:** the ground's red with text in the ground's own colour and an ink edge on every ground.
+- **Focus:** a 3px ring in the ground's ring colour, 3px away from the control. **Disabled:** 45% opacity, no shadow.
 
-### Chips
-- **Style:** pills, 44px tall, 16px side padding, 14px text; Card Stock fill with a hairline border.
-- **State:** active chips (selected cookbook, pressed filter) fill solid ink with paper text and go semibold; inactive chips darken their border on hover. Cookbook chips scroll horizontally on phones only; on desktop the sidebar lists cookbooks.
+### Tags
+Leaning labels for cookbooks and filters on Home, and the active rail item.
+- **Style:** a skewed, bordered shape behind upright bold text, 44px tall.
+- **State:** the selected tag inverts to ink with ivory text. In the rail, the active tag is sun. Hover lifts it 2px and adds a small shadow.
 
-### Cards / Containers
-- **Recipe card:** a 4:3 cover (photo, or jacket with the title on it) with the riddle, time and servings below, no card frame. The whole card is one link.
-- **Panels and empty states:** Card Stock with a hairline border, 8px corners, 20px padding.
-- **Tone notes:** a 12% tint of the tone colour on Card Stock with a 45% tone border. Saffron for notes and the claim card, paprika for deleted notices and ingredient-step tags, herb for taste tips.
-- **Shadow Strategy:** none at rest; see Elevation.
+### Recipe Posters
+The signature component. A recipe without a photo gets a 4:3 poster, never a placeholder.
+- **Cloth:** one of four grounds: sun, ink, ivory, bone. Starters have a fixed cloth; other recipes get a stable one from their id.
+- **Content:** the title as plain lettering at the top left; a sticker at the lower right of something really in the recipe, or a pot when nothing is recognised; at the lower left a cookbook name on a tilted strip, or paint spatter.
+- **Frame:** 3px ink border, 4px corners, 6px shadow, 20px padding (32px on the lead poster).
+- **Below:** the first line of the riddle in italics, then time and servings with icons.
+- **With a photo:** the photo takes the same frame and the title moves below it.
+
+### Sheets and Notes
+- **Sheet:** a card with a 2.5px border, for empty states, editor blocks and forms. An editor block has a black header strip with a yellow title. Lifted sheets add the 6px shadow.
+- **Note:** a bordered box in the secondary colour. A tip is sun; an alert keeps the card colour and takes a red border.
+- **Loading:** a pulsing block with a bone border in the shape of what is coming.
 
 ### Inputs / Fields
-- **Style:** Card Stock fill, 1px Field Edge border, 8px corners, 44px tall in forms.
-- **Search:** a 48px pill with a leading search icon, the first thing under the page title on Home.
-- **Focus:** the border turns teal and a 3px teal ring at 50% appears.
-- **Error / Disabled:** Burnt Red border with a 20% red ring; disabled fields fade to 50%.
+- **Style:** card-coloured, 2.5px border, 4px corners, 44 to 48px tall. The Home search is 56px with a 3px border and a resting shadow.
+- **Focus:** the field lifts 1px, gains a 3px shadow and takes the same 3px focus ring as every control. **Error:** red border and a message below.
+- **Checkbox and radio:** 24px, filled with ink when chosen. **Switch:** 48 by 28px, filled with the primary colour when on. **Slider:** a yellow thumb with an ink edge.
 
 ### Navigation
-- **Bottom nav (phones):** paper at 95% with a light blur and a top hairline; four destinations, icon over a 12px label, 60px tall. Active is ink and bold with a heavier icon stroke; inactive is Pencil.
-- **Sidebar (desktop):** 256px of paper with a right hairline; 44px items with 6.4px corners, Linen fill when active. Cookbooks follow under a hairline heading; running timers sit at the bottom.
-- **Markers:** a saffron count badge on Cook for running timers, a paprika dot on Settings for the claim nudge, each with screen-reader text.
+- **Desktop rail:** black, with the logo, five destinations at 1.125rem bold, cookbooks under a yellow heading, and running timers at the foot. The active item is a sun tag; others turn yellow and slide 4px on hover.
+- **Phone tabs:** black with a 3px sun top edge and an icon over a label. The active icon sits on a tilted sun sticker popping out of the bar, and its label is yellow.
+- **Footer:** a sun field with "Sagebook" in cut lettering and plain bold links. The editor, share and World pages leave it out.
 
-### Bookcloth Jacket (signature)
-A flat cloth-coloured field, 4:3, with the recipe title in the serif set in its top-left and an optional imprint line at the foot (a thin rule, then the cookbook name or "Sagebook kitchen"). It stands in for a photo wherever one is missing, and on a recipe's spread the whole header becomes the jacket.
+### The Sage's Panel
+A black panel with a 3px sun border, 6px corners and a triangular speech tail at the lower left, open to the panel. It holds the servings scaler and the recipe tidy-up. Its heading is yellow display type; it states one worked example in yellow, then the reason in muted text. The per-ingredient "why" popover uses the same black and yellow.
 
-### The Sage's Scaler (signature)
-A Sage Mist panel with a teal hairline: a small bold teal label with the leaf mark, round teal-outlined minus and plus buttons around a servings field, and the Sage's explanation of what changed. Non-linear scaling modes show as small teal-outlined pill badges beside an amount. Changed amounts in the ingredient list turn paprika.
+### Ingredients and Threads
+- **Changed amount:** a yellow highlighter mark with the old amount struck through beside it. A small bordered chip names any non-linear scale mode.
+- **Dot:** a 13px yellow dot with an ink ring, dashed and hollow when no step uses the ingredient. Tapping it draws a black and yellow thread to those steps, turns their numbers yellow and lists them in words.
 
-### Ingredient Threads (signature)
-Each ingredient has a 10px paprika dot (dashed and hollow when no step uses it). Tapping it draws a 1.75px paprika line to the steps that use it over 420ms, lights those step numbers in paprika and tags them. Reduced motion shows the line at once.
+### Cooking Mode and Timers
+- **Cooking Mode:** ink ground with no navigation. A leaning step track sits over the large yellow step number and the instruction. Previous and Next stay in a dock at the bottom with every timer.
+- **Timer:** running is yellow on black with a sun border; finished flips the whole row to sun, rings, and stays until dismissed.
 
-### Cooking Mode (the Sage's display)
-The one dark screen: Night Counter ground, Steam text, Bright Sage for its voice. A row of thin pills tracks the steps (current in Steam, done in Bright Sage, the rest at 20%); the current step reads at 1.5em; ingredients for the step sit in a Deep Sage panel with Warm Paprika dots and mono amounts; the timer start button is solid Bright Sage; timers show as dials that turn Warm Paprika when finished.
+### Dialogs, Menus and Toasts
+Dialogs, menus and popovers are ivory with ink borders and solid shadows, and turn black when opened from Cooking Mode. Dialog buttons are 48px tall and the close button 44px. A toast is a black strip with a sun edge, bold ivory text and a yellow action.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the chrome paper (#f6f3ec) and ink (#1d1b17), and let recipe jackets carry the colour.
-- **Do** give every photo-less recipe a bookcloth jacket with its title in Young Serif, and keep covers at 4:3.
-- **Do** make primary buttons solid ink; on a jacket, invert the cloth's colours for the primary action.
-- **Do** reserve teal (#0e6f78, #5ad1d6 in Cooking Mode) for the Sage: scaling, analysis and its timers.
-- **Do** use paprika (#b3361e) only for changed amounts, ingredient dots, threads and lit steps.
-- **Do** use pills for the search field, chips and tags, and 8px corners for everything else.
-- **Do** set the riddle in italic wherever a recipe shows one.
-- **Do** keep touch targets at 44px or more and the main action at 48px.
-- **Do** keep Cooking Mode as the one dark screen.
+- **Do** set a ground on the container and let buttons, fields, lettering and shadows take their colours from it.
+- **Do** alternate grounds, and give long reading or working areas ivory.
+- **Do** letter page names by hand (cut) and user-written titles by word (plain), sized to fit the longest word.
+- **Do** choose a recipe's sticker from what is in the recipe.
+- **Do** make every pressable slab travel into its shadow, and turn off hover movement for reduced motion.
+- **Do** pair colour with a word, icon or line style: a strikethrough, "done", a dashed dot.
+- **Do** let the Sage speak only from black panels with yellow headings.
 
 ### Don't:
-- **Don't** bring back handwritten or sketch fonts, or the dark slate Tensura / Just Add Magic world, or the cork-board Case Board.
-- **Don't** make any screen other than Cooking Mode dark.
-- **Don't** set Young Serif bold or italic; it has one weight and font synthesis is off.
-- **Don't** use teal for generic links, buttons or highlights.
-- **Don't** use paprika as a button fill or a decorative accent.
-- **Don't** add glows, coloured shadows, or shadows on panels at rest.
-- **Don't** carry meaning by colour alone; every dot, badge and changed amount also has text or shape.
+- **Don't** make every section yellow. Yellow marks the opening, the action and the change.
+- **Don't** use gradients as colour, blurred shadows, or accent colours beyond the palette.
+- **Don't** set yellow text on ivory.
+- **Don't** set sentences, labels or buttons in Londrina, or fake another weight of it.
+- **Don't** put drips, stickers or tilted lettering behind ingredients, steps or forms.
+- **Don't** fill a missing photo with a stock picture or a grey box; the poster is the cover.
+- **Don't** make any screen other than Cooking Mode all dark.
+- **Don't** copy the BE SAVAGE reference artwork; the identity is Sagebook's own.
+- **Don't** bring back the cork board, the dark fantasy "log book" look, or the editorial bookcloth cookbook.
