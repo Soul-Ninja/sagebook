@@ -43,7 +43,8 @@ import { scaleQty } from '@/engine/scaler';
 import * as E from '@/lib/editor';
 import { importFromLink } from '@/services/importer';
 import { tidyRecipe } from '@/services/sage';
-import type { TidiedRecipe } from '../../functions/api/sage/tidy';
+import { estimateMinutes } from '@/lib/duration';
+import type { TidiedRecipe } from '@/lib/tidy';
 import { MODE_INFO, TASTE_LABELS } from '@/lib/scaling';
 import type { ScaleMode, TasteTag } from '@/types/recipe';
 
@@ -154,7 +155,9 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [proposal, setProposal] = useState<{ recipe: TidiedRecipe; remaining: number } | null>(null);
+  const [proposal, setProposal] = useState<{ recipe: TidiedRecipe; remaining?: number } | null>(null); // no `remaining` = still being written
+  const stop = useRef<AbortController>(null);
+  useEffect(() => () => stop.current?.abort(), []);
 
   const onAsk = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,10 +165,11 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
     setBusy(true);
     setError('');
     setProposal(null);
-    const r = await tidyRecipe(text);
+    stop.current = new AbortController();
+    const r = await tidyRecipe(text, (recipe) => setProposal({ recipe }), stop.current.signal);
     setBusy(false);
-    if (r.ok) setProposal({ recipe: r.recipe, remaining: r.remaining });
-    else setError(E.tidyErrorMessage(r.error));
+    setProposal(r.ok ? { recipe: r.recipe, remaining: r.remaining } : null);
+    if (!r.ok) setError(E.tidyErrorMessage(r.error));
   };
 
   const onAccept = () => {
@@ -179,6 +183,8 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
     setProposal(null);
     setText('');
   };
+
+  const estimate = proposal ? estimateMinutes(proposal.recipe.steps) : 0;
 
   return (
     <section aria-labelledby="sage-tidy" className="mb-14">
@@ -198,8 +204,9 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <Button type="submit" className="h-11" disabled={!online || busy || !text.trim()} aria-busy={busy}>
             {busy && <Loader2 aria-hidden className="size-4 animate-spin" />}
-            {busy ? 'The Sage is reading…' : 'Ask the Sage to tidy'}
+            {busy ? (proposal ? 'The Sage is writing…' : 'The Sage is reading…') : 'Ask the Sage to tidy'}
           </Button>
+          {busy && <Button type="button" variant="ghost" className="h-11" onClick={() => stop.current?.abort()}>Stop</Button>}
         </div>
         <p id="sage-hint" role={error ? 'alert' : undefined} className={error ? 'mt-3 text-base font-semibold text-destructive' : 'mt-3 text-base text-muted-foreground'}>
           {error || (online ? "Your text goes to Cloudflare's AI to be tidied. You check it before anything changes." : 'The Sage needs a connection.')}
@@ -207,7 +214,7 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
       </form>
 
       {proposal && (
-        <div role="region" aria-labelledby="sage-proposal" className="on-ink sage-panel mt-7 p-5 pb-6">
+        <div role="region" aria-labelledby="sage-proposal" aria-busy={busy} className="on-ink sage-panel mt-7 p-5 pb-6">
           <p id="sage-proposal" className="font-bold text-sun">The Sage’s tidy-up</p>
           <h3 className="display mt-2 text-5xl">{proposal.recipe.title || 'Untitled recipe'}</h3>
           {proposal.recipe.riddle && <p className="mt-1 text-base whitespace-pre-line text-muted-foreground italic">{proposal.recipe.riddle}</p>}
@@ -216,7 +223,8 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
               proposal.recipe.servings && `serves ${proposal.recipe.servings}`,
               proposal.recipe.prepMinutes && `prep ${proposal.recipe.prepMinutes} min`,
               proposal.recipe.cookMinutes && `cook ${proposal.recipe.cookMinutes} min`,
-            ].filter(Boolean).join(' · ') || 'No servings or times found'}
+              !proposal.recipe.prepMinutes && !proposal.recipe.cookMinutes && estimate > 0 && `about ${estimate} min, added up from the steps`,
+            ].filter(Boolean).join(' · ') || (busy ? '' : 'No servings or times found')}
           </p>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <div>
@@ -228,11 +236,15 @@ function AskTheSage({ update }: { update: (change: (d: E.EditorDraft) => E.Edito
               <ol className="mt-1 space-y-1 text-base">{proposal.recipe.steps.map((l, i) => <li key={i}>{i + 1}. {l}</li>)}</ol>
             </div>
           </div>
-          <p className="mt-3 text-sm text-muted-foreground">The Sage can misread amounts. Check them before you save. {proposal.remaining} tidy-ups left today.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button className="h-11" onClick={onAccept}>Use this recipe</Button>
-            <Button variant="ghost" className="h-11" onClick={() => setProposal(null)}>Discard</Button>
-          </div>
+          {proposal.remaining !== undefined && (
+            <>
+              <p className="mt-3 text-sm text-muted-foreground">The Sage can misread amounts. Check them before you save. {proposal.remaining} tidy-ups left today.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button className="h-11" onClick={onAccept}>Use this recipe</Button>
+                <Button variant="ghost" className="h-11" onClick={() => setProposal(null)}>Discard</Button>
+              </div>
+            </>
+          )}
         </div>
       )}
     </section>

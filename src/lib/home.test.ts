@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { Recipe } from '@/types/recipe';
-import { emptyKind, NO_FILTERS, visibleRecipes } from './home';
+import { emptyKind, NO_FILTERS, totalMinutes, visibleRecipes } from './home';
 
 const recipe = (id: string, over: Partial<Recipe> = {}): Recipe => ({
   id,
@@ -59,4 +59,15 @@ describe('emptyKind', () => {
     expect(emptyKind(all, { ...NO_FILTERS, query: 'paneer' })).toBe('filtered');
     expect(emptyKind(all, { ...NO_FILTERS, cookbookId: 'cb3', query: 'x' })).toBe('filtered');
   });
+});
+
+test('totalMinutes adds up the steps when no time is stated; unknown is not quick', () => {
+  const step = (text: string) => ({ type: 'step' as const, id: text, text });
+  const none = { prepMinutes: 0, cookMinutes: 0 };
+  const chai = recipe('Chai', { ...none, blocks: [step('Boil 3 min'), step('Boil 4 min')] });
+  const plain = recipe('Salad', { ...none, blocks: [step('Toss.')] });
+  expect(totalMinutes(chai)).toEqual({ minutes: 7, about: true });
+  expect(totalMinutes(plain).minutes).toBe(0);
+  expect(totalMinutes(recipe('Dal', { prepMinutes: 5, cookMinutes: 20 }))).toEqual({ minutes: 25, about: false });
+  expect(visibleRecipes([chai, plain], { ...NO_FILTERS, quick: true })).toEqual([chai]);
 });

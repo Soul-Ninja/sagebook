@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { DAILY_CAP, MAX_TEXT, MODEL, onRequestPost, sanitize, unwrap, verifyIdToken, type SageEnv } from '../functions/api/sage/tidy';
+import { DAILY_CAP, MAX_TEXT, MODELS, onRequestPost, START_MS, verifyIdToken, type SageEnv } from '../functions/api/sage/tidy';
 
 const PROJECT = 'demo-sagebook';
 const NOW = Date.UTC(2026, 11, 17, 12);
@@ -19,8 +19,15 @@ function kv() {
   const store = new Map<string, string>();
   return { store, get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => void store.set(k, v) };
 }
+const sse = (...tokens: string[]) =>
+  new ReadableStream<Uint8Array>({
+    start(c) {
+      for (const t of tokens) c.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ response: t })}\n\n`));
+      c.close();
+    },
+  });
 const env = (over: Partial<SageEnv> = {}): SageEnv => ({
-  AI: { run: vi.fn(async () => ({ response: { title: 'Dal', ingredients: ['1 cup lentils'], steps: ['Boil.'], riddle: 'Stir it slow.' } })) },
+  AI: { run: vi.fn(async () => sse('TITLE: Dal\n', 'METHOD:\n1. Boil.')) },
   SAGE_KV: kv(),
   VITE_FIREBASE_PROJECT_ID: PROJECT,
   AUTH_EMULATOR: 'true',
@@ -34,38 +41,6 @@ const post = (body: unknown, token: string | null = emulatorToken()) =>
   });
 
 afterEach(() => vi.useRealTimers());
-
-describe('sanitize', () => {
-  test('keeps the recipe, clamps numbers, strips step numbering', () => {
-    expect(sanitize({ title: '  Dal  ', servings: 4.4, prepMinutes: -3, cookMinutes: 30, ingredients: ['1 cup lentils', '', 7], steps: ['1. Boil', 'Step 2: Serve'], riddle: ' Stir it slow. ' })).toEqual({
-      title: 'Dal',
-      servings: 4,
-      cookMinutes: 30,
-      ingredients: ['1 cup lentils'],
-      steps: ['Boil', 'Serve'],
-      riddle: 'Stir it slow.',
-    });
-  });
-
-  test('no ingredients and no steps is not a recipe', () => {
-    expect(sanitize({ title: 'Hello', ingredients: [], steps: [] })).toBeNull();
-    expect(sanitize('nope')).toBeNull();
-  });
-
-  test('caps list sizes and text length', () => {
-    const r = sanitize({ title: 'x'.repeat(500), ingredients: Array.from({ length: 150 }, () => 'salt'), steps: ['y'.repeat(3000)] })!;
-    expect(r.title).toHaveLength(200);
-    expect(r.ingredients).toHaveLength(100);
-    expect(r.steps[0]).toHaveLength(2000);
-  });
-});
-
-test('unwrap accepts an object, a JSON string or a bare object', () => {
-  expect(unwrap({ response: { a: 1 } })).toEqual({ a: 1 });
-  expect(unwrap({ response: '{"a":1}' })).toEqual({ a: 1 });
-  expect(unwrap({ response: 'not json' })).toBeNull();
-  expect(unwrap({ a: 1 })).toEqual({ a: 1 });
-});
 
 describe('verifyIdToken', () => {
   test('emulator tokens only when the emulator flag is on', async () => {
@@ -100,12 +75,39 @@ describe('verifyIdToken', () => {
 describe('onRequestPost', () => {
   beforeEach(() => vi.useFakeTimers({ now: NOW, toFake: ['Date'] }));
 
-  test('a tidy-up returns the recipe and the calls left today', async () => {
+  test('streams the first model’s answer untouched, with the calls left today', async () => {
     const e = env();
     const res = await onRequestPost({ request: post({ text: 'dal: lentils, boil' }), env: e });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, recipe: { title: 'Dal', ingredients: ['1 cup lentils'], steps: ['Boil.'], riddle: 'Stir it slow.' }, remaining: DAILY_CAP.member - 1 });
-    expect(e.AI!.run).toHaveBeenCalledWith(MODEL, expect.objectContaining({ response_format: expect.objectContaining({ type: 'json_schema' }) }));
+    expect(res.headers.get('x-sage-remaining')).toBe(String(DAILY_CAP.member - 1));
+    expect(await res.text()).toBe('data: {"response":"TITLE: Dal\\n"}\n\ndata: {"response":"METHOD:\\n1. Boil."}\n\n');
+    expect(e.AI!.run).toHaveBeenCalledTimes(1);
+    expect(e.AI!.run).toHaveBeenCalledWith(MODELS[0], expect.objectContaining({ stream: true }));
+  });
+
+  // The slowness bug: the cook saw nothing until the model's last word (84 s for one recipe).
+  test('answers as soon as the model starts, not when it finishes', async () => {
+    let model!: ReadableStreamDefaultController<Uint8Array>;
+    const unfinished = new ReadableStream<Uint8Array>({ start: (c) => void (model = c) });
+    model.enqueue(new TextEncoder().encode('first'));
+    const res = await onRequestPost({ request: post({ text: 'x' }), env: env({ AI: { run: async () => unfinished } }) });
+    const reader = res.body!.getReader();
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe('first');
+    model.enqueue(new TextEncoder().encode('second'));
+    expect(new TextDecoder().decode((await reader.read()).value)).toBe('second');
+    model.close();
+    expect((await reader.read()).done).toBe(true);
+  });
+
+  test('a model that breaks off mid-answer ends the stream with an error, not a short recipe', async () => {
+    let model!: ReadableStreamDefaultController<Uint8Array>;
+    const broken = new ReadableStream<Uint8Array>({ start: (c) => void (model = c) });
+    model.enqueue(new TextEncoder().encode('first'));
+    const res = await onRequestPost({ request: post({ text: 'x' }), env: env({ AI: { run: async () => broken } }) });
+    const reader = res.body!.getReader();
+    await reader.read();
+    model.error(new Error('gone'));
+    await expect(reader.read()).rejects.toThrow();
   });
 
   test.each([
@@ -130,38 +132,35 @@ describe('onRequestPost', () => {
     expect(await res.json()).toEqual({ ok: false, error: 'limit' });
   });
 
-  test('a model error or an unusable answer is ai_failed', async () => {
-    const thrown = env({ AI: { run: vi.fn(async () => { throw new Error("JSON Mode couldn't be met"); }) } });
-    expect((await onRequestPost({ request: post({ text: 'x' }), env: thrown })).status).toBe(502);
-    const empty = env({ AI: { run: vi.fn(async () => ({ response: { title: 'x', ingredients: [], steps: [] } })) } });
-    expect(await (await onRequestPost({ request: post({ text: 'x' }), env: empty })).json()).toEqual({ ok: false, error: 'ai_failed' });
-  });
-
-  test('failed tidy-ups do not use up the daily cap', async () => {
+  test('failed tidy-ups are ai_failed after trying each model, and do not use up the daily cap', async () => {
     const run = vi.fn(async () => { throw new Error('model retired'); });
     const e = env({ AI: { run } });
     const guest = emulatorToken({ firebase: { sign_in_provider: 'anonymous' } });
-    for (let i = 0; i < DAILY_CAP.guest + 2; i++) expect((await onRequestPost({ request: post({ text: 'x' }, guest), env: e })).status).toBe(502);
-    expect(run).toHaveBeenCalledTimes((DAILY_CAP.guest + 2) * 3); // strict, plain, backup model each time
+    for (let i = 0; i < DAILY_CAP.guest + 2; i++) {
+      const res = await onRequestPost({ request: post({ text: 'x' }, guest), env: e });
+      expect(res.status).toBe(502);
+      expect(await res.json()).toEqual({ ok: false, error: 'ai_failed' });
+    }
+    expect(run).toHaveBeenCalledTimes((DAILY_CAP.guest + 2) * MODELS.length);
   });
 
-  test('when strict JSON mode fails, one plain retry is read from prose', async () => {
-    const run = vi.fn()
-      .mockRejectedValueOnce(new Error("JSON Mode couldn't be met"))
-      .mockResolvedValueOnce({ response: 'Here you go:\n```json\n{"title":"Pasta","ingredients":["200 g pasta"],"steps":["Boil."]}\n```' });
+  test.each([
+    ['throws', async () => { throw new Error('retired'); }],
+    ['answers without a stream', async () => ({ response: 'hi' })],
+    ['answers nothing', async () => sse()],
+  ])('the backup model answers when the first %s', async (_name, broken) => {
+    const run = vi.fn().mockImplementationOnce(broken).mockImplementationOnce(async () => sse('ok'));
     const res = await onRequestPost({ request: post({ text: 'x' }), env: env({ AI: { run } }) });
-    expect(run).toHaveBeenCalledTimes(2);
-    expect(run.mock.calls[1]![1]).not.toHaveProperty('response_format');
-    expect(await res.json()).toMatchObject({ ok: true, recipe: { title: 'Pasta', ingredients: ['200 g pasta'] } });
+    expect(res.headers.get('x-sage-model')).toBe(MODELS[1]);
+    expect(await res.text()).toContain('ok');
   });
-});
 
-test('sanitize reads ingredient and step objects as lines', () => {
-  const r = sanitize({
-    title: 'Pasta',
-    ingredients: [{ name: 'pasta', quantity: '200', unit: 'g' }, { item: 'onion', amount: 1 }, '2 tbsp oil'],
-    steps: [{ step: 1, instruction: 'Boil the pasta.' }],
+  test('a model that never starts is given up on after START_MS', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    const run = vi.fn().mockImplementationOnce(() => new Promise(() => {})).mockImplementationOnce(async () => sse('ok'));
+    const pending = onRequestPost({ request: post({ text: 'x' }), env: env({ AI: { run } }) });
+    await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
+    await vi.advanceTimersByTimeAsync(START_MS);
+    expect((await pending).headers.get('x-sage-model')).toBe(MODELS[1]);
   });
-  expect(r?.ingredients).toEqual(['200 g pasta', '1 onion', '2 tbsp oil']);
-  expect(r?.steps).toEqual(['Boil the pasta.']);
 });

@@ -1,0 +1,50 @@
+import { expect, test } from 'vitest';
+import { parseTidy, tokenOf } from './tidy';
+
+const ANSWER = `TITLE: Chicken masala
+SERVES: 2
+PREP: 15 min
+COOK: 45
+RIDDLE: Stir it slow.
+INGREDIENTS:
+- 500 g chicken
+- 1.5 tbsp oil
+METHOD:
+1. Wash the chicken.
+2. Add 1.5 cups water: cover.`;
+
+test('reads every part of the answer', () => {
+  expect(parseTidy(ANSWER)).toEqual({
+    title: 'Chicken masala', servings: 2, prepMinutes: 15, cookMinutes: 45, riddle: 'Stir it slow.',
+    ingredients: ['500 g chicken', '1.5 tbsp oil'],
+    steps: ['Wash the chicken.', 'Add 1.5 cups water: cover.'],
+  });
+});
+
+test('a half-written answer gives the recipe so far', () => {
+  expect(parseTidy('TITLE: Chick')).toBeNull();
+  expect(parseTidy(ANSWER.slice(0, ANSWER.indexOf(' oil')))).toMatchObject({ title: 'Chicken masala', ingredients: ['500 g chicken', '1.5 tbsp'], steps: [] });
+  expect(parseTidy(ANSWER.slice(0, ANSWER.indexOf(' Add 1.5')))!.steps).toEqual(['Wash the chicken.']);
+});
+
+test('copes with markdown, other headings and unknown values', () => {
+  expect(parseTidy('**TITLE:** Dal\nSERVES: unknown\nPREP:\n## Ingredients:\n* 1 cup lentils\n**Steps:**\nStep 1: Boil.')).toEqual({ title: 'Dal', ingredients: ['1 cup lentils'], steps: ['Boil.'] });
+});
+
+test('not a recipe is null; sizes are capped to the recipe schema', () => {
+  expect(parseTidy('NOT A RECIPE')).toBeNull();
+  const big = parseTidy(`TITLE: ${'x'.repeat(500)}\nSERVES: 9999\nINGREDIENTS:\n${'- salt\n'.repeat(150)}METHOD:\n${'1. stir\n'.repeat(90)}`)!;
+  expect(big.title).toHaveLength(200);
+  expect(big.ingredients).toHaveLength(100);
+  expect(big.steps).toHaveLength(60);
+  expect(big.servings).toBeUndefined();
+});
+
+test('tokenOf reads both stream shapes, numbers, and ignores the rest', () => {
+  expect(tokenOf('data: {"response":" hi"}')).toBe(' hi');
+  expect(tokenOf('data: {"response":2}')).toBe('2');
+  expect(tokenOf('data: {"choices":[{"delta":{"content":"yo"}}]}')).toBe('yo');
+  expect(tokenOf('data: {"response":null}')).toBe('');
+  expect(tokenOf('data: [DONE]')).toBe('');
+  expect(tokenOf(': ping')).toBe('');
+});

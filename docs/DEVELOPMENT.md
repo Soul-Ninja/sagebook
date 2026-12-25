@@ -99,7 +99,7 @@ npx wrangler pages dev dist
 ```
 Wrangler is not a project dependency (npx downloads it) and runs the native `workerd` binary, which Windows Smart App Control may block.
 
-**The Sage tidy-up locally.** `npm run dev` serves `/api/sage/tidy` through a dev-only middleware in `vite.config.ts` with an in-memory daily cap and the Auth emulator's tokens. There is no Workers AI in Node, so it answers `not_configured`, unless you start the dev server with `SAGE_FAKE_AI=1` (the `sagebook-dev-fake-sage` launch config, port 5174), which returns a canned answer marked "(sample)" for UI work. For the real model run `npx wrangler pages dev dist --ai AI --kv SAGE_KV` after `npx wrangler login`; this uses your account's daily Workers AI allowance even locally.
+**The Sage tidy-up locally.** `npm run dev` serves `/api/sage/tidy` through a dev-only middleware in `vite.config.ts` with an in-memory daily cap and the Auth emulator's tokens. There is no Workers AI in Node, so it answers `not_configured`, unless you start the dev server with `SAGE_FAKE_AI=1` (the `sagebook-dev-fake-sage` launch config, port 5174), which streams a canned answer marked "(sample)" for UI work. For the real model run `npx wrangler pages dev dist --ai AI --kv SAGE_KV` after `npx wrangler login`; this uses your account's daily Workers AI allowance even locally.
 
 ---
 

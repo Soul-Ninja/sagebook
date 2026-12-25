@@ -36,9 +36,10 @@ export function RecipeCover({ recipe, heading, cloth, imprint, className, titleC
 }
 
 export function MetaLine({ recipe, extra, className }: { recipe: Recipe; extra?: string; className?: string }) {
+  const { minutes, about } = totalMinutes(recipe);
   return (
     <p className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold', className)}>
-      <span className="inline-flex items-center gap-1.5"><Clock aria-hidden className="size-4 stroke-[2.6]" />{totalMinutes(recipe)} min</span>
+      {minutes > 0 && <span className="inline-flex items-center gap-1.5"><Clock aria-hidden className="size-4 stroke-[2.6]" />{about && 'About '}{minutes} min</span>}
       <span className="inline-flex items-center gap-1.5"><Users aria-hidden className="size-4 stroke-[2.6]" />Serves {recipe.baseServings}</span>
       {extra && <span className="min-w-0 truncate text-muted-foreground">{extra}</span>}
     </p>

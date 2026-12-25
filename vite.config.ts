@@ -38,14 +38,23 @@ export default defineConfig({
           run: async (_model: string, input: Record<string, unknown>) => {
             const text = String((input.messages as { content: string }[])[1]?.content ?? '');
             const rows = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-            return {
-              response: {
-                title: `(sample) ${rows[0] ?? 'Recipe'}`,
-                ingredients: rows.filter((l) => /^\d/.test(l)),
-                steps: rows.slice(1).filter((l) => !/^\d/.test(l)),
-                riddle: 'A sample rhyme, not from the AI.',
+            const answer = [
+              `TITLE: (sample) ${rows[0] ?? 'Recipe'}`,
+              'RIDDLE: A sample rhyme, not from the AI.',
+              'INGREDIENTS:',
+              ...rows.filter((l) => /^\d/.test(l)).map((l) => `- ${l}`),
+              'METHOD:',
+              ...rows.slice(1).filter((l) => !/^\d/.test(l)).map((l, i) => `${i + 1}. ${l}`),
+            ].join('\n');
+            const words = answer.split(/(?<=\s)/);
+            return new ReadableStream({
+              async pull(c) {
+                await new Promise((r) => setTimeout(r, 40));
+                const w = words.shift();
+                c.enqueue(new TextEncoder().encode(w === undefined ? 'data: [DONE]\n\n' : `data: ${JSON.stringify({ response: w })}\n\n`));
+                if (w === undefined) c.close();
               },
-            };
+            });
           },
         };
         server.middlewares.use('/api/sage/tidy', async (req, res, next) => {
@@ -65,7 +74,8 @@ export default defineConfig({
             const r = await fn.onRequestPost({ request, env });
             res.statusCode = r.status;
             r.headers.forEach((v, k) => res.setHeader(k, v));
-            res.end(await r.text());
+            if (r.body) for await (const chunk of r.body) res.write(chunk);
+            res.end();
           } catch (e) {
             next(e);
           }

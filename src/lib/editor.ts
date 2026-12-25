@@ -5,7 +5,8 @@ import { parseIngredientLine } from '@/engine/units';
 import { recipeDraftSchema } from '@/schemas/recipe';
 import type { Block, Ingredient, Recipe, RecipeDraft, ScaleMode, TasteTag } from '@/types/recipe';
 import type { ImportError, ImportResult } from '../../functions/api/import';
-import type { TidiedRecipe, TidyError } from '../../functions/api/sage/tidy';
+import type { TidyError } from '../../functions/api/sage/tidy';
+import type { TidiedRecipe } from './tidy';
 
 export interface EditorIngredient extends Ingredient {
   line: string; // what the cook typed: "1½ cups flour, sifted"
@@ -330,7 +331,8 @@ export function applyTidy(d: EditorDraft, r: TidiedRecipe): EditorDraft {
   return { ...next, riddle: (d.riddle ?? '').trim() ? d.riddle : (r.riddle ?? d.riddle ?? '') };
 }
 
-const TIDY_ERRORS: Record<TidyError | 'unreachable', string> = {
+const TIDY_ERRORS: Record<TidyError | 'unreachable' | 'stopped', string> = {
+  stopped: '',
   bad_request: 'Paste some recipe text first.',
   too_long: 'That text is too long for the Sage. Paste just the recipe part.',
   unauthorized: 'The Sage could not confirm who you are. Reload the page and try again.',
@@ -340,7 +342,7 @@ const TIDY_ERRORS: Record<TidyError | 'unreachable', string> = {
   unreachable: "Couldn't reach the Sage. Check your connection.",
 };
 
-export const tidyErrorMessage = (error: TidyError | 'unreachable') => TIDY_ERRORS[error];
+export const tidyErrorMessage = (error: TidyError | 'unreachable' | 'stopped') => TIDY_ERRORS[error];
 
 const IMPORT_ERRORS: Record<ImportError | 'unreachable', string> = {
   bad_url: "That isn't a web link.",

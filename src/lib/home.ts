@@ -1,5 +1,6 @@
 // CookbookHome logic: client-side search and filters over the user's cached recipes (docs/UI-PLAN.md §2).
 import type { Recipe } from '@/types/recipe';
+import { estimateMinutes } from './duration';
 
 export interface HomeFilters {
   query: string;
@@ -11,7 +12,17 @@ export interface HomeFilters {
 export const QUICK_MINUTES = 30;
 export const NO_FILTERS: HomeFilters = { query: '', cookbookId: null, quick: false, makeAhead: false };
 
-export const totalMinutes = (r: Recipe) => r.prepMinutes + r.cookMinutes;
+/** Prep + cook; when the recipe states neither, the times named in its steps (`about`). 0 = unknown. */
+export function totalMinutes(r: Recipe): { minutes: number; about: boolean } {
+  const stated = r.prepMinutes + r.cookMinutes;
+  if (stated) return { minutes: stated, about: false };
+  return { minutes: estimateMinutes(r.blocks.flatMap((b) => (b.type === 'step' ? b.text : []))), about: true };
+}
+/** Unknown is not quick. */
+const isQuick = (r: Recipe) => {
+  const { minutes } = totalMinutes(r);
+  return minutes > 0 && minutes <= QUICK_MINUTES;
+};
 export const liveRecipes = (recipes: Recipe[]) => recipes.filter((r) => !r.deleted);
 
 function searchText(r: Recipe): string {
@@ -26,7 +37,7 @@ export function visibleRecipes(recipes: Recipe[], f: HomeFilters): Recipe[] {
     .filter(
       (r) =>
         (!f.cookbookId || r.cookbookId === f.cookbookId) &&
-        (!f.quick || totalMinutes(r) <= QUICK_MINUTES) &&
+        (!f.quick || isQuick(r)) &&
         (!f.makeAhead || r.holdsWell) &&
         (!words.length || words.every((w) => searchText(r).includes(w))),
     )
