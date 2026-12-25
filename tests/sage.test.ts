@@ -183,6 +183,13 @@ describe('ask', () => {
     expect(messages[3]!.content).toBe('CURRENT RECIPE:\nTITLE: Dal\n\nTHE COOK SAYS:\nless salt');
   });
 
+  test('on a blank recipe the model is told to write one, not to ask first', async () => {
+    const e = env();
+    await ask({ recipe: ' ', messages: [cook('chicken curry')] }, e);
+    const { messages } = vi.mocked(e.AI!.run).mock.calls[0]![1] as { messages: { content: string }[] };
+    expect(messages[1]!.content).toMatch(/write the full recipe now[\s\S]*THE COOK SAYS:\nchicken curry$/);
+  });
+
   test('has its own daily cap, apart from tidy-ups', async () => {
     const e = env();
     await onRequestPost({ request: post({ text: 'x' }), env: e });
