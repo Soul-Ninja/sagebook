@@ -1,14 +1,22 @@
 // Kitchen World writes: the public cook profile and publishing a recipe. Un-publishing lives in
 // recipes.ts, because deleting a recipe does it too.
-import { collection, deleteDoc, deleteField, doc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
-import { forkCopy, postSnapshot } from '@/lib/world';
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from 'firebase/firestore';
+import { forkCopy, nextPublish, postSnapshot } from '@/lib/world';
 import { db } from '@/services/firebase';
-import { commit, newRecipeId, saveRecipe } from '@/services/recipes';
-import type { Post, Profile, ProfileDraft, Recipe } from '@/types/recipe';
+import { commit, newRecipeId, saveRecipe, type CommitResult } from '@/services/recipes';
+import type { Post, Profile, ProfileDraft, PublishLimit, Recipe, ReportReason } from '@/types/recipe';
 
-/** Publishes the recipe exactly as saved, under the cook's profile. Rejected if the recipe changed meanwhile. */
-export function publishRecipe(recipe: Recipe, profile: Profile) {
+/**
+ * Publishes the recipe exactly as saved, under the cook's profile. 'limit' = none left today; 'blocked' = a
+ * moderator stopped this recipe or cook. Throws on anything else, e.g. the recipe changed meanwhile.
+ */
+export async function publishRecipe(recipe: Recipe, profile: Profile): Promise<CommitResult | 'limit' | 'blocked'> {
+  const limitRef = doc(db, 'limits', recipe.authorId);
+  const last = (await getDocFromServer(limitRef)).data() as PublishLimit | undefined;
+  const slot = nextPublish(last, Date.now());
+  if (!slot) return 'limit';
   const batch = writeBatch(db);
+  batch.set(limitRef, { postId: recipe.id, at: serverTimestamp(), since: slot.newWindow ? serverTimestamp() : last!.since, count: slot.count });
   batch.update(doc(db, 'recipes', recipe.id), { published: true, updatedAt: serverTimestamp() });
   batch.set(doc(db, 'posts', recipe.id), {
     ...postSnapshot(recipe),
@@ -18,8 +26,18 @@ export function publishRecipe(recipe: Recipe, profile: Profile) {
     updatedAt: serverTimestamp(),
     hidden: false,
   });
-  return commit(batch.commit());
+  try {
+    return await commit(batch.commit());
+  } catch (e) {
+    const blocks = await Promise.all([recipe.id, recipe.authorId].map((id) => getDoc(doc(db, 'blocked', id))));
+    if (blocks.some((b) => b.exists())) return 'blocked';
+    throw e;
+  }
 }
+
+/** One report per person per recipe: a second one replaces the first. */
+export const sendReport = (postId: string, uid: string, reason: ReportReason, note: string) =>
+  commit(setDoc(doc(db, 'reports', `${postId}_${uid}`), { postId, reporterId: uid, reason, note, createdAt: serverTimestamp() }));
 
 /** Saves a private copy, then counts the save. The count is a courtesy: if it fails, the copy is still theirs. */
 export async function saveCopy(post: Post, uid: string, cookbookId: string) {

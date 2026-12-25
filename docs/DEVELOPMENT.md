@@ -40,6 +40,17 @@ Fill in `.env.local` with your Firebase web app config and Cloudinary preset (ne
 4. **The Sage (Phase 4A, optional):** under the project's **Settings → Bindings** add (a) **Workers AI** with variable name `AI`, and (b) a **KV namespace** with variable name `SAGE_KV` (create one first under **Storage & Databases → KV**, e.g. `sagebook-sage`). Both are free-tier and need no card or API key. Redeploy after adding them. Without them `/api/sage/tidy` answers `not_configured` and the editor says the Sage isn't switched on.
 5. **Do not** add a `public/404.html` file — Cloudflare Pages automatically serves `index.html` for unknown routes (SPA deep-link fallback) only when no `404.html` exists at the root.
 
+### Opening the World (Phase 5 launch checklist, in this order)
+1. Read `/terms` and `/privacy` (`src/pages/Legal.tsx`) and correct anything you don't agree with. They promise to delete an account on request: do that in the Firebase console (Authentication, then the user's documents and Cloudinary photos).
+2. Deploy rules and indexes: `npx firebase deploy --only firestore --project <id>`. Wait until both indexes show **Enabled** (Firestore → Indexes).
+3. Set up the moderation key (below) and run `npm run moderate` once.
+4. In Cloudflare Pages (Production variables) set `VITE_CONTACT_EMAIL` to an address you're happy to make public and `VITE_WORLD_OPEN` to `true`, then redeploy. Set it back to `false` and redeploy to close the World again.
+
+### Moderating the World
+1. Firebase console → Project settings → Service accounts → **Generate new private key**. This key can read and change everything in the database: never commit, send or upload it.
+2. Save it as `.sagebook/admin-key.json` in your user folder (or point `SAGEBOOK_ADMIN_KEY` at it).
+3. `npm run moderate` lists open reports; `npm run moderate help` lists the commands (`hide`, `unhide`, `dismiss`, `block`, `unblock`). To try it on the emulator, set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`.
+
 ### Cloudinary
 1. Create an **unsigned upload preset** with fixed dimensions/compression settings so uploads don't rely on on-the-fly URL transformations.
 2. Put your cloud name and preset name in `.env.local` (`VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`).

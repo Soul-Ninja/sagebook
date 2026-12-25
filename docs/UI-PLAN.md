@@ -53,7 +53,7 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 - Focus: route change moves focus to the page `<h1>`; sticky bottom nav must never cover the focused control (`rule/keyboard-complete-flow`, WCAG 2.4.11).
 
 ### Routes
-`/` Home · `/?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/r/:id/share` (5A) · `/world` the feed, `/world/:id` a shared recipe, `/u/:uid` a cook's page (5B, development only until 5D) · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:starterId` (a starter recipe from the Sagebook kitchen: read and scale it; **Save to my cookbook** copies it into the default cookbook and opens the copy). Back button always works (no history-pushing buttons).
+`/` Home · `/?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/r/:id/share` (5A) · `/world` the feed, `/world/:id` a shared recipe, `/u/:uid` a cook's page, `/terms`, `/privacy` (Phase 5, off on the live site until `VITE_WORLD_OPEN`) · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:starterId` (a starter recipe from the Sagebook kitchen: read and scale it; **Save to my cookbook** copies it into the default cookbook and opens the copy). Back button always works (no history-pushing buttons).
 
 ---
 
@@ -175,6 +175,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 | `Share with the world` *(5A, development only until 5D)* | Publishes a public copy | Link to `/r/:id/share`: guests are sent to claim their account, a cook without a profile makes one first, then a full preview of what strangers see; a recipe with a source link needs "This is my own version" ticked. |
 | `Save to my cookbook` *(5C, on `/world/:id`)* | A private, editable copy with "Based on a recipe by …" | One cookbook: saves at once. Several: pick one from a menu. Opens the copy; after that the button reads "Saved. Open your copy". |
 | `Like` *(5C)* | Heart and count, taken back by tapping again | Answers at once; guests are told liking needs a Google account. Authors see the counts only. |
+| `Report` *(5D, on `/world/:id`)* | Sends a reason and optional note to the moderator | Dialog; a second report replaces the first. Not shown on your own recipe. |
 | `Stop sharing` | Removes the public copy; the recipe stays | No confirmation (sharing again is possible). Deleting a shared recipe does the same; restoring brings it back private. |
 | `Start cooking` | Opens Cooking Mode with current servings and taste | Link to `/cook/:id`. |
 

@@ -82,7 +82,8 @@ export function CookPage({ uid }: { uid: string }) {
   const feed = useFeed(uid);
   const cloths = feedCloths(feed.posts);
 
-  if (status === 'ready' && !profile) {
+  // 'error' = the rules refused it: a moderator blocked this cook.
+  if (status === 'error' || (status === 'ready' && !profile)) {
     return (
       <>
         <PageTitle>Cook not found</PageTitle>

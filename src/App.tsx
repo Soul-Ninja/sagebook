@@ -7,6 +7,7 @@ import { WORLD_OPEN } from '@/lib/world';
 import CookbookHome from '@/pages/CookbookHome';
 import { CookingSession, CookTab } from '@/pages/CookingMode';
 import DeletedRecipes from '@/pages/DeletedRecipes';
+import { Privacy, Terms } from '@/pages/Legal';
 import RecipeDetail, { PostDetail, StarterDetail } from '@/pages/RecipeDetail';
 import RecipeEditorPage from '@/pages/RecipeEditor';
 import Settings from '@/pages/Settings';
@@ -38,6 +39,10 @@ function Page() {
       return WORLD_OPEN ? <ShareRecipe key={id} recipeId={id} /> : <NotFound />;
     case 'world':
       return WORLD_OPEN ? <World /> : <NotFound />;
+    case 'terms':
+      return WORLD_OPEN ? <Terms /> : <NotFound />;
+    case 'privacy':
+      return WORLD_OPEN ? <Privacy /> : <NotFound />;
     case 'post':
       return WORLD_OPEN ? <PostDetail key={id} postId={id} /> : <NotFound />;
     case 'cookProfile':

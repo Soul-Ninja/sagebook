@@ -38,6 +38,9 @@ flowchart LR
 - **`profiles/{uid}`** *(Phase 5)*: `displayName` (≤ 60), `bio?` (≤ 280), `photoUrl?` (Cloudinary), `createdAt`. Public, so it never holds the email (that is `users/{uid}`).
 - **`posts/{recipeId}`** *(Phase 5)*: the public copy of a published recipe (`postSnapshot()` in `src/lib/world.ts`: everything except `cookbookId`, `deleted`, `published`; `forkedFrom` is kept as credit) plus `authorName`, `authorPhoto?`, `publishedAt`, `updatedAt`, `hidden`.
   - **`likes/{uid}`** and **`saves/{uid}`**: `{ createdAt }`, one document per account, counted with `count()` (1 read per 1,000). There is no counter field, so nobody can push a number up beyond one per account. Both survive un-publishing, so sharing again brings the numbers back.
+- **`reports/{postId}_{uid}`** *(Phase 5D)*: `postId`, `reporterId`, `reason` (`spam | not_food | offensive | copied | other`), `note` (≤ 500), `createdAt`. One per person per recipe.
+- **`blocked/{recipeId or uid}`** *(Phase 5D)*: `at`. Written only by `scripts/moderate.mjs`.
+- **`limits/{uid}`** *(Phase 5D)*: `postId`, `at`, `since`, `count`: the cook's publishes in the current day.
 - **`events/{eventId}`**:
   - `id`, `ownerId`, `name`, `type` (`'party' | 'wedding' | 'gathering'`), `guestCount`
   - `menuItems`: array of `{ recipeId?: string; inspiration?: { title: string; venue?: string; notes?: string }; course: string; servingsPerGuest: number }`
@@ -116,6 +119,9 @@ The header of `firestore.rules` lists every allowed query; anything else is reje
 - **`posts/{id}/likes`, `/saves`**: anyone reads (needed by `count()`); each account writes only its own, on a visible post. Liking needs a Google-linked account; saving also counts guests. A like can be taken back, a save can't.
 - **Saving a copy (`saveCopy()`)**: a normal private recipe with fresh ids and `forkedFrom: { recipeId, authorId }` pointing at the post. The save count is written separately, so a failed count never costs the cook their copy.
 - **Reading posts (`src/hooks/useWorld.ts`)**: `useFeed()` pages 10 at a time by cursor (`hidden == false`, optionally `authorId ==`, newest first) and needs the two composite indexes in `firestore.indexes.json` (the emulator doesn't enforce them, production does). Posts come from strangers and rules can't look inside `blocks`, so every post goes through `postSchema` before it is shown; malformed ones are skipped. Loaded pages stay in memory and the history entry remembers the opened post, so Back returns to the same place.
+- **`reports`**: any signed-in visitor (guests too) writes their own on a visible post; clients can never read them.
+- **`blocked`**: a post can't be created while its recipe id or its author's uid is here, so stopping and sharing again can't bring a hidden recipe back. A blocked cook's `profiles` document is readable only by them.
+- **`limits`**: creating a post requires writing this document in the same batch, for that very recipe, at most 20 times per day window (`SHARES_PER_DAY` in `src/lib/world.ts` must match). Edits aren't limited: offline edits arrive together and refusing them would lose work.
 - **`events`**: owner-only.
 - **Validation**: strict field allow-lists, types, ranges and string/list size caps on create **and** update. Rules can't loop, so the contents of `blocks`, `canonicalIds`, `collaboratorIds`, `menuItems` and `prepSchedule` are only size-capped and are validated client-side by Zod.
 - **Not yet covered (denied)**: `invites`, token holders reading a shared cookbook's recipes, collaborators leaving a cookbook, and hard-deleting recipes during account merge (Phase 3 decision).

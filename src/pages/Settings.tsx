@@ -1,4 +1,5 @@
 import { ProfileForm } from '@/components/CookProfile';
+import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -122,7 +123,13 @@ export default function Settings() {
       </Section>
 
       <Section id="about" title="About">
-        <p className="text-sm text-muted-foreground">Sagebook — your personal cookbook. Interim interface (Phase 1A).</p>
+        <p className="text-sm text-muted-foreground">Sagebook, your personal cookbook.</p>
+        {WORLD_OPEN && (
+          <p className="mt-1 flex gap-6">
+            <Link href="/terms" className="inline-flex min-h-11 items-center underline">Terms of Use</Link>
+            <Link href="/privacy" className="inline-flex min-h-11 items-center underline">Privacy</Link>
+          </p>
+        )}
       </Section>
     </>
   );

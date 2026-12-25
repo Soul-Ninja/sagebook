@@ -1,8 +1,8 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { STARTERS, starterCopy } from '@/data/starters';
 import { postSchema } from '@/schemas/recipe';
 import { recipeDraftSchema } from '@/schemas/recipe';
-import { adaptedFrom, forkCopy, postSnapshot, thumbUrl } from './world';
+import { adaptedFrom, forkCopy, nextPublish, postSnapshot, thumbUrl } from './world';
 
 describe('postSnapshot', () => {
   const recipe = { ...starterCopy(STARTERS[0]!, 'r1', 'u1', 'secret-cookbook'), forkedFrom: { recipeId: 'x', authorId: 'y' } };
@@ -48,6 +48,16 @@ test('forkCopy makes a private, valid recipe that credits the original and nothi
   expect(copy.blocks[0]!.id).not.toBe(post.blocks[0]!.id);
 });
 
+test('nextPublish counts to 20 in a day, then waits for the next one', () => {
+  const at = (s: number) => ({ seconds: s, nanoseconds: 0 });
+  const used = (count: number) => ({ postId: 'r', at: at(1000), since: at(1000), count });
+  const hours = (h: number) => (1000 + h * 3600) * 1000;
+  expect(nextPublish(undefined, 0)).toEqual({ count: 1, newWindow: true });
+  expect(nextPublish(used(19), hours(1))).toEqual({ count: 20, newWindow: false });
+  expect(nextPublish(used(20), hours(23))).toBeNull();
+  expect(nextPublish(used(20), hours(25))).toEqual({ count: 1, newWindow: true });
+});
+
 test('thumbUrl asks Cloudinary for a smaller copy', () => {
   expect(thumbUrl('https://res.cloudinary.com/demo/image/upload/v1/a.jpg', 900)).toBe('https://res.cloudinary.com/demo/image/upload/c_limit,w_900,q_auto/v1/a.jpg');
 });
@@ -57,5 +67,23 @@ describe('adaptedFrom', () => {
     expect(adaptedFrom({ type: 'url', url: 'https://www.example.com/dal?x=1' })).toEqual({ site: 'example.com', url: 'https://www.example.com/dal?x=1' });
     expect(adaptedFrom({ type: 'youtube', url: 'https://youtu.be/dQw4w9WgXcQ' })?.site).toBe('youtu.be');
     expect(adaptedFrom({ type: 'original' })).toBeNull();
+  });
+});
+
+describe('WORLD_OPEN', () => {
+  const openWith = async (env: Record<string, string>) => {
+    vi.resetModules();
+    vi.stubEnv('DEV', false);
+    for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
+    const { WORLD_OPEN } = await import('./world');
+    vi.unstubAllEnvs();
+    return WORLD_OPEN;
+  };
+
+  test('the live site stays closed without both the switch and a contact address', async () => {
+    expect(await openWith({ VITE_WORLD_OPEN: '', VITE_CONTACT_EMAIL: '' })).toBe(false);
+    expect(await openWith({ VITE_WORLD_OPEN: 'true', VITE_CONTACT_EMAIL: '' })).toBe(false);
+    expect(await openWith({ VITE_WORLD_OPEN: 'false', VITE_CONTACT_EMAIL: 'hi@example.com' })).toBe(false);
+    expect(await openWith({ VITE_WORLD_OPEN: 'true', VITE_CONTACT_EMAIL: 'hi@example.com' })).toBe(true);
   });
 });

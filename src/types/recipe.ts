@@ -151,6 +151,17 @@ export interface Post extends Omit<Recipe, 'cookbookId' | 'deleted' | 'published
   hidden: boolean;
 }
 
+// reports/{postId}_{uid}
+export type ReportReason = 'spam' | 'not_food' | 'offensive' | 'copied' | 'other';
+
+/** limits/{uid}: how many recipes the cook has published since `since`. */
+export interface PublishLimit {
+  postId: string;
+  at: Timestamp;
+  since: Timestamp;
+  count: number;
+}
+
 // events/{eventId}
 export type EventType = 'party' | 'wedding' | 'gathering';
 

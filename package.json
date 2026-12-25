@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "test:rules": "firebase emulators:exec --only firestore --project demo-sagebook \"vitest run --config vitest.rules.config.ts\"",
+    "moderate": "node scripts/moderate.mjs",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-sagebook"
   },
   "dependencies": {

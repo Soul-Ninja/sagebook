@@ -27,6 +27,7 @@ import { useRecipe } from '@/hooks/useCookbook';
 import { useCookbooks } from '@/hooks/useCookbooks';
 import { useOnline } from '@/hooks/useOnline';
 import { navigate } from '@/hooks/useRoute';
+import { Contact } from '@/pages/Legal';
 import { usePost } from '@/hooks/useWorld';
 import { useScalerView } from '@/hooks/useScalerView';
 import { clockText } from '@/lib/editor';
@@ -234,6 +235,12 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
           {starter && <p className={cn('mt-3 text-sm', jacket ? 'opacity-80' : 'text-muted-foreground')}>Saving makes your own copy to edit and cook hands‑free.</p>}
         </div>
       </header>
+
+      {post?.hidden && (
+        <div role="status" className="tone-note mb-6 rounded-lg p-3" data-tone="pink">
+          <p>A moderator hid this recipe, so only you can see this page. If you think that's a mistake, write to <Contact />.</p>
+        </div>
+      )}
 
       {recipe.deleted && (
         <div role="status" className="tone-note mb-6 rounded-lg p-3" data-tone="pink">

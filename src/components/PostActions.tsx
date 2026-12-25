@@ -2,6 +2,7 @@ import { BookmarkCheck, BookmarkPlus, ChevronDown, Heart } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
+import { ReportDialog } from '@/components/ReportDialog';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useUser } from '@/hooks/useAuth';
@@ -59,7 +60,7 @@ export function SaveCopyButton({ post, cookbooks, className }: { post: Post; coo
   );
 }
 
-/** Heart and counts. Authors see the counts only; a guest who taps the heart is told how to like. */
+/** Heart, counts and Report. Authors see the counts only; a guest who taps the heart is told how to like. */
 export function LikeBar({ post }: { post: Post }) {
   const user = useUser();
   const { liked, likes, saves } = usePostCounts(post.id, user.uid);
@@ -85,6 +86,7 @@ export function LikeBar({ post }: { post: Post }) {
           </button>
         )}
         {saves !== null && saves > 0 && <span>Saved by {people(saves, 'cook', 'cooks')}</span>}
+        {!isAuthor && <ReportDialog post={post} />}
       </div>
       {guestNote && <p role="status" className="text-sm">Liking needs a Google account. <Link href="/settings" className="inline-flex min-h-11 items-center underline">Claim your account</Link></p>}
     </div>

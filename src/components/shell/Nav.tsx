@@ -19,7 +19,7 @@ const NAV: NavItem[] = [
   ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: Globe, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
   { href: '/new', label: 'Add recipe', icon: CirclePlus, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
-  { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings'] },
+  { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings', 'terms', 'privacy'] },
 ];
 
 export interface NavStatus {

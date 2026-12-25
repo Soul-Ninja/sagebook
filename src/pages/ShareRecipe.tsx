@@ -14,7 +14,8 @@ import { useOnline } from '@/hooks/useOnline';
 import { useProfile } from '@/hooks/useProfile';
 import { navigate } from '@/hooks/useRoute';
 import { lineOf } from '@/lib/editor';
-import { adaptedFrom } from '@/lib/world';
+import { adaptedFrom, SHARES_PER_DAY } from '@/lib/world';
+import { Contact } from '@/pages/Legal';
 import { RecipeBlocks } from '@/pages/RecipeDetail';
 import { publishRecipe } from '@/services/world';
 import type { Profile, Recipe } from '@/types/recipe';
@@ -25,6 +26,9 @@ export default function ShareRecipe({ recipeId }: { recipeId: string }) {
   const online = useOnline();
   const { recipe, status } = useRecipe(recipeId);
   const { profile, status: profileStatus } = useProfile(user.uid);
+  // Publishing marks the recipe shared on this device before the server agrees; keep the preview (and its
+  // error message) on screen until it has answered.
+  const [busy, setBusy] = useState(false);
   const back = `/r/${encodeURIComponent(recipeId)}`;
   const backLink = <Link href={back} className="mt-3 inline-flex min-h-11 items-center underline underline-offset-4">Back to the recipe</Link>;
 
@@ -45,7 +49,7 @@ export default function ShareRecipe({ recipeId }: { recipeId: string }) {
           <Button asChild className="mt-4 h-11"><Link href="/settings">Go to account settings</Link></Button>
           <div>{backLink}</div>
         </>
-      ) : recipe?.published ? (
+      ) : recipe?.published && !busy ? (
         <>
           <p>"{recipe.title}" is shared. Changes you save show up for everyone.</p>
           {backLink}
@@ -69,17 +73,17 @@ export default function ShareRecipe({ recipeId }: { recipeId: string }) {
           <ProfileForm profile={null} submitLabel="Save and preview" />
         </section>
       ) : (
-        <Preview recipe={recipe} profile={profile} back={back} />
+        <Preview recipe={recipe} profile={profile} back={back} busy={busy} setBusy={setBusy} />
       )}
     </>
   );
 }
 
-function Preview({ recipe, profile, back }: { recipe: Recipe; profile: Profile; back: string }) {
+function Preview({ recipe, profile, back, busy, setBusy }: { recipe: Recipe; profile: Profile; back: string; busy: boolean; setBusy: (busy: boolean) => void }) {
   const online = useOnline();
   const [own, setOwn] = useState(false);
   const [asked, setAsked] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<'limit' | 'blocked' | null>(null);
   const origin = adaptedFrom(recipe.source);
   const groups = recipe.blocks.filter((b) => b.type === 'ingredient_group').length;
   const needsConfirm = origin !== null || recipe.forkedFrom !== undefined || recipe.source.type !== 'original';
@@ -88,8 +92,14 @@ function Preview({ recipe, profile, back }: { recipe: Recipe; profile: Profile; 
     setAsked(true);
     if (busy || (needsConfirm && !own)) return;
     setBusy(true);
+    setRefused(null);
     try {
       const result = await publishRecipe(recipe, profile);
+      if (result === 'limit' || result === 'blocked') {
+        setRefused(result);
+        setBusy(false);
+        return;
+      }
       navigate(back);
       toastCommit(result, `Shared "${recipe.title}" with the world`);
     } catch {
@@ -140,6 +150,12 @@ function Preview({ recipe, profile, back }: { recipe: Recipe; profile: Profile; 
             </label>
             {asked && !own && <p id="own-error" role="alert" className="text-sm text-destructive">Confirm this is your own version before sharing it.</p>}
           </div>
+        )}
+        <p className="mb-4 max-w-2xl text-sm text-muted-foreground">Sharing follows the <Link href="/terms" className="underline">Terms of Use</Link> and <Link href="/privacy" className="underline">Privacy page</Link>. Other cooks can save and change their own copies, with a credit to you.</p>
+        {refused && (
+          <p role="alert" className="mb-4 max-w-2xl text-destructive">
+            {refused === 'limit' ? `You've shared ${SHARES_PER_DAY} recipes in the last day. Try again tomorrow.` : <>A moderator has stopped this recipe, or your account, from sharing. If you think that's a mistake, write to <Contact />.</>}
+          </p>
         )}
         <div className="flex flex-wrap gap-3">
           <Button className="h-12 px-8 text-base" disabled={!online || busy} aria-busy={busy} onClick={onPublish}>{busy ? 'Sharing…' : 'Share with the world'}</Button>

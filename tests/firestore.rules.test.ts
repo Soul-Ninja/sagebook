@@ -309,8 +309,11 @@ describe('profiles and posts (Phase 5)', () => {
     const { cookbookId: _private, ...copy } = recipe();
     return { ...copy, authorName: 'Alice', publishedAt: serverTime(), hidden: false, ...over };
   };
-  const publish = (f: Db, over: Record<string, unknown> = {}) => {
+  /** The client's publish batch, with the next daily slot (`slot: null` leaves it out). */
+  const publish = async (f: Db, over: Record<string, unknown> = {}, slot: Record<string, unknown> | null = {}) => {
     const batch = f.batch();
+    const last = (await f.doc('limits/alice').get().catch(() => null))?.data();
+    if (slot) batch.set(f.doc('limits/alice'), { postId: 'r1', at: serverTime(), since: last?.since ?? serverTime(), count: (last?.count ?? 0) + 1, ...slot });
     batch.update(f.doc('recipes/r1'), touch({ published: true }));
     batch.set(f.doc('posts/r1'), post(over));
     return batch.commit();
@@ -452,6 +455,65 @@ describe('profiles and posts (Phase 5)', () => {
     await assertSucceeds(db('bob').doc('posts/r1/saves/bob').set(mark));
     await assertFails(db('bob').doc('posts/r1/saves/other').set(mark));
     await assertFails(db('bob').doc('posts/r1/saves/bob').delete());
+  });
+
+  const admin = (path: string, data: Record<string, unknown>) => env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(path).set(data));
+
+  test('a hidden recipe cannot come back by stopping and sharing again', async () => {
+    await seedProfile();
+    const f = google('alice');
+    await publish(f);
+    await hide();
+    await admin('blocked/r1', { at: past });
+    await assertSucceeds(withdraw(f));
+    await assertFails(publish(f));
+    await assertSucceeds(f.doc('blocked/r1').get());
+    await assertFails(f.doc('blocked/r1').delete());
+    await assertFails(f.doc('blocked/bob').set({ at: serverTime() }));
+  });
+
+  test('a blocked cook cannot share, and their profile is hidden from others', async () => {
+    await seedProfile();
+    await admin('blocked/alice', { at: past });
+    await assertFails(publish(google('alice')));
+    await assertFails(db('bob').doc('profiles/alice').get());
+    await assertSucceeds(google('alice').doc('profiles/alice').get());
+  });
+
+  test('publishing spends one of 20 daily slots, which cannot be skipped, faked or reset early', async () => {
+    await seedProfile();
+    const f = google('alice');
+    const now = firebase.firestore.Timestamp.now();
+    const longAgo = firebase.firestore.Timestamp.fromMillis(Date.now() - 25 * 3_600_000);
+    await assertFails(publish(f, {}, null));
+    await assertFails(publish(f, {}, { postId: 'other' }));
+    await assertFails(publish(f, {}, { count: -5 }));
+    await admin('limits/alice', { postId: 'r1', at: now, since: now, count: 20 });
+    await assertFails(publish(f)); // the 21st
+    await assertFails(publish(f, {}, { since: serverTime(), count: 1 }));
+    await assertFails(f.doc('limits/alice').delete());
+    await assertFails(google('bob').doc('limits/alice').get());
+    await admin('limits/alice', { postId: 'r1', at: now, since: now, count: 19 });
+    await assertSucceeds(publish(f)); // the 20th
+    await withdraw(f);
+    await admin('limits/alice', { postId: 'r1', at: longAgo, since: longAgo, count: 20 });
+    await assertSucceeds(publish(f, {}, { since: serverTime(), count: 1 })); // a new day
+  });
+
+  test('reports: one per person per visible recipe, never readable', async () => {
+    await seedProfile();
+    await publish(google('alice'));
+    const report = (over: Record<string, unknown> = {}) => ({ postId: 'r1', reporterId: 'bob', reason: 'spam', note: '', createdAt: serverTime(), ...over });
+    const mine = db('bob').doc('reports/r1_bob');
+    await assertSucceeds(mine.set(report()));
+    await assertSucceeds(mine.set(report({ reason: 'other', note: 'x'.repeat(500) })));
+    await assertFails(mine.get());
+    await assertFails(mine.delete());
+    await assertFails(google('alice').collection('reports').get());
+    await assertFails(db('bob').doc('reports/r1_bob2').set(report()));
+    for (const over of [{ reason: 'meh' }, { note: 'x'.repeat(501) }, { reporterId: 'carol' }, { createdAt: past }, { extra: 1 }]) await assertFails(mine.set(report(over)));
+    await assertFails(db('bob').doc('reports/none_bob').set(report({ postId: 'none' })));
+    await assertFails(db().doc('reports/r1_bob').set(report()));
   });
 
   test('a shared copy must carry its credit', async () => {

@@ -106,6 +106,17 @@ rules_version = '2';
 //   createdAt: timestamp (== request.time)
 //   Both are read with count(), so nobody can inflate a number beyond one per account.
 //
+// reports/{postId}_{uid}            one per person per recipe; written, never read, by clients
+//   postId, reporterId: string; reason: 'spam'|'not_food'|'offensive'|'copied'|'other'
+//   note: string (≤ 500); createdAt: timestamp (== request.time)
+//
+// blocked/{recipeId or uid}         written only by scripts/moderate.mjs: that recipe, or that cook,
+//                                   can't be published (again), and a blocked cook's profile is hidden
+//
+// limits/{uid}                      at most 20 publishes a day; every publish must write it
+//   postId: the recipe published; at: == request.time; since: start of the window; count: int
+//   Edits aren't limited: a queue of offline edits arrives at once and must not be refused.
+//
 // Not yet covered (denied by default): invites, token-based reads of a shared
 // cookbook's recipes, collaborators leaving a cookbook (all Phase 3).
 // ===============================================================
@@ -309,6 +320,16 @@ service cloud.firestore {
         && d.prepSchedule is list && d.prepSchedule.size() <= 500;
     }
 
+    function blockedPath(id) {
+      return /databases/$(database)/documents/blocked/$(id);
+    }
+
+    // This request also spends one of the cook's daily publishes, on this very recipe.
+    function spendsPublish(recipeId) {
+      let slot = getAfter(/databases/$(database)/documents/limits/$(request.auth.uid)).data;
+      return slot.at == request.time && slot.postId == recipeId;
+    }
+
     // ---------------------------------------------------------------
     // Default deny: anything not matched below is refused.
     // ---------------------------------------------------------------
@@ -335,7 +356,7 @@ service cloud.firestore {
     // profiles/{uid} — what other cooks see. Read one at a time, never listed.
     // ---------------------------------------------------------------
     match /profiles/{uid} {
-      allow get: if true;
+      allow get: if isOwner(uid) || !exists(blockedPath(uid));
       allow create: if isOwner(uid)
         && isValidProfile(request.resource.data)
         && request.resource.data.createdAt == request.time;
@@ -355,6 +376,9 @@ service cloud.firestore {
         && isValidPost(request.resource.data, recipeId)
         && request.resource.data.publishedAt == request.time
         && request.resource.data.hidden == false
+        && !exists(blockedPath(recipeId))
+        && !exists(blockedPath(request.auth.uid))
+        && spendsPublish(recipeId)
         && isByline(request.resource.data, getAfter(/databases/$(database)/documents/profiles/$(request.auth.uid)).data);
       allow update: if isOwner(resource.data.authorId)
         && isValidPost(request.resource.data, recipeId)
@@ -382,6 +406,42 @@ service cloud.firestore {
         allow read: if true;
         allow create, update: if isMark(uid);
       }
+    }
+
+    // ---------------------------------------------------------------
+    // Safety (Phase 5D): reports, the moderator's block list, daily publish limit.
+    // ---------------------------------------------------------------
+    match /reports/{reportId} {
+      // update too: reporting the same recipe again replaces the first report.
+      allow create, update: if isAuthenticated()
+        && hasExactly(request.resource.data, ['postId', 'reporterId', 'reason', 'note', 'createdAt'], [])
+        && request.resource.data.reporterId == request.auth.uid
+        && isId(request.resource.data.postId)
+        && reportId == request.resource.data.postId + '_' + request.auth.uid
+        && request.resource.data.reason in ['spam', 'not_food', 'offensive', 'copied', 'other']
+        && isText(request.resource.data.note, 0, 500)
+        && request.resource.data.createdAt == request.time
+        && get(/databases/$(database)/documents/posts/$(request.resource.data.postId)).data.hidden == false;
+    }
+
+    match /blocked/{id} {
+      allow get: if isAuthenticated(); // so a refused cook can be told why
+    }
+
+    match /limits/{uid} {
+      function isSlot(d) {
+        return hasExactly(d, ['postId', 'at', 'since', 'count'], []) && isId(d.postId) && d.at == request.time;
+      }
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && isSlot(request.resource.data)
+        && request.resource.data.since == request.time && request.resource.data.count == 1;
+      allow update: if isOwner(uid) && isSlot(request.resource.data)
+        && ((request.resource.data.since == resource.data.since
+              && request.resource.data.count == resource.data.count + 1
+              && request.resource.data.count <= 20)
+            || (request.time > resource.data.since + duration.value(1, 'd')
+              && request.resource.data.since == request.time
+              && request.resource.data.count == 1));
     }
 
     // ---------------------------------------------------------------
