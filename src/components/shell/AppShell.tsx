@@ -1,5 +1,5 @@
 import { WifiOff } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Footer } from '@/components/shell/Footer';
 import { Logo } from '@/components/shell/Logo';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
@@ -26,11 +26,27 @@ function FullScreen({ children }: { children: ReactNode }) {
   );
 }
 
+const OPENING_MS = 2000;
+
+/**
+ * Holds the opening screen long enough to be seen when the app is opened on its home page. Links straight to
+ * a recipe or a cooking session skip it: nobody should wait mid-cook.
+ */
+function useOpening(): boolean {
+  const [opening, setOpening] = useState(() => location.pathname === '/');
+  useEffect(() => {
+    const t = setTimeout(() => setOpening(false), OPENING_MS);
+    return () => clearTimeout(t);
+  }, []);
+  return opening;
+}
+
 /** Sign-in gate, then the shell. Pages render only once there is a user (guest or Google). */
 export function AppShell({ children }: { children: ReactNode }) {
   const auth = useAuthState();
+  const opening = useOpening();
 
-  if (auth.status === 'loading') {
+  if (auth.status === 'loading' || (opening && auth.status === 'ready')) {
     return (
       <FullScreen>
         <p role="status">Opening your cookbook…</p>
