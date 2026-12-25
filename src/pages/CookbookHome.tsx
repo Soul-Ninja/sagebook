@@ -129,7 +129,7 @@ export default function CookbookHome() {
             <Sticker name="chilli" className="drift absolute top-[44%] right-[44%] hidden w-[24%] max-w-32 -rotate-12 lg:block [--drift:-1.5rem] [--drift-turn:-14deg] lg:right-[38%]" />
             <Sticker name="lemon" className="drift absolute top-[52%] right-0 w-[22%] max-w-28 rotate-12 [--drift:-2.5rem]" />
           </div>
-          <Sticker name="pot" className="drift absolute top-5 right-0 w-24 rotate-8 sm:hidden" />
+          {!firstVisit && <Sticker name="pot" className="drift absolute top-5 right-0 w-24 rotate-8 sm:hidden" />}
 
           <h1 tabIndex={-1} className={cn('display relative outline-none', heading.length <= 12 ? 'max-w-[6ch] text-[clamp(4rem,22vw,8rem)] lg:text-[clamp(7rem,13vw,12rem)]' : firstVisit ? 'max-w-[10ch] text-[clamp(3.75rem,18vw,7rem)] lg:text-[clamp(5.5rem,9.5vw,9rem)]' : 'max-w-[14ch] text-[clamp(3.25rem,14vw,6rem)] lg:text-[clamp(4rem,8vw,7rem)]')}>
             <Lettering cut={heading.length <= 26} text={heading} />
