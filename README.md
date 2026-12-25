@@ -1,44 +1,124 @@
+<p align="center">
+  <a href="https://sagebook.pages.dev"><img src="docs/screenshots/home-desktop.webp" alt="Sagebook's home page: ALL RECIPES in chunky lettering on a yellow poster, with search and the first recipe below" width="100%"></a>
+</p>
+
 # Sagebook
 
-A mobile-first Progressive Web App (PWA) for managing modular block-based recipes, smart serving and taste scaling, hands-free cooking with persistent timers, URL/YouTube recipe imports, cookbook sharing, and event/party planning — built to run at **₹0 with no payment card required**.
+**A cookbook that knows how to cook.** Tell the Sage what you want to eat, scale it for any crowd without ruining the salt, then prop your phone on the counter and cook.
 
-Inspired by the tactile magical cookbook feel of *Just Add Magic* and the clean, structured knowledge organization of *That Time I Got Reincarnated as a Slime* (Great Sage / Raphael).
+**[Open Sagebook →](https://sagebook.pages.dev)** Free, works in the browser, and you can start as a guest.
 
-## Features
+## Ask the Sage
 
-- **Modular Block-Based Recipes:** Organize recipes as ordered `ingredient_group`, `step` (with inline timers and ingredient references), `video_clip` (YouTube with timestamps), and `note` / `taste_tip` blocks.
-- **Smart Scaling Engine:** Category-aware scaling (`linear`, `dampened` asymptote, `discrete`, `leavening`, `fixed`) plus live **Heat**, **Richness**, and **Aromatic** taste sliders.
-- **Hands-Free Cooking Mode:** Large readable layout, tap-to-check ingredients, timestamp-based timers that survive backgrounding, screen wake lock, and Web Notifications alerts.
-- **URL & YouTube Import:** Fast `schema.org/Recipe` JSON-LD extraction and YouTube metadata via Cloudflare Pages Functions, with deterministic ingredient parsing.
-- **Event & Party Planner:** Multi-course menus with `servingsPerGuest`, density-aware Master Shopping List, and Day-Before / Day-Of prep schedules.
-- **Shareable Cookbooks:** Link-based sharing with ≥128-bit revocable tokens and recipe forking with attribution.
+Describe a dish, paste a messy recipe or ask a question. The recipe fills in beside the chat, every change says what went in and out, and nothing reaches your cookbook until you save it.
 
-## Tech Stack
+<img src="docs/screenshots/sage-desktop.webp" alt="The Sage's chat beside a chicken curry recipe. Asked to make it less spicy, the Sage took out the cayenne and changed one step, with an Undo button" width="100%">
 
-| Layer | Technology |
-| :--- | :--- |
-| Frontend | React + Vite + TypeScript + Tailwind CSS + `vite-plugin-pwa` |
-| Auth & Database | Firebase Auth (Identity Platform) + Cloud Firestore (Spark plan) |
-| Hosting & Serverless | Cloudflare Pages + Cloudflare Pages Functions (Workers Free) |
-| Media | YouTube embeds + Cloudinary Free (fixed upload preset) |
+- **Changes with an undo.** "Make it less spicy" edits the lines that need it and leaves your other choices alone.
+- **Instant swaps.** "What can I use instead of cream?" is answered from a built-in list with amounts and allergens, even offline.
+- **Import from a link.** Reads recipe pages that use the standard recipe format, and keeps YouTube videos with their start time.
 
-## Quick Start
+The Sage is an AI and can be wrong, so check amounts and allergens before you cook.
+
+## Scale it without ruining it
+
+Twice the people doesn't mean twice the salt. Sagebook scales each ingredient the way a cook would.
+
+<img src="docs/screenshots/recipe-desktop.webp" alt="Chana masala scaled from 4 to 8 servings. Oil doubles, onions stay whole, and ginger grows gently from 1 to 1⅔ tablespoons" width="100%">
+
+| Way of scaling | Used for | What happens |
+| :--- | :--- | :--- |
+| Linear | flour, rice, lentils, milk | Grows in step with the servings |
+| Dampened | salt, chilli, spices | Grows gently and levels off |
+| Whole | eggs, onions, garlic cloves | Stays a whole number |
+| Leavening | baking powder, yeast | Grows a little slower than the rest |
+| Fixed | a cinnamon stick | Never changes |
+
+The right one is picked for you, and you can change any of them with a tap. Sliders for heat, richness and aroma adjust the taste.
+
+## Cook hands-free
+
+Big text, ingredients to tick off, a screen that stays on, and timers that keep the right time when you switch apps.
+
+<img src="docs/screenshots/cook-desktop.webp" alt="Cooking Mode on a black screen, showing a step of the chana masala with its timer" width="100%">
+
+## Made for the phone on the counter
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/screenshots/recipe-top-phone.webp" alt="A recipe page on a phone, with a Start cooking button"></td>
+    <td width="25%"><img src="docs/screenshots/sage-phone.webp" alt="The Sage's chat on a phone"></td>
+    <td width="25%"><img src="docs/screenshots/cook-phone.webp" alt="Cooking Mode on a phone"></td>
+    <td width="25%"><img src="docs/screenshots/world-phone.webp" alt="The World on a phone, one recipe filling the screen"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Your recipe</b></td>
+    <td align="center"><b>The Sage</b></td>
+    <td align="center"><b>Cooking Mode</b></td>
+    <td align="center"><b>The World</b></td>
+  </tr>
+</table>
+
+Install it from the browser menu to use it like an app.
+
+## Every recipe gets a poster
+
+No photo needed: Sagebook letters the title and picks a sticker to match what's in it. Sort your recipes into as many cookbooks as you like.
+
+<img src="docs/screenshots/wall-desktop.webp" alt="A wall of recipe posters: chana masala, brown-butter banana bread, tadka dal and overnight oats, in yellow and black with a sticker each" width="100%">
+
+**The World** is the public side. Share a recipe, scroll what other cooks are making, like it, or save your own copy with credit to the cook. Your recipes stay private until you share them.
+
+## Coming later
+
+- Ask the Sage while you cook ("is it done?")
+- Diet and allergy settings
+- A party planner with one shopping list
+- Sharing a whole cookbook by link
+
+## Run it yourself
+
+You need Node.js 20 or newer. The local databases also need Java 21.
 
 ```bash
 npm install
-cp .env.example .env.local
-# Fill in your Firebase and Cloudinary values in .env.local
+cp .env.example .env.development.local
+```
+
+In `.env.development.local`, set `VITE_USE_EMULATORS=true`, `VITE_FIREBASE_API_KEY=demo` and `VITE_FIREBASE_PROJECT_ID=demo-sagebook`. No Firebase account is needed for this. Then run these in two terminals:
+
+```bash
+npm run emulators
 npm run dev
 ```
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full setup, Firebase/Cloudflare console checklist, and deployment guide.
+| Command | What it does |
+| :--- | :--- |
+| `npm test` | Unit tests |
+| `npm run test:rules` | Database security rules, tested on the emulator |
+| `npm run build` | Type check and production build |
+| `npm run moderate` | Review reported recipes (needs an admin key) |
 
-## Documentation
+To put your own copy online, follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Data model, security rules, scaling math, and importer architecture
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Local setup, environment variables, testing, and deployment
-- [docs/WORKFLOW.md](docs/WORKFLOW.md) — Development workflow, branching, and verification checklist
-- [docs/UI-PLAN.md](docs/UI-PLAN.md) — Phase 1A screens: interaction flows, states, and layout
+## How it's built
+
+Everything runs on free plans, with no payment card.
+
+| Part | Built with |
+| :--- | :--- |
+| App | React, TypeScript, Vite, Tailwind CSS, installable as a PWA |
+| Accounts and data | Firebase Auth and Cloud Firestore, with an offline cache |
+| Hosting and API | Cloudflare Pages and Pages Functions |
+| The Sage | Cloudflare Workers AI, streamed, with a daily limit per person |
+| Profile pictures | Cloudinary |
+
+- [Architecture](docs/ARCHITECTURE.md): data model, security rules, scaling maths, the importer and the Sage
+- [Development](docs/DEVELOPMENT.md): setup, environment variables, testing and deployment
+- [Workflow](docs/WORKFLOW.md): how changes are made and checked
+- [Design](DESIGN.md): the street-poster look and its rules
+
+The recipes in the screenshots are demo data, and the Sage's words are real answers from the live site.
 
 ## License
 
