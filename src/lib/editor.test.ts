@@ -270,6 +270,13 @@ describe('applyChat', () => {
     expect(after.title).toBe('Curry');
   });
 
+  test('the riddle follows the Sage, and stays when the answer has none', () => {
+    const d = { ...start(), riddle: 'Chicken and spice' };
+    const r = { title: '', ingredients: [], steps: [] };
+    expect(applyChat(d, { ...r, riddle: 'Peas so nice' }).riddle).toBe('Peas so nice');
+    expect(applyChat(d, r).riddle).toBe('Chicken and spice');
+  });
+
   test('more or fewer steps than before', () => {
     const d = start();
     expect(toTidied(applyChat(d, { title: '', ingredients: [], steps: ['Marinate.', 'Fry the onions.', 'Serve.'] })).steps).toEqual(['Marinate.', 'Fry the onions.', 'Serve.']);

@@ -125,8 +125,9 @@ function Message({ message: m, chat, blank, sheetId, onSend }: { message: ChatMe
 
       {c && !c.first && (
         <ul className="mt-2 space-y-1 font-semibold">
-          {c.added.length > 0 && <li><span className="text-sun">In:</span> {c.added.join('; ')}</li>}
-          {c.removed.length > 0 && <li><span className="text-sun">Out:</span> {c.removed.join('; ')}</li>}
+          {c.added.length + c.removed.length > 8 && <li>{Math.max(c.added.length, c.removed.length)} ingredients changed</li>}
+          {c.added.length > 0 && c.added.length + c.removed.length <= 8 && <li><span className="text-sun">In:</span> {c.added.join('; ')}</li>}
+          {c.removed.length > 0 && c.added.length + c.removed.length <= 8 && <li><span className="text-sun">Out:</span> {c.removed.join('; ')}</li>}
           {c.servings && <li><span className="text-sun">Now serves:</span> {c.servings}</li>}
           {c.steps > 0 && <li>{c.steps} {c.steps === 1 ? 'step' : 'steps'} changed</li>}
         </ul>

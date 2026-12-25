@@ -382,7 +382,7 @@ export function applyChat(d: EditorDraft, r: TidiedRecipe): EditorDraft {
   return {
     ...d,
     title: r.title || d.title,
-    riddle: d.riddle?.trim() ? d.riddle : (r.riddle ?? ''),
+    riddle: r.riddle ?? d.riddle, // the Sage copies it unless the dish changed
     baseServings: str(r.servings, d.baseServings),
     prepMinutes: str(r.prepMinutes, d.prepMinutes),
     cookMinutes: str(r.cookMinutes, d.cookMinutes),

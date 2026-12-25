@@ -13,7 +13,7 @@ export function RecipeSheet({ recipe, live, marked = [] }: { recipe: TidiedRecip
   ];
   const ingredients = merge(live?.ingredients ?? (live ? [] : recipe.ingredients), recipe.ingredients, !live || live.steps.length > 0);
   const steps = merge(live ? live.steps : recipe.steps, recipe.steps, !live);
-  const r = { ...recipe, ...(live && { title: live.title || recipe.title, riddle: recipe.riddle ?? live.riddle, servings: live.servings ?? recipe.servings, prepMinutes: live.prepMinutes ?? recipe.prepMinutes, cookMinutes: live.cookMinutes ?? recipe.cookMinutes }) };
+  const r = { ...recipe, ...(live && { title: live.title || recipe.title, riddle: live.riddle ?? recipe.riddle, servings: live.servings ?? recipe.servings, prepMinutes: live.prepMinutes ?? recipe.prepMinutes, cookMinutes: live.cookMinutes ?? recipe.cookMinutes }) };
   const estimate = r.prepMinutes || r.cookMinutes ? 0 : estimateMinutes(steps.map((s) => s.text));
   const meta = [r.servings && `Serves ${r.servings}`, r.prepMinutes && `Prep ${r.prepMinutes} min`, r.cookMinutes && `Cook ${r.cookMinutes} min`, estimate > 0 && `About ${estimate} min`].filter(Boolean);
   const isNew = (text: string) => !live && marked.includes(text);
