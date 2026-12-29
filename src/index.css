@@ -215,6 +215,10 @@ body[data-action-bar] {
   }
 }
 
+/* The sidebar's width, shared with the page beside it (services/prefs.ts sets data-side). */
+html { --side: 16rem; }
+html[data-side='small'] { --side: 5.25rem; }
+
 /* ---------- Page grid ----------
    Pages lay out on one grid: content sits in the middle track, a .bleed field runs edge to edge and
    hands the same tracks to its own children. */
@@ -473,6 +477,7 @@ html[data-motion='calm'] *, html[data-motion='calm'] ::before, html[data-motion=
 html[data-motion='calm'] .thread-path { stroke-dashoffset: 0; }
 
 /* Changing theme: the new one is painted over the old one (paintTheme in services/prefs.ts). */
+::view-transition { background: var(--sun); }
 ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* ---------- The Sage's display (Cooking Mode) ----------

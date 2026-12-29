@@ -105,21 +105,30 @@ export function TimerChip() {
   );
 }
 
-/** Desktop sidebar: every timer. */
-export function TimersTray() {
+/** Desktop sidebar: every timer. `small` = the icon strip, where a timer is its countdown; its session has the controls. */
+export function TimersTray({ small = false }: { small?: boolean }) {
   const { timers, now } = useTimers();
   if (!timers.length) return null;
   return (
-    <section aria-labelledby="sidebar-timers">
-      <h2 id="sidebar-timers" className="display pb-2 text-2xl text-current">
-        Timers
-      </h2>
+    <section aria-label="Timers">
+      {!small && <h2 className="display pb-2 text-2xl text-current">Timers</h2>}
       <ul className="flex flex-col gap-2">
-        {timers.map((t) => (
-          <li key={t.id}>
-            <TimerRow timer={t} now={now} />
-          </li>
-        ))}
+        {timers.map((t) => {
+          const done = isFinished(t, now);
+          return (
+            <li key={t.id} role={small && done ? 'alert' : undefined}>
+              {small ? (
+                <Link
+                  href={`/cook/${encodeURIComponent(t.recipeId)}`}
+                  title={t.label}
+                  className={cn('flex min-h-11 items-center justify-center rounded-md border-2 font-mono text-sm font-bold', done ? 'on-sun animate-[ring_700ms_ease-in-out_3] motion-reduce:animate-none' : 'border-sun text-sun')}
+                >
+                  <span className="sr-only">{t.label}: </span>{done ? <><BellRing aria-hidden className="size-5" /><span className="sr-only">finished</span></> : formatCountdown(remainingMs(t, now))}
+                </Link>
+              ) : <TimerRow timer={t} now={now} />}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

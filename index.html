@@ -13,6 +13,7 @@
         var p = JSON.parse(localStorage.getItem('sagebook.prefs')) || {}, d = document.documentElement.dataset;
         d.theme = p.theme === 'dark' || (p.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
         if (p.largeText) d.text = 'large';
+        if (p.smallSidebar) d.side = 'small';
       } catch (e) {}
     </script>
     <style>html[data-theme='dark'] { background: #1d1a13; }</style>

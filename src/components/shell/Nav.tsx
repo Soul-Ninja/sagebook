@@ -1,8 +1,8 @@
-import { BookOpen, ChefHat, CirclePlus, Settings } from 'lucide-react';
+import { BookOpen, ChefHat, CirclePlus, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import { WorldIcon } from '@/components/shell/icons';
-import { ThemeToggle } from '@/components/ThemeToggle';
-import { Logo } from '@/components/shell/Logo';
+import { Logo, LogoMark } from '@/components/shell/Logo';
+import { usePrefs } from '@/hooks/usePrefs';
 import { Link } from '@/components/Link';
 import { TimersTray } from '@/components/shell/Timers';
 import type { RouteName } from '@/hooks/useRoute';
@@ -86,7 +86,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
   );
 }
 
-/** ≥ 1024 px: destinations, then cookbooks as links, then the running-timers tray. */
+/** ≥ 1024 px: destinations, then cookbooks as links, then the running-timers tray. Shrinks to a strip of icons and back. */
 export function Sidebar({
   route,
   timerCount,
@@ -94,10 +94,14 @@ export function Sidebar({
   cookbooks,
   activeCookbookId,
 }: NavStatus & { cookbooks: Cookbook[]; activeCookbookId: string | null }) {
+  const [{ smallSidebar: small }, setPrefs] = usePrefs();
+  const Panel = small ? PanelLeftOpen : PanelLeftClose;
   return (
-    <aside className="on-ink fixed inset-y-0 left-0 z-40 hidden w-64 flex-col gap-7 overflow-y-auto p-5 lg:flex">
-      <p className="px-1 pt-3 pb-1 text-[2.25rem] leading-none">
-        <Link href="/" className="inline-block rounded-md transition-[rotate] duration-200 hover:-rotate-2"><Logo /></Link>
+    <aside id="sidebar" className={cn('on-ink fixed inset-y-0 left-0 z-40 hidden w-(--side) flex-col gap-7 overflow-x-hidden overflow-y-auto py-5 whitespace-nowrap transition-[width] duration-200 ease-out [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] motion-reduce:transition-none lg:flex', small ? 'px-3' : 'px-5')}>
+      <p className={cn('pt-3 pb-1 text-[2.25rem] leading-none', small ? 'flex justify-center' : 'px-1')}>
+        <Link href="/" className="inline-block rounded-md transition-[rotate] duration-200 hover:-rotate-2">
+          {small ? <><LogoMark className="size-11" /><span className="sr-only">Sagebook</span></> : <Logo />}
+        </Link>
       </p>
       <nav aria-label="Main">
         <ul className="flex flex-col gap-1.5">
@@ -107,15 +111,17 @@ export function Sidebar({
               <li key={item.href}>
                 <Link
                   href={item.href}
+                  title={small ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-12 items-center gap-3 px-4 text-lg font-bold',
-                    active ? 'tag text-ink [--tag-edge:var(--sun)] [--tag:var(--sun)]' : 'transition-[translate,color] duration-150 hover:translate-x-1 hover:text-sun',
+                    'relative flex min-h-12 items-center text-lg font-bold',
+                    small ? 'justify-center' : 'gap-3 px-4',
+                    active ? 'tag text-ink [--tag-edge:var(--sun)] [--tag:var(--sun)]' : cn('transition-[translate,color] duration-150 hover:text-sun', !small && 'hover:translate-x-1'),
                   )}
                 >
-                  <item.icon aria-hidden className="size-5.5" strokeWidth={active ? 2.8 : 2.2} />
-                  <span className="flex-1">{item.label}</span>
-                  <Marker item={item} timerCount={timerCount} claimNudge={claimNudge} />
+                  <item.icon aria-hidden className={small ? 'size-6' : 'size-5.5'} strokeWidth={active ? 2.8 : 2.2} />
+                  <span className={small ? 'sr-only' : 'flex-1'}>{item.label}</span>
+                  <span className={small ? 'absolute top-0.5 right-1' : 'contents'}><Marker item={item} timerCount={timerCount} claimNudge={claimNudge} /></span>
                 </Link>
               </li>
             );
@@ -125,24 +131,25 @@ export function Sidebar({
 
       {cookbooks.length > 0 && (
         <nav aria-labelledby="sidebar-cookbooks">
-          <h2 id="sidebar-cookbooks" className="display border-t-[3px] border-line px-3 pt-5 pb-2 text-2xl text-sun">
+          <h2 id="sidebar-cookbooks" className={cn('display border-t-[3px] border-line text-2xl text-sun', small ? 'pt-4 text-[0px]' : 'px-3 pt-5 pb-2')}>
             Cookbooks
           </h2>
-          <ul className="flex flex-col gap-1">
+          <ul className={cn('flex flex-col gap-1', small && 'items-center gap-2')}>
             {cookbooks.map((c) => {
               const active = route === 'home' && activeCookbookId === c.id;
               return (
-                <li key={c.id}>
+                <li key={c.id} className="max-w-full">
                   <Link
                     href={`/?cookbook=${encodeURIComponent(c.id)}`}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'block min-h-11 truncate rounded-md border-2 px-3 py-2 font-semibold',
-                      active ? 'border-sun text-sun' : 'border-transparent hover:border-border',
+                      'min-h-11 rounded-md border-2',
+                      small ? 'display flex w-11 items-center justify-center pt-1 text-2xl' : 'block truncate px-3 py-2 font-semibold',
+                      active ? 'border-sun text-sun' : small ? 'border-border hover:border-sun hover:text-sun' : 'border-transparent hover:border-border',
                     )}
                     title={c.title}
                   >
-                    {c.title}
+                    {small ? <><span aria-hidden>{[...c.title.trim()][0]}</span><span className="sr-only">{c.title}</span></> : c.title}
                   </Link>
                 </li>
               );
@@ -152,8 +159,18 @@ export function Sidebar({
       )}
 
       <div className="mt-auto flex flex-col gap-5">
-        <TimersTray />
-        <ThemeToggle label className="border-t-[3px] border-line px-4 pt-3 text-lg transition-colors duration-150 hover:text-sun" />
+        <TimersTray small={small} />
+        <button
+          type="button"
+          onClick={() => setPrefs({ smallSidebar: !small })}
+          aria-expanded={!small}
+          aria-controls="sidebar"
+          title={small ? 'Open the sidebar' : undefined}
+          className={cn('flex min-h-12 cursor-pointer items-center border-t-[3px] border-line pt-3 text-lg font-bold outline-offset-[-4px] transition-colors duration-150 hover:text-sun', small ? 'justify-center' : 'gap-3 px-4')}
+        >
+          <Panel aria-hidden className={small ? 'size-6' : 'size-5.5'} strokeWidth={2.2} />
+          <span className={small ? 'sr-only' : undefined}>{small ? 'Open the sidebar' : 'Shrink sidebar'}</span>
+        </button>
       </div>
     </aside>
   );

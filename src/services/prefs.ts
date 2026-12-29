@@ -8,6 +8,7 @@ export interface Prefs {
   largeText: boolean;
   /** Less movement, on top of the device's own reduced-motion setting. */
   calm: boolean;
+  smallSidebar: boolean; // icons only (≥ 1024 px)
   keepAwake: boolean; // Cooking Mode holds the screen on
   sound: boolean; // finished timers beep
   vibrate: boolean;
@@ -17,7 +18,7 @@ export interface Prefs {
   aboutCook: string;
 }
 
-export const DEFAULTS: Prefs = { theme: 'system', largeText: false, calm: false, keepAwake: true, sound: true, vibrate: true, servings: 0, aboutCook: '' };
+export const DEFAULTS: Prefs = { theme: 'system', largeText: false, calm: false, smallSidebar: false, keepAwake: true, sound: true, vibrate: true, servings: 0, aboutCook: '' };
 export const ABOUT_MAX = 300;
 
 export const getPrefs = (): Prefs => ({ ...DEFAULTS, ...readLocal<Partial<Prefs>>(KEYS.prefs, {}) });
@@ -33,6 +34,7 @@ function apply(): void {
   root.theme = isDark(p.theme) ? 'dark' : 'light';
   root.text = p.largeText ? 'large' : '';
   root.motion = p.calm ? 'calm' : '';
+  root.side = p.smallSidebar ? 'small' : '';
 }
 
 /** Once, at start: follows changes from here, other tabs and the device's own dark mode. */
@@ -48,10 +50,10 @@ export const wantsCalm = () => getPrefs().calm || matchMedia('(prefers-reduced-m
 // Drips across the wet edge: left side, width and length, in % of the screen.
 const DRIPS: [x: number, width: number, length: number][] = [[4, 5, 17], [13, 4, 8], [21, 6, 26], [31, 4, 12], [39, 5, 20], [49, 7, 32], [60, 4, 10], [67, 6, 23], [77, 4, 14], [84, 6, 28], [94, 4, 11]];
 
-/** The painted area when its flat edge is at `edge` % of the height. The same number of points every time, so it can animate. */
-export function paintShape(edge: number, ratio: number): string {
+/** The dripping edge, left to right, when its flat part is at `edge` % of the height. Always the same number of points, so it can animate. */
+function drippingEdge(edge: number, ratio: number): string[] {
   const at = (x: number, y: number) => `${x.toFixed(2)}% ${y.toFixed(2)}%`;
-  const points = DRIPS.flatMap(([x, w, len]) => {
+  const drips = DRIPS.flatMap(([x, w, len]) => {
     const r = w / 2;
     const round = [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180].map((deg) => {
       const a = (deg * Math.PI) / 180;
@@ -59,20 +61,37 @@ export function paintShape(edge: number, ratio: number): string {
     });
     return [at(x, edge), ...round, at(x + w, edge)];
   });
-  return `polygon(${[at(0, -60), at(0, edge), ...points, at(100, edge), at(100, -60)].join(', ')})`;
+  return [at(0, edge), ...drips, at(100, edge)];
 }
 
-/** Changes the theme by letting the new one run down over the old one. Without support, or when calm, it just changes. */
+/** The painted area above the edge, or what is still unpainted below it. */
+export const paintShape = (edge: number, ratio: number, side: 'above' | 'below' = 'above') => {
+  const y = side === 'above' ? -60 : 220;
+  return `polygon(${[`0% ${y}%`, ...drippingEdge(edge, ratio), `100% ${y}%`].join(', ')})`;
+};
+
+/** How far the yellow runs ahead of the new theme, in % of the height. */
+const WAVE = 16;
+
+/**
+ * Changes the theme with a wave of yellow paint down the whole screen: the old look is wiped off below its front, the
+ * new one follows behind it, and the yellow is the ground showing between them (::view-transition in index.css). The
+ * wave is what crosses the parts that are black in both themes. Without support, or when calm, it just changes.
+ */
 export function paintTheme(theme: Theme): void {
   if (isDark(theme) === isDark() || wantsCalm() || !document.startViewTransition) return setPrefs({ theme });
   const change = document.startViewTransition(() => setPrefs({ theme }));
   const ratio = innerWidth / innerHeight;
+  const from = -32 - 4 * ratio - WAVE;
   change.ready
     .then(() => {
-      document.documentElement.animate(
-        { clipPath: [paintShape(-32 - 4 * ratio, ratio), paintShape(101, ratio)] },
-        { duration: 750, easing: 'cubic-bezier(0.55, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' },
-      );
+      const run = (layer: 'old' | 'new', ahead: number, side: 'above' | 'below') =>
+        document.documentElement.animate(
+          { clipPath: [paintShape(from + ahead, ratio, side), paintShape(101 + ahead, ratio, side)] },
+          { duration: 950, easing: 'cubic-bezier(0.5, 0, 0.4, 1)', fill: 'both', pseudoElement: `::view-transition-${layer}(root)` },
+        );
+      run('old', WAVE, 'below');
+      run('new', 0, 'above');
     })
     .catch(() => {}); // a skipped transition (hidden tab, second tap) has still changed the theme
 }

@@ -13,3 +13,10 @@ test('the paint starts above the screen, ends below it, and keeps its point coun
     expect(start.flat().every(Number.isFinite)).toBe(true);
   }
 });
+
+test('what is painted and what is not share one edge', () => {
+  const above = points(40);
+  const below = paintShape(40, 1.6, 'below').slice(8, -1).split(', ').map((p) => p.split(' ').map(parseFloat));
+  expect(below.slice(1, -1)).toEqual(above.slice(1, -1));
+  expect([below[0]![1]! > 100, above[0]![1]! < 0]).toEqual([true, true]);
+});

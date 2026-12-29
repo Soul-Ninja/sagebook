@@ -453,7 +453,7 @@ Each ground redefines the same roles, so a button or field needs no per-section 
 ### After dark
 Dark mode is the same wall at night, not a second design. `<html data-theme="dark">` swaps the default ground for Night (`#1d1a13`, warm and lighter than ink so black fields still stand out), with sheets on `#2a261c`, ivory text and yellow-brown drops. Full-width fields that carry a ground take `.band`, which turns them black with yellow lettering and yellow drips, so no screen-wide yellow glares in a dark kitchen. Posters keep their own ground in both themes and become the brightest things on the page. Never use `border-ink` or a fixed ink shadow on page ground: use `border-border` and `var(--drop)`. Any text on a yellow fill says `text-ink`.
 
-Changing theme paints the new one down over the old one with a dripping edge (750ms, `paintTheme`). With reduced motion, or Settings' Less movement, it just changes.
+Changing theme (Settings → Look only; the landing page will get a button in its header) sends a wave of yellow paint down the whole screen, sidebar included: the old look ends at its dripping front and the new one follows 16% behind (950ms, `paintTheme`). With reduced motion, or Settings' Less movement, it just changes.
 
 ### Named Rules
 **The Three Grounds Rule.** Put a colour field on its container by choosing a ground (sun, ink or ivory) and let everything inside inherit. Never recolour a component by hand to suit a section.
@@ -589,8 +589,9 @@ The signature component. A recipe without a photo gets a 4:3 poster, never a pla
 ### Navigation
 - **Desktop rail:** black, with the logo, five destinations at 1.125rem bold, cookbooks under a yellow heading, and running timers at the foot. The active item is a sun tag; others turn yellow and slide 4px on hover.
 - **Phone tabs:** black with a 3px sun top edge and an icon over a label. The active icon sits on a tilted sun sticker popping out of the bar, and its label is yellow.
-- **Footer:** a sun field: a short invitation with one button, three link columns, a small-print row with the theme switch, and "Sagebook" in cut lettering standing on the bottom edge of the page. The editor, share and World pages leave it out.
-- **World icon:** our own drawing, a globe with a bite taken out of it, on lucide's grid and stroke. The theme switch has a yolk for light and a croissant moon for dark.
+- **Footer:** one quiet sun row: the name in small cut lettering and the few links the navigation lacks. The editor, share and World pages leave it out. The large footer (invitation, link columns, giant name) is saved for the landing page: commit `ed92cd6`, `src/components/shell/Footer.tsx`.
+- **World icon:** our own drawing, a globe with a bite taken out of it, on lucide's grid and stroke.
+- **Sidebar sizes:** 16rem with labels, or a 5.25rem strip of icons (cookbooks become letter tiles, timers their countdown). The button at its foot switches; the choice is kept on the device (`--side`, `smallSidebar`). Every icon keeps its name for screen readers and as a tooltip.
 
 ### The Sage's Panel
 A black panel with a 3px sun border, 6px corners and a triangular speech tail at the lower left, open to the panel. It holds the servings scaler and the recipe tidy-up. Its heading is yellow display type; it states one worked example in yellow, then the reason in muted text. The per-ingredient "why" popover uses the same black and yellow.

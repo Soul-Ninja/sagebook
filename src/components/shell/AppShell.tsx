@@ -5,7 +5,6 @@ import { Logo } from '@/components/shell/Logo';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
 import { TimerChip } from '@/components/shell/Timers';
 import { Link } from '@/components/Link';
-import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { UserProvider, useAuthState } from '@/hooks/useAuth';
 import { useCookbooks } from '@/hooks/useCookbooks';
@@ -104,14 +103,13 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   }, [route.url]);
 
   return (
-    <div className={cooking ? 'min-h-dvh' : 'flex min-h-dvh flex-col lg:pl-64'}>
+    <div className={cooking ? 'min-h-dvh' : 'flex min-h-dvh flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none lg:pl-(--side)'}>
       {!cooking && (
         <Sidebar {...status} cookbooks={cookbooks} activeCookbookId={route.search.get('cookbook')} />
       )}
       {!cooking && (
         <header className="on-ink sticky top-0 z-30 flex h-14 items-center px-4 sm:px-8 lg:hidden">
           <Link href="/" className="-mx-1 inline-flex min-h-11 items-center rounded-md px-1"><Logo className="text-[1.75rem]" /></Link>
-          <ThemeToggle className="-mr-2.5 ml-auto" />
         </header>
       )}
       {!online && (
