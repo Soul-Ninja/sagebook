@@ -13,9 +13,9 @@ import type { Profile } from '@/types/recipe';
 
 /** A cook's picture, or the first letter of their name. Decorative: the name is always beside it. */
 export function CookAvatar({ name, photoUrl, className }: { name: string; photoUrl?: string; className?: string }) {
-  if (photoUrl) return <img src={photoUrl} alt="" className={cn('size-11 shrink-0 rounded-lg border-[2.5px] border-ink bg-muted object-cover', className)} />;
+  if (photoUrl) return <img src={photoUrl} alt="" className={cn('size-11 shrink-0 rounded-lg border-[2.5px] border-border bg-muted object-cover', className)} />;
   return (
-    <span aria-hidden className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg border-[2.5px] border-ink bg-sun pt-[0.08em] font-heading text-2xl leading-none text-ink', className)}>
+    <span aria-hidden className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg border-[2.5px] border-border bg-sun pt-[0.08em] font-heading text-2xl leading-none text-ink', className)}>
       {[...name.trim()][0]?.toUpperCase() ?? '?'}
     </span>
   );

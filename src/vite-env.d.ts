@@ -18,3 +18,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** When this build was made (vite.config.ts), as an ISO date. */
+declare const __BUILT__: string;

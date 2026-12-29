@@ -60,5 +60,8 @@ export function navigate(to: string, { replace = false } = {}): void {
   if (to === currentUrl()) return;
   history[replace ? 'replaceState' : 'pushState'](null, '', to);
   dispatchEvent(new PopStateEvent('popstate'));
-  scrollTo(0, 0);
+  const section = to.split('#')[1];
+  const target = section ? document.getElementById(section) : null; // the new page has rendered by now
+  if (target) target.scrollIntoView();
+  else scrollTo(0, 0);
 }

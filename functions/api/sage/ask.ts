@@ -3,6 +3,8 @@ import { answer, RECIPE_FORMAT, type SageEnv } from '../../lib/sage';
 
 /** Recipe and messages together. */
 export const MAX_CHARS = 24_000;
+/** What the cook always wants kept in mind: diet, allergies, dislikes. */
+export const MAX_ABOUT = 300;
 /** One question costs about 60 of the 10,000 free neurons a day that all cooks share. */
 export const DAILY_CAP = { member: 30, guest: 8 } as const;
 
@@ -16,15 +18,15 @@ export const onRequestPost = (ctx: { request: Request; env: SageEnv }): Promise<
     name: 'ask',
     cap: DAILY_CAP,
     maxTokens: 3000,
-    read: ({ recipe, messages }) => {
-      if (typeof recipe !== 'string' || !Array.isArray(messages) || !messages.every(isTurn)) return 'bad_request';
+    read: ({ recipe, messages, about = '' }) => {
+      if (typeof recipe !== 'string' || !Array.isArray(messages) || !messages.every(isTurn) || typeof about !== 'string') return 'bad_request';
       const last = messages.at(-1);
       if (last?.role !== 'cook' || !last.content.trim()) return 'bad_request';
-      if (messages.reduce((n, m) => n + m.content.length, recipe.length) > MAX_CHARS) return 'too_long';
+      if (about.length > MAX_ABOUT || messages.reduce((n, m) => n + m.content.length, recipe.length) > MAX_CHARS) return 'too_long';
       return [
         { role: 'system', content: SYSTEM_PROMPT },
         ...messages.slice(0, -1).map((m) => ({ role: m.role === 'sage' ? ('assistant' as const) : ('user' as const), content: m.content })),
-        { role: 'user', content: `CURRENT RECIPE:\n${recipe.trim() || NOTHING_YET}\n\nTHE COOK SAYS:\n${last.content}` },
+        { role: 'user', content: `CURRENT RECIPE:\n${recipe.trim() || NOTHING_YET}\n\nTHE COOK SAYS:\n${last.content}${about.trim() ? `\n\nALWAYS TRUE FOR THIS COOK (diet, allergies, dislikes; keep every suggestion and recipe within it):\n${about.trim()}` : ''}` },
       ];
     },
   });

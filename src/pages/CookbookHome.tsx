@@ -122,7 +122,7 @@ export default function CookbookHome() {
   return (
     <>
       {/* The yellow field: the page name as big as the wall allows, then find or add a recipe. */}
-      <header className="bleed on-sun mb-24">
+      <header className="band bleed on-sun mb-24">
         <div className="relative z-20 pt-8 pb-8 sm:pt-12">
           <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[46%] max-sm:hidden">
             <Sticker name="pot" className="drift absolute top-6 right-[4%] w-[38%] max-w-52 rotate-8 [--drift:-4rem]" />
@@ -138,7 +138,7 @@ export default function CookbookHome() {
 
           <div className="relative mt-7 flex flex-wrap items-stretch gap-3">
             <div className="relative min-w-0 flex-1 basis-64 sm:max-w-xl">
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 z-10 size-5 -translate-y-1/2 stroke-[3] text-ink" />
+              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 z-10 size-5 -translate-y-1/2 stroke-[3] text-card-foreground" />
               <label htmlFor="recipe-search" className="sr-only">Search recipes and ingredients</label>
               <Input id="recipe-search" type="search" placeholder="Search recipes or ingredients" value={query} onChange={(e) => setQuery(e.target.value)} className="h-14 border-[3px] pl-12 text-lg shadow-[4px_4px_0_var(--drop)]" />
             </div>

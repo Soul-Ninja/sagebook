@@ -59,7 +59,7 @@ Big text, ingredients to tick off, a screen that stays on, and timers that keep 
   </tr>
 </table>
 
-Install it from the browser menu to use it like an app.
+Install it from the browser menu to use it like an app. It has a light and a dark theme, and Settings can hold your usual servings, timer sound, text size and the diet or allergies the Sage should keep to.
 
 ## Every recipe gets a poster
 
@@ -72,7 +72,7 @@ No photo needed: Sagebook letters the title and picks a sticker to match what's 
 ## Coming later
 
 - Ask the Sage while you cook ("is it done?")
-- Diet and allergy settings
+- Diet badges and recipe suggestions
 - A party planner with one shopping list
 - Sharing a whole cookbook by link
 

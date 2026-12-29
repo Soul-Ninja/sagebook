@@ -53,9 +53,9 @@ function WorldPage({ post, cloth, eager }: { post: Post; cloth: Cloth; eager: bo
   return (
     <article
       data-cloth={photo ? undefined : cloth}
-      className={cn('poster poster-link group relative flex h-full min-h-[inherit] flex-col overflow-clip border-b-[3px] border-ink lg:rounded-xl lg:border-[3px] lg:shadow-[8px_8px_0_var(--ink)]', photo ? 'on-sun' : groundOf(cloth))}
+      className={cn('poster poster-link group relative flex h-full min-h-[inherit] flex-col overflow-clip border-b-[3px] border-border lg:rounded-xl lg:border-[3px] lg:shadow-[8px_8px_0_var(--card-drop)]', photo ? 'on-sun' : groundOf(cloth))}
     >
-      {photo && <img src={thumbUrl(photo, 900)} alt="" loading={eager ? 'eager' : 'lazy'} className="min-h-0 w-full flex-1 basis-64 border-b-[3px] border-ink bg-muted object-cover" />}
+      {photo && <img src={thumbUrl(photo, 900)} alt="" loading={eager ? 'eager' : 'lazy'} className="min-h-0 w-full flex-1 basis-64 border-b-[3px] border-border bg-muted object-cover" />}
       <div className={cn('@container relative flex flex-col px-5 py-6 sm:px-10', !photo && 'flex-1 pt-9 sm:pt-12')}>
         <h2 style={fitWords(post.title)} className={cn('display fit relative z-[2]', photo ? '[--fit:3rem] sm:[--fit:3.75rem]' : long ? '[--fit:clamp(3rem,14.5vw,5.5rem)]' : '[--fit:clamp(4.25rem,20vw,7rem)]')}>
           {/* The link stretches over the whole page; the author link sits above it. */}
@@ -106,7 +106,7 @@ export function CookPage({ uid }: { uid: string }) {
   const picture = profile?.photoUrl ?? feed.posts[0]?.authorPhoto;
   return (
     <>
-      <header className="bleed on-ink mb-24">
+      <header className="band bleed on-ink mb-24">
         <div className="relative flex flex-wrap items-center gap-x-8 gap-y-5 pt-10 pb-8 sm:pt-14">
           <CookAvatar name={name ?? ''} photoUrl={picture && thumbUrl(picture, 400)} className="size-24 -rotate-3 text-6xl shadow-[5px_5px_0_var(--sun-deep)] sm:size-36 sm:text-8xl" />
           <div className="min-w-0 flex-1 basis-64">

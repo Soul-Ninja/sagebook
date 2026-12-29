@@ -37,7 +37,7 @@ export default defineConfig({
         const fakeAi = {
           run: async (_model: string, input: Record<string, unknown>) => {
             const text = String((input.messages as { content: string }[]).at(-1)?.content ?? '');
-            const [, recipe, said = ''] = text.match(/^CURRENT RECIPE:\n([\s\S]*)\n\nTHE COOK SAYS:\n([\s\S]*)$/) ?? [];
+            const [, recipe, said = ''] = text.match(/^CURRENT RECIPE:\n([\s\S]*)\n\nTHE COOK SAYS:\n([\s\S]*?)(?:\n\nALWAYS TRUE [\s\S]*)?$/) ?? [];
             const rows = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
             const answer = recipe !== undefined
               ? said.includes('?')
@@ -116,6 +116,7 @@ export default defineConfig({
       },
     }),
   ],
+  define: { __BUILT__: JSON.stringify(new Date().toISOString()) }, // shown in Settings → About
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // Rules tests need the emulator; they run via `npm run test:rules`.
   test: { passWithNoTests: true, exclude: [...configDefaults.exclude, 'tests/firestore.rules.test.ts'] },

@@ -1,4 +1,7 @@
-import { BookOpen, ChefHat, CirclePlus, Globe, Settings, type LucideIcon } from 'lucide-react';
+import { BookOpen, ChefHat, CirclePlus, Settings } from 'lucide-react';
+import type { ComponentType, SVGProps } from 'react';
+import { WorldIcon } from '@/components/shell/icons';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { Logo } from '@/components/shell/Logo';
 import { Link } from '@/components/Link';
 import { TimersTray } from '@/components/shell/Timers';
@@ -10,13 +13,13 @@ import type { Cookbook } from '@/types/recipe';
 interface NavItem {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: ComponentType<Pick<SVGProps<SVGSVGElement>, 'className' | 'strokeWidth' | 'aria-hidden'>>;
   routes: RouteName[];
 }
 
 const NAV: NavItem[] = [
   { href: '/', label: 'Cookbook', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
-  ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: Globe, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
+  ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: WorldIcon, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
   { href: '/new', label: 'Add recipe', icon: CirclePlus, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
   { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings', 'terms', 'privacy'] },
@@ -148,7 +151,10 @@ export function Sidebar({
         </nav>
       )}
 
-      <TimersTray />
+      <div className="mt-auto flex flex-col gap-5">
+        <TimersTray />
+        <ThemeToggle label className="border-t-[3px] border-line px-4 pt-3 text-lg transition-colors duration-150 hover:text-sun" />
+      </div>
     </aside>
   );
 }

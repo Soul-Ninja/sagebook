@@ -60,4 +60,4 @@ export async function tidyRecipe(text: string, onProgress: (r: TidiedRecipe) => 
 }
 
 /** Asks about, or for a change to, the recipe (functions/api/sage/ask.ts). Read the answer with parseChat. */
-export const askSage = (recipe: string, messages: ChatTurn[], onText: (answer: string) => void, stop?: AbortSignal) => ask('ask', { recipe, messages }, onText, stop);
+export const askSage = (recipe: string, messages: ChatTurn[], about: string, onText: (answer: string) => void, stop?: AbortSignal) => ask('ask', { recipe, messages, ...(about && { about }) }, onText, stop);

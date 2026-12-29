@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useLocal } from '@/hooks/useLocal';
 import { clampServings, scaleRecipe } from '@/lib/scaling';
 import { KEYS } from '@/services/device';
+import { getPrefs } from '@/services/prefs';
 import type { Recipe, ScalingProfile, TasteTag } from '@/types/recipe';
 
 interface View {
@@ -14,7 +15,7 @@ interface View {
  * and Cooking Mode. Never written to the recipe; the sliders start at its saved scalingProfile.
  */
 export function useScalerView(recipe: Recipe) {
-  const fallback: View = { servings: clampServings(recipe.baseServings), taste: recipe.scalingProfile ?? {} };
+  const fallback: View = { servings: clampServings(getPrefs().servings || recipe.baseServings), taste: recipe.scalingProfile ?? {} };
   const [view, setView] = useLocal<View>(KEYS.view(recipe.id), fallback);
   const scaled = useMemo(() => scaleRecipe(recipe, view.servings, view.taste), [recipe, view]);
 

@@ -236,6 +236,8 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 
 ## 6. Settings (`/settings`)
 
+> 2026-12-29: sections are now Account, Cook profile, Look (theme, larger text, less movement), Cooking (usual servings, screen on, timer sound, vibration, alerts), The Sage (about your cooking), Your data, Install and About, with links to each at the top.
+
 ### Account
 | Account state | Shows |
 |---|---|

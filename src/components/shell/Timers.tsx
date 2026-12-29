@@ -37,8 +37,8 @@ export function TimerRow({ timer, now, compact, controls }: { timer: Timer; now:
       className={cn(
         'flex items-center gap-2 rounded-lg border-[3px]',
         // Running: yellow on black. Finished: the whole row flips to yellow and rings.
-        done ? 'on-sun animate-[ring_700ms_ease-in-out_3] border-ink motion-reduce:animate-none' : 'on-ink border-sun',
-        compact ? 'shadow-[4px_4px_0_var(--ink)]' : '',
+        done ? 'on-sun animate-[ring_700ms_ease-in-out_3] border-border motion-reduce:animate-none' : 'on-ink border-sun',
+        compact ? 'shadow-[4px_4px_0_var(--drop)]' : '',
       )}
     >
       <Link
@@ -95,7 +95,7 @@ export function TimerChip() {
       {timers.length > 1 && (
         <Link
           href="/cook"
-          className="flex min-h-12 on-ink min-w-12 items-center justify-center rounded-lg border-[3px] border-sun px-3 font-mono text-base font-bold text-sun shadow-[4px_4px_0_var(--ink)]"
+          className="flex min-h-12 on-ink min-w-12 items-center justify-center rounded-lg border-[3px] border-sun px-3 font-mono text-base font-bold text-sun shadow-[4px_4px_0_var(--drop)]"
           aria-label={`${timers.length - 1} more ${timers.length === 2 ? 'timer' : 'timers'}, open Cook`}
         >
           +{timers.length - 1}
@@ -110,7 +110,7 @@ export function TimersTray() {
   const { timers, now } = useTimers();
   if (!timers.length) return null;
   return (
-    <section aria-labelledby="sidebar-timers" className="mt-auto">
+    <section aria-labelledby="sidebar-timers">
       <h2 id="sidebar-timers" className="display pb-2 text-2xl text-current">
         Timers
       </h2>

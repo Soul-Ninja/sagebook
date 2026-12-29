@@ -1,6 +1,7 @@
 // How a finished timer reaches the cook: in-app beep + vibration always, plus a system notification
 // when the app is in the background and alerts are allowed (docs/UI-PLAN.md §5).
 // Honest limit: no push server, so a notification only fires while this page is still running.
+import { getPrefs } from '@/services/prefs';
 
 export type AlertPermission = NotificationPermission | 'unsupported';
 
@@ -43,9 +44,17 @@ async function systemNotification(title: string, tag: string): Promise<void> {
 }
 
 export function alertTimerFinished(label: string, timerId: string): void {
-  beep();
-  navigator.vibrate?.([300, 150, 300]);
+  const { sound, vibrate } = getPrefs();
+  if (sound) beep();
+  if (vibrate) navigator.vibrate?.([300, 150, 300]);
   if (document.visibilityState === 'hidden' && alertPermission() === 'granted') {
     systemNotification(`${label} is done`, timerId).catch(console.error);
   }
+}
+
+/** Settings: hear and feel what a finished timer does. Call from a tap. */
+export function tryAlert(): void {
+  unlockAudio();
+  beep();
+  if (getPrefs().vibrate) navigator.vibrate?.([300, 150, 300]);
 }

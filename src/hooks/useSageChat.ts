@@ -4,6 +4,7 @@ import { changesBetween, looksLikeRecipe, parseChat, recipeText, sageErrorMessag
 import { applyChat, isBlank, toTidied, type EditorDraft } from '@/lib/editor';
 import { substitutesFor } from '@/lib/substitutes';
 import type { TidiedRecipe } from '@/lib/tidy';
+import { getPrefs } from '@/services/prefs';
 import { askSage, tidyRecipe } from '@/services/sage';
 
 export interface ChatMessage {
@@ -56,7 +57,8 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     const history = messages.filter((m) => !m.retry);
     say({ who: 'cook', text });
 
-    const swaps = substitutesFor(text);
+    const about = getPrefs().aboutCook.trim();
+    const swaps = about ? null : substitutesFor(text); // the built-in list doesn't know this cook's diet or allergies
     if (swaps) return say({ who: 'sage', text: `Instead of ${swaps.name}, try:`, swaps });
 
     setBusy(true);
@@ -68,6 +70,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       : await askSage(
           recipeText(toTidied(draft)),
           [...history.slice(-TURNS).map((m) => ({ role: m.who, content: contentOf(m).slice(0, TURN_CHARS) })), { role: 'cook', content: text }],
+          about,
           (answer) => {
             const { reply, recipe } = parseChat(answer);
             setSaying(reply);

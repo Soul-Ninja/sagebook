@@ -16,6 +16,7 @@ import { useCookingSession } from '@/hooks/useCookingSession';
 import { useLocal } from '@/hooks/useLocal';
 import { useScalerView } from '@/hooks/useScalerView';
 import { useAlertPermission, useTimers } from '@/hooks/useTimers';
+import { usePrefs } from '@/hooks/usePrefs';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import { useCookable, usePost } from '@/hooks/useWorld';
 import { clockText } from '@/lib/editor';
@@ -99,7 +100,7 @@ export function CookingSession({ recipeId }: { recipeId: string }) {
 function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
   const view = useScalerView(recipe);
   const s = useCookingSession(recipe);
-  const wake = useWakeLock(true);
+  const wake = useWakeLock(usePrefs()[0].keepAwake);
   const [hideWakeBanner, setHideWakeBanner] = useLocal(KEYS.wakeNoticeDismissed, false);
   const big = s.progress.larger;
 

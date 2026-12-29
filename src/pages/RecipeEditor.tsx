@@ -378,7 +378,7 @@ function Editor({ target }: { target: EditorTarget }) {
       </div>
 
       {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
-      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-3 border-t-[3px] border-ink bg-background p-3 lg:static lg:mt-10 lg:border-0 lg:p-0">
+      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-3 border-t-[3px] border-border bg-background p-3 lg:static lg:mt-10 lg:border-0 lg:p-0">
         <p className="mr-auto text-sm font-semibold text-muted-foreground" aria-live="polite">{ed.dirty ? 'Draft saved on this device' : ''}</p>
         {!isNew && ed.dirty && (
           <AlertDialog>
@@ -470,7 +470,7 @@ function BlockEditor({ draft, index: i, update, ingredients, errors }: { draft: 
         <Label htmlFor={`step-${b.id}`} className="sr-only">Instruction</Label>
         <Textarea id={`step-${b.id}`} placeholder="What to do" value={b.text} maxLength={5000} onChange={(e) => update((d) => E.updateBlock(d, i, { text: e.target.value }))} />
         <div className="flex flex-wrap items-center gap-2">
-          {used.map((x) => <span key={x.id} className="rounded-md border-2 border-ink bg-sun px-2.5 py-1 text-sm font-bold">{x.name || x.line}</span>)}
+          {used.map((x) => <span key={x.id} className="rounded-md border-2 border-border bg-sun px-2.5 py-1 text-sm font-bold text-ink">{x.name || x.line}</span>)}
           <Popover>
             <PopoverTrigger asChild>
               <Button variant="outline" className="h-11" disabled={!ingredients.some((x) => x.name)}>Uses…</Button>
@@ -501,7 +501,7 @@ function BlockEditor({ draft, index: i, update, ingredients, errors }: { draft: 
           <Input id={`video-${b.id}`} type="url" inputMode="url" placeholder="https://youtu.be/…" value={b.url} onChange={(e) => update((d) => E.updateBlock(d, i, { url: e.target.value }))} className="h-11" />
           {b.url.trim() && !id && <p className="mt-1 text-sm text-destructive">That isn't a YouTube video link.</p>}
         </div>
-        {id && <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="Video thumbnail" className="w-48 rounded-lg border-[2.5px] border-ink" loading="lazy" />}
+        {id && <img src={`https://i.ytimg.com/vi/${id}/mqdefault.jpg`} alt="Video thumbnail" className="w-48 rounded-lg border-[2.5px] border-border" loading="lazy" />}
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor={`vs-${b.id}`} className="mb-1">Start (m:ss)</Label>
@@ -530,7 +530,7 @@ function TimerField({ seconds, onChange }: { seconds?: number; onChange: (s: num
   const [editing, setEditing] = useState(false);
   if (seconds !== undefined && !editing) {
     return (
-      <span className="inline-flex items-center rounded-md border-2 border-ink bg-card pl-3 text-sm font-bold">
+      <span className="inline-flex items-center rounded-md border-2 border-border bg-card pl-3 text-sm font-bold">
         Timer {E.clockText(seconds)}
         <Button variant="ghost" size="icon" className="size-11" aria-label="Remove timer" onClick={() => onChange(undefined)}><X aria-hidden /></Button>
       </span>
@@ -602,7 +602,7 @@ function ScaleModePopover({ ingredient: ing, label, onMode, onTag }: { ingredien
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="sm" className="h-11 border-current px-3 text-sm hover:bg-sun" aria-label={`Scaling for ${label}: ${MODE_INFO[ing.scaleMode].label}. Change`}>
+        <Button variant="ghost" size="sm" className="h-11 border-current px-3 text-sm hover:bg-sun hover:text-ink" aria-label={`Scaling for ${label}: ${MODE_INFO[ing.scaleMode].label}. Change`}>
           {MODE_INFO[ing.scaleMode].label}
         </Button>
       </PopoverTrigger>

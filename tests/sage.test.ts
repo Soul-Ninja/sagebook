@@ -190,6 +190,13 @@ describe('ask', () => {
     expect(messages[1]!.content).toMatch(/write the full recipe now[\s\S]*THE COOK SAYS:\nchicken curry$/);
   });
 
+  test('the cook’s diet and allergies go with the newest message', async () => {
+    const e = env();
+    await ask({ recipe: 'TITLE: Dal', messages: [cook('swap the cream')], about: ' No nuts. ' }, e);
+    const { messages } = vi.mocked(e.AI!.run).mock.calls[0]![1] as { messages: { content: string }[] };
+    expect(messages[1]!.content).toMatch(/THE COOK SAYS:\nswap the cream\n\nALWAYS TRUE FOR THIS COOK [^\n]+\nNo nuts\.$/);
+  });
+
   test('has its own daily cap, apart from tidy-ups', async () => {
     const e = env();
     await onRequestPost({ request: post({ text: 'x' }), env: e });
@@ -206,6 +213,8 @@ describe('ask', () => {
     ['the last word is not the cook’s', { recipe: '', messages: [cook('x'), { role: 'sage', content: 'y' }] }, 400],
     ['a blank question', { recipe: '', messages: [cook('  ')] }, 400],
     ['null', null, 400],
+    ['an odd note about the cook', { recipe: '', messages: [cook('x')], about: 7 }, 400],
+    ['a very long note about the cook', { recipe: '', messages: [cook('x')], about: 'x'.repeat(301) }, 413],
     ['too much text', { recipe: 'x'.repeat(MAX_CHARS), messages: [cook('x')] }, 413],
   ])('refuses %s', async (_name, body, status) => expect((await ask(body)).status).toBe(status));
 });

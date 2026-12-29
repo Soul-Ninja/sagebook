@@ -13,7 +13,7 @@ const GROUND = { sun: ['on-sun', 'text-sun'], ink: ['on-ink', 'text-ink'] } as c
 export function PageTitle({ children, intro, actions, tone = 'sun', sticker }: { children: string; intro?: ReactNode; actions?: ReactNode; tone?: keyof typeof GROUND; sticker?: StickerName }) {
   const [ground, paint] = GROUND[tone];
   return (
-    <header className={cn('bleed mb-24', ground)}>
+    <header className={cn('band bleed mb-24', ground)}>
       <div className="relative z-20 flex min-h-36 flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-8 pb-6 sm:min-h-48 sm:pt-12 lg:min-h-56">
         <div className={cn('min-w-0', sticker && 'max-w-[calc(100%-6.5rem)] sm:max-w-[calc(100%-12rem)]')}>
           <h1 tabIndex={-1} className="display text-[clamp(3rem,12vw,7.5rem)] outline-none lg:text-[clamp(4.5rem,8vw,7.5rem)]"><Lettering cut={children.length <= 18} text={children} /></h1>

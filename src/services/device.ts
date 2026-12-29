@@ -40,6 +40,7 @@ export function subscribeLocal(key: string, listener: () => void): () => void {
 }
 
 export const KEYS = {
+  prefs: 'sagebook.prefs', // theme, text size, sounds (services/prefs.ts); index.html reads it too
   view: (recipeId: string) => `sagebook.view.${recipeId}`, // servings + taste on the scaler
   cook: (recipeId: string) => `sagebook.cook.${recipeId}`, // cooking progress
   cookPrefix: 'sagebook.cook.',

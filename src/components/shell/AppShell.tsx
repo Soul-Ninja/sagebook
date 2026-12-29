@@ -5,6 +5,7 @@ import { Logo } from '@/components/shell/Logo';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
 import { TimerChip } from '@/components/shell/Timers';
 import { Link } from '@/components/Link';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { UserProvider, useAuthState } from '@/hooks/useAuth';
 import { useCookbooks } from '@/hooks/useCookbooks';
@@ -17,7 +18,7 @@ import type { User } from 'firebase/auth';
 
 function FullScreen({ children }: { children: ReactNode }) {
   return (
-    <main className="on-sun flex min-h-dvh flex-col items-center justify-center p-6">
+    <main className="band on-sun flex min-h-dvh flex-col items-center justify-center p-6">
       <div className="flex max-w-md flex-col items-center gap-5 text-center text-lg">
         <Logo className="mb-4 text-[clamp(3.5rem,16vw,6rem)]" />
         {children}
@@ -110,6 +111,7 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
       {!cooking && (
         <header className="on-ink sticky top-0 z-30 flex h-14 items-center px-4 sm:px-8 lg:hidden">
           <Link href="/" className="-mx-1 inline-flex min-h-11 items-center rounded-md px-1"><Logo className="text-[1.75rem]" /></Link>
+          <ThemeToggle className="-mr-2.5 ml-auto" />
         </header>
       )}
       {!online && (

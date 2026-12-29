@@ -1,4 +1,4 @@
-import { BookmarkPlus, ChefHat, ChevronDown, Globe, Info, Minus, MoreVertical, Play, Plus, Timer as TimerIcon } from 'lucide-react';
+import { BookmarkPlus, ChefHat, ChevronDown, Info, Minus, MoreVertical, Play, Plus, Timer as TimerIcon } from 'lucide-react';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Drips, fitWords, Lettering } from '@/components/Lettering';
 import { Link } from '@/components/Link';
@@ -6,6 +6,7 @@ import { toastCommit, toastError } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
 import { ForkCredit, LikeBar, SaveCopyButton } from '@/components/PostActions';
 import { groundOf, MetaLine } from '@/components/RecipeCard';
+import { WorldIcon } from '@/components/shell/icons';
 import { LogoMark } from '@/components/shell/Logo';
 import { Sticker } from '@/components/Sticker';
 import { clothFor, starterById, starterCopy } from '@/data/starters';
@@ -201,7 +202,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
   return (
     <article className="bleed">
       {/* The poster, at full size: title lettered on its own ground, the dish as a sticker or framed photo. */}
-      <header data-cloth={cloth} className={cn('poster bleed mb-20 lg:mb-28', groundOf(cloth), cloth === 'ivory' && 'border-b-[3px]')}>
+      <header data-cloth={cloth} className={cn('band poster bleed mb-20 lg:mb-28', groundOf(cloth), cloth === 'ivory' && 'border-b-[3px]')}>
         <div className="relative z-20 grid gap-x-10 gap-y-8 pt-8 pb-10 sm:pt-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-center lg:pt-16 lg:pb-16">
           <div className="min-w-0">
             <div className="flex items-start gap-2">
@@ -218,7 +219,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
             {post && isAuthor && <p className="mt-1"><Link href={href} className="inline-flex min-h-11 items-center font-semibold underline">This is yours. Open it in your cookbook</Link></p>}
             {recipe.published && WORLD_OPEN && (
               <p className="mt-1">
-                <Link href={`/world/${encodeURIComponent(recipe.id)}`} className="inline-flex min-h-11 items-center gap-1.5 font-bold hover:underline"><Globe aria-hidden className="size-5 stroke-[2.6]" />Shared with the world</Link>
+                <Link href={`/world/${encodeURIComponent(recipe.id)}`} className="inline-flex min-h-11 items-center gap-1.5 font-bold hover:underline"><WorldIcon aria-hidden className="size-5" />Shared with the world</Link>
               </p>
             )}
             {action && (
@@ -449,7 +450,7 @@ function IngredientLine({ row, factor, steps, selected, onSelect }: { row: Scale
           <span key={row.amount} className={cn('font-extrabold', row.changed && 'changed')}>{row.amount}</span>
           {row.changed && i.qty !== null && <s className="ml-1.5 text-sm text-muted-foreground"><span className="sr-only">was </span>{row.base}</s>}{' '}
           {i.name}
-          {nonLinear && <span className="ml-1.5 rounded-md border-2 border-ink px-1.5 py-px text-xs font-bold">{MODE_INFO[i.scaleMode].label}</span>}
+          {nonLinear && <span className="ml-1.5 rounded-md border-2 border-border px-1.5 py-px text-xs font-bold">{MODE_INFO[i.scaleMode].label}</span>}
           {row.roundedFrom && <span className="block text-sm text-muted-foreground">rounded from {row.roundedFrom}</span>}
         </span>
         {i.qty !== null && (
@@ -471,7 +472,7 @@ function IngredientLine({ row, factor, steps, selected, onSelect }: { row: Scale
             <>
               Used in
               {steps.map((s) => (
-                <a key={s.id} href={`#step-${s.id}`} className="inline-flex min-h-11 items-center rounded-md border-2 border-ink bg-sun px-2.5 font-bold">
+                <a key={s.id} href={`#step-${s.id}`} className="inline-flex min-h-11 items-center rounded-md border-2 border-border bg-sun px-2.5 font-bold text-ink">
                   Step {s.number}
                 </a>
               ))}
@@ -498,7 +499,7 @@ export function RecipeBlocks({ recipe, highlight }: { recipe: Recipe; highlight?
             return (
               <div key={b.id} id={`step-${b.id}`} className="grid scroll-mt-24 grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3">
                 <h3 className="row-span-3 flex flex-col items-start gap-2">
-                  <span className={cn('display min-w-11 border-[2.5px] px-2 pt-1 pb-0.5 text-center text-4xl transition-colors', stepNo % 2 ? '-rotate-3' : 'rotate-2', lit ? 'border-ink bg-sun' : 'border-ink bg-ink text-ivory')}><span className="sr-only">Step </span>{stepNo}</span>
+                  <span className={cn('display min-w-11 border-[2.5px] px-2 pt-1 pb-0.5 text-center text-4xl transition-colors', stepNo % 2 ? '-rotate-3' : 'rotate-2', lit ? 'border-border bg-sun text-ink' : 'border-border bg-ink text-ivory')}><span className="sr-only">Step </span>{stepNo}</span>
                   <span data-step-pin={b.id} aria-hidden className={cn('pin-head ml-4', !lit && 'opacity-0')} />
                 </h3>
                 {lit && <span className="changed mb-1.5 w-fit text-sm font-bold">{highlight!.name.split(',')[0]}</span>}
@@ -534,7 +535,7 @@ function VideoClip({ clip }: { clip: VideoClipBlock }) {
     const params = new URLSearchParams({ autoplay: '1', ...(clip.startTime !== undefined && { start: String(clip.startTime) }), ...(clip.endTime !== undefined && { end: String(clip.endTime) }) });
     return (
       <iframe
-        className="aspect-video w-full rounded-lg border-[3px] border-ink"
+        className="aspect-video w-full rounded-lg border-[3px] border-border"
         src={`https://www.youtube-nocookie.com/embed/${clip.youtubeId}?${params}`}
         title="Recipe video"
         allow="autoplay; encrypted-media; picture-in-picture"
@@ -543,7 +544,7 @@ function VideoClip({ clip }: { clip: VideoClipBlock }) {
     );
   }
   return (
-    <button type="button" onClick={() => setPlaying(true)} className="group/play relative block w-full overflow-hidden rounded-lg border-[3px] border-ink" aria-label={`Play video${clip.startTime ? ` from ${clockText(clip.startTime)}` : ''}`}>
+    <button type="button" onClick={() => setPlaying(true)} className="group/play relative block w-full overflow-hidden rounded-lg border-[3px] border-border" aria-label={`Play video${clip.startTime ? ` from ${clockText(clip.startTime)}` : ''}`}>
       <img src={`https://i.ytimg.com/vi/${clip.youtubeId}/hqdefault.jpg`} alt="" className="aspect-video w-full object-cover" loading="lazy" />
       <span className="absolute inset-0 flex items-center justify-center"><span className="slab rounded-lg bg-sun p-5 text-ink"><Play aria-hidden className="size-8 fill-current" /></span></span>
     </button>

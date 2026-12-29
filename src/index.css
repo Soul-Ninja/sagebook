@@ -3,7 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "./assets/fonts/fonts.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark is a set of tokens on <html data-theme='dark'>, not `dark:` classes. shadcn's own `dark:` styles stay off. */
+@custom-variant dark (&:is(.never-dark *));
 
 @theme inline {
     --font-heading: 'Londrina Solid', 'Atkinson Hyperlegible Next', system-ui, sans-serif;
@@ -49,6 +50,8 @@
     --ink: #080808;
     --ivory: #fffdf3;
     --bone: #d9d1ae;
+    --night: #1d1a13; /* the page after dark: warm, and lighter than ink so black fields still stand out */
+    --card-drop: var(--ink);
 }
 :root, .on-ivory {
     --background: var(--ivory);
@@ -102,7 +105,7 @@
     --letter-drop: var(--sun-deep);
     color-scheme: light;
 }
-.on-ink {
+.on-ink, [data-theme='dark'], html[data-theme='dark'] .band {
     --background: var(--ink);
     --foreground: var(--ivory);
     --muted-foreground: #cfc7a4;
@@ -128,6 +131,18 @@
     --letter-edge: transparent;
     --letter-drop: #5a4600;
     color-scheme: dark;
+}
+/* After dark the wall is charcoal and its fields go black, so the posters are the only bright things on it. A poster
+   keeps its own ground in both themes; a full-width field that carries one takes .band to be dimmed. */
+[data-theme='dark'] {
+    --background: var(--night);
+    --card: #2a261c;
+    --popover: #2a261c;
+    --secondary: #353024;
+    --muted: #353024;
+    --border: #a69d7b;
+    --line: #453f30;
+    --card-drop: var(--sun-deep);
 }
 .on-sun, .on-ink, .on-ivory {
     background-color: var(--background);
@@ -162,6 +177,16 @@
     font-variant-numeric: tabular-nums;
     font-synthesis: none; /* Londrina Solid ships one weight: never fake another */
     scrollbar-color: var(--ink) var(--bone);
+    }
+  html[data-theme='dark'] {
+    scrollbar-color: #6f684f var(--night);
+    }
+  html[data-theme='dark'] ::selection {
+    background: var(--sun);
+    color: var(--ink);
+    }
+  html[data-text='large'] {
+    font-size: 112.5%;
     }
   a {
     text-underline-offset: 0.2em;
@@ -256,7 +281,7 @@ body[data-action-bar] {
   -webkit-text-stroke: 0;
 }
 .on-sun { --letter-shade: var(--bone); }
-.on-ink { --letter-shade: #c79a00; }
+.on-ink, html[data-theme='dark'] .band { --letter-shade: #c79a00; }
 .on-ivory { --letter-shade: var(--ink); }
 @keyframes slap {
   from { scale: 1.18; rotate: calc(var(--tilt) * -3); }
@@ -295,12 +320,13 @@ body[data-action-bar] {
 }
 .poster-link:hover .poster-card { translate: -4px -4px; box-shadow: 10px 10px 0 var(--card-drop, var(--ink)); }
 .poster-link:active .poster-card { translate: 6px 6px; box-shadow: 0 0 0 var(--card-drop, var(--ink)); transition-duration: 60ms; }
-.on-ink { --card-drop: var(--sun); }
+.on-ink, html[data-theme='dark'] .band { --card-drop: var(--sun); }
+html[data-theme='dark'] .band > .drips { color: var(--sun); }
 .on-ink .poster-card { border-color: var(--ivory); }
 
 /* Stickers: the ivory die-cut under the drawing, and a peel on hover. */
 .sticker { overflow: visible; filter: drop-shadow(3px 4px 0 rgb(8 8 8 / 0.9)); transition: rotate 260ms cubic-bezier(0.2, 1.6, 0.4, 1), scale 260ms cubic-bezier(0.2, 1.6, 0.4, 1); }
-.on-ink .sticker, .poster[data-cloth='ink'] .sticker { filter: drop-shadow(3px 4px 0 var(--sun-deep)); }
+.on-ink .sticker, .poster[data-cloth='ink'] .sticker, html[data-theme='dark'] .band .sticker { filter: drop-shadow(3px 4px 0 var(--sun-deep)); }
 .sticker-cut * { fill: var(--ivory) !important; stroke: var(--ivory) !important; stroke-width: 19 !important; stroke-linecap: round; stroke-linejoin: round; }
 .sticker-cut [data-shade] { display: none; }
 .poster-link:hover .sticker { rotate: -9deg; scale: 1.07; }
@@ -438,6 +464,16 @@ body[data-action-bar] {
   .poster-link:active .poster-card, .slab:active, .slab[aria-expanded='true'], .tag:active { translate: none; }
   [data-slot='dialog-content'], [data-slot='alert-dialog-content'], [data-slot='dropdown-menu-content'], [data-slot='popover-content'] { animation: none !important; }
 }
+
+/* Settings → Less movement: the same calm the device setting asks for. */
+html[data-motion='calm'] *, html[data-motion='calm'] ::before, html[data-motion='calm'] ::after {
+  animation: none !important;
+  transition: none !important;
+}
+html[data-motion='calm'] .thread-path { stroke-dashoffset: 0; }
+
+/* Changing theme: the new one is painted over the old one (paintTheme in services/prefs.ts). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 /* ---------- The Sage's display (Cooking Mode) ----------
    The one all-dark screen. <body> gets on-ink too, so menus and toasts opened from it match. */

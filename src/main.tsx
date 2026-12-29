@@ -1,7 +1,12 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
+import { watchInstall } from '@/services/install';
+import { watchPrefs } from '@/services/prefs';
 import './index.css';
+
+watchPrefs();
+watchInstall();
 
 // Firebase throws at import without config, which would leave a blank page; explain instead.
 const configured = Boolean(import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID);
