@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { changesBetween, looksLikeRecipe, parseChat, recipeText } from './chat';
+import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText } from './chat';
 import { parseTidy } from './tidy';
 
 const DAL = { title: 'Dal', servings: 4, cookMinutes: 30, riddle: 'Stir it slow,\nwatch it go.', ingredients: ['1 cup dal', 'salt to taste'], steps: ['Rinse.', 'Simmer 30 min.'] };
@@ -33,3 +33,35 @@ test('changesBetween names lines in and out', () => {
   expect(changesBetween(DAL, { ...DAL, servings: 2, ingredients: ['1 cup dal', '1 tsp salt'], steps: ['Rinse.', 'Simmer 20 min.', 'Serve.'] })).toEqual({ added: ['1 tsp salt'], removed: ['salt to taste'], steps: 2, servings: 2 });
   expect(changesBetween(DAL, DAL)).toEqual({ added: [], removed: [], steps: 0 });
 });
+
+test('isLink is one link and nothing else', () => {
+  expect(isLink(' https://youtu.be/dQw4w9WgXcQ ')).toBe(true);
+  expect(isLink('make this https://youtu.be/dQw4w9WgXcQ')).toBe(false);
+  expect(isLink('dal')).toBe(false);
+});
+
+test('recipeInDescription keeps the recipe and drops the channel’s links, tags and chapters', () => {
+  const text = `Restaurant style paneer butter masala!
+
+Ingredients:
+Paneer - 250 gm
+Butter - 2 tbsp
+3 medium tomatoes
+
+Method: soak the cashews, then blend.
+
+0:00 Intro
+01:15 Making the gravy
+My knife: https://amzn.to/xyz
+Instagram: www.instagram.com/chef
+#paneer #recipe`;
+  expect(recipeInDescription(text)).toBe('Restaurant style paneer butter masala!\n\nIngredients:\nPaneer - 250 gm\nButter - 2 tbsp\n3 medium tomatoes\n\nMethod: soak the cashews, then blend.');
+  expect(recipeInDescription('सामग्री\n500 ग्राम आलू\nनमक')).toContain('आलू');
+});
+
+test.each([
+  ['only links and thanks', 'Thanks for watching!\nSubscribe: https://youtube.com/@chef\nFull recipe: https://chef.com/dal\n#dal'],
+  ['mentions ingredients without amounts', 'All ingredients are easy to find at home.\nLike and share.'],
+  ['numbers that are not amounts', 'My 3 best tips after 10 years.\n2 million subscribers!\nCook for 20 minutes.'],
+  ['nothing', ''],
+])('no recipe in a description: %s', (_name, text) => expect(recipeInDescription(text)).toBe(''));

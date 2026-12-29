@@ -41,7 +41,7 @@ export function SageChat({ chat, ingredients, blank, sheetId }: { chat: ReturnTy
 
       {messages.length === 0 && (
         <p className="mt-2 text-base">
-          {blank ? 'Say what you want to cook, or paste a recipe from anywhere. Then keep asking until it’s right.' : 'Ask a question, or say what to change. The recipe updates as you talk.'}
+          {blank ? 'Say what you want to cook, or paste a recipe, a link to one, or a YouTube video. Then keep asking until it’s right.' : 'Ask a question, or say what to change. The recipe updates as you talk.'}
         </p>
       )}
 
@@ -50,7 +50,7 @@ export function SageChat({ chat, ingredients, blank, sheetId }: { chat: ReturnTy
         {busy && (
           <li className="max-w-[60ch] text-base">
             {saying && <p className="whitespace-pre-line">{saying}</p>}
-            <p className="mt-1 font-semibold text-muted-foreground">{live ? 'Writing the recipe…' : saying ? '' : 'Thinking…'}</p>
+            <p className="mt-1 font-semibold text-muted-foreground">{live ? 'Writing the recipe…' : saying ? '' : chat.reading ? 'Opening the link…' : 'Thinking…'}</p>
           </li>
         )}
       </ol>

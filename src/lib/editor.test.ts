@@ -222,9 +222,9 @@ describe('import', () => {
   });
 
   test('error messages point to typing it in', () => {
-    expect(importErrorMessage('no_recipe')).toBe("Couldn't find a recipe on that page. Type the recipe below; the link is saved as its source.");
+    expect(importErrorMessage('no_recipe')).toBe("Couldn't find a recipe on that page. Paste the recipe's text here instead; the link is saved as its source.");
     expect(importErrorMessage('fetch_failed', 403)).toContain('(error 403)');
-    expect(importErrorMessage('bad_url')).toBe("That isn't a web link. Type the recipe below.");
+    expect(importErrorMessage('bad_url')).toBe("That isn't a web link. Paste the recipe's text here instead.");
   });
 });
 

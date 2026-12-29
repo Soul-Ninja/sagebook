@@ -16,7 +16,7 @@ export default defineConfig({
         server.middlewares.use('/api/import', async (req, res, next) => {
           try {
             const fn = (await server.ssrLoadModule('/functions/api/import.ts')) as typeof import('./functions/api/import');
-            const r = await fn.onRequestGet({ request: new Request(new URL(req.originalUrl ?? '/', 'http://localhost')) });
+            const r = await fn.onRequestGet({ request: new Request(new URL(req.originalUrl ?? '/', 'http://localhost')), env: { YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY } });
             res.statusCode = r.status;
             r.headers.forEach((v, k) => res.setHeader(k, v));
             res.end(await r.text());

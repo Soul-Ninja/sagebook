@@ -272,4 +272,29 @@ describe('onRequestGet', () => {
     expect(r.body).toMatchObject({ ok: true, video: { youtubeId: 'dQw4w9WgXcQ' } });
     expect(r.body.ok && r.body.video?.title).toBeUndefined();
   });
+
+  const withKey = async (fetchMock: typeof fetch) => {
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await onRequestGet({ request: new Request('https://x/api/import?url=' + encodeURIComponent('https://youtu.be/dQw4w9WgXcQ')), env: { YOUTUBE_API_KEY: 'k' } });
+    return (await res.json()) as ImportResult & { ok: true };
+  };
+
+  it('with a key, reads the description in one call and keeps the key out of the address', async () => {
+    const fetchMock = vi.fn(async (_url: RequestInfo | URL, _init?: RequestInit) => Response.json({ items: [{ snippet: { title: 'Dal', channelTitle: 'Chef', description: '1 cup dal\n1 tsp salt' } }] }));
+    const r = await withKey(fetchMock);
+    expect(r.video).toMatchObject({ title: 'Dal', author: 'Chef', description: '1 cup dal\n1 tsp salt' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(String(fetchMock.mock.calls[0]![0])).not.toContain('key');
+    expect(fetchMock.mock.calls[0]![1]?.headers).toMatchObject({ 'x-goog-api-key': 'k' });
+  });
+
+  it.each([
+    ['the quota is used up', () => Response.json({ error: {} }, { status: 403 })],
+    ['the video is private', () => Response.json({ items: [] })],
+  ])('when %s, falls back to the title only', async (_name, api) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const r = await withKey(async (url) => (String(url).includes('googleapis') ? api() : Response.json({ title: 'Dal', author_name: 'Chef' })));
+    expect(r.video).toMatchObject({ title: 'Dal', author: 'Chef' });
+    expect(r.video).not.toHaveProperty('description');
+  });
 });

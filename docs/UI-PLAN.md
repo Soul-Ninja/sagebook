@@ -145,6 +145,8 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 - **Deleting a block** inside the editor: immediate, with an undo toast; honest because nothing is committed until Save and `Discard changes` restores the saved version. For a brand-new recipe the toast is the only undo — acceptable for a single block, flagged in Open decision 11.
 
 ### Import from a link (Phase 1B, `/new` only)
+
+> 2026-12-29: the separate field is gone. Links are pasted into the Sage's box, and the messages below appear in the chat.
 - **Where:** an `Import from a link` field + `Import` button above Title on a new recipe; inline, never a modal (`rule/inline-before-modal`). The editor below *is* the manual-entry fallback, so every outcome leaves the cook one scroll from typing it in. Not shown when editing a saved recipe.
 - **Action:** `Import` reads the page (`/api/import`) and **replaces** the draft's title, servings, prep/cook minutes, source link and blocks: one `Ingredients` group with every line parsed live by `units.ts` + `canonical.ts`, one step per instruction (no `Uses` links). Cookbook, make-ahead and holds-well are kept. Reversible: toast `Imported "Dal" — check the amounts` + `Undo` restores the exact previous draft. Toast-only undo matches block delete on a new recipe (Open decision 11) (`rule/undo-only-when-honest`).
 - **YouTube link:** fills Title (video title), adds a `Video clip` block with the link's start time, keeps the empty Ingredients group and step for typing, and sets the source link (saved as `source.type: 'youtube'`). Toast `Added the video — type the ingredients and steps below.`

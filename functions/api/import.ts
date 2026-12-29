@@ -22,6 +22,13 @@ export interface ImportedVideo {
   title?: string;
   author?: string;
   thumbnailUrl: string;
+  /** As the channel wrote it (≤ 5,000 characters). Absent when it couldn't be read: no key, quota used up, private video. */
+  description?: string;
+}
+
+export interface ImportEnv {
+  /** Google Cloud key limited to the YouTube Data API v3 (free: 10,000 videos a day). Optional. */
+  YOUTUBE_API_KEY?: string;
 }
 
 export type ImportError = 'bad_url' | 'timeout' | 'too_large' | 'not_html' | 'fetch_failed' | 'no_recipe';
@@ -39,14 +46,14 @@ const STATUS: Record<ImportError, number> = {
   timeout: 504,
 };
 
-export async function onRequestGet({ request }: { request: Request }): Promise<Response> {
+export async function onRequestGet({ request, env = {} }: { request: Request; env?: ImportEnv }): Promise<Response> {
   const target = parseTarget(new URL(request.url).searchParams.get('url'));
   if (!target) return reply({ ok: false, error: 'bad_url' });
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   let result: ImportResult;
   try {
     const id = youTubeId(target);
-    result = id ? await importYouTube(target, id, signal) : await importPage(target, signal);
+    result = id ? await importYouTube(target, id, signal, env.YOUTUBE_API_KEY) : await importPage(target, signal);
   } catch (e) {
     const timeout = e instanceof DOMException && (e.name === 'TimeoutError' || e.name === 'AbortError');
     if (!timeout) console.error(JSON.stringify({ event: 'import_error', host: target.hostname, message: String(e) }));
@@ -97,12 +104,22 @@ export function youTubeStart(u: URL): number | undefined {
   return s > 0 && s <= 86_400 ? s : undefined;
 }
 
-async function importYouTube(target: URL, youtubeId: string, signal: AbortSignal): Promise<ImportResult> {
+async function importYouTube(target: URL, youtubeId: string, signal: AbortSignal, key?: string): Promise<ImportResult> {
   const startTime = youTubeStart(target);
   const url = `https://www.youtube.com/watch?v=${youtubeId}`;
   const video: ImportedVideo = { youtubeId, thumbnailUrl: `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg` };
-  // oEmbed is a small JSON reply; the watch page is >1 MB and too costly to scan. Private or removed
-  // videos fail here, and the import still succeeds with the id, start time and thumbnail.
+  const done = (): ImportResult => ({ ok: true, source: { type: 'youtube', url, ...(startTime !== undefined && { startTime }) }, video });
+
+  const snippet = key ? await videoSnippet(youtubeId, key, signal) : null;
+  if (snippet) {
+    if (typeof snippet.title === 'string') video.title = clean(snippet.title);
+    if (typeof snippet.channelTitle === 'string') video.author = clean(snippet.channelTitle);
+    video.description = typeof snippet.description === 'string' ? snippet.description.slice(0, 5000) : '';
+    return done();
+  }
+  // Without a key: oEmbed, a small JSON reply with no description. The watch page is >1 MB and YouTube doesn't allow
+  // reading it by program. Private or removed videos fail here, and the import still succeeds with the id, start time
+  // and thumbnail.
   const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`, { signal, headers: HEADERS });
   if (res.ok) {
     const meta = parseJson((await readCapped(res, 64 * 1024)).text);
@@ -112,7 +129,18 @@ async function importYouTube(target: URL, youtubeId: string, signal: AbortSignal
       if (typeof author_name === 'string') video.author = clean(author_name);
     }
   } else await res.body?.cancel();
-  return { ok: true, source: { type: 'youtube', url, ...(startTime !== undefined && { startTime }) }, video };
+  return done();
+}
+
+/** Title, channel and description from YouTube's own API. Null when it says no: the caller has a plainer way. */
+async function videoSnippet(id: string, key: string, signal: AbortSignal): Promise<Record<string, unknown> | null> {
+  const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${id}&fields=items/snippet(title,channelTitle,description)`, {
+    signal,
+    headers: { 'x-goog-api-key': key }, // not in the URL, which could end up in a log
+  });
+  const body = parseJson((await readCapped(res, 64 * 1024)).text) as { items?: { snippet?: Record<string, unknown> }[] } | null;
+  if (!res.ok) console.error(JSON.stringify({ event: 'youtube_api', status: res.status })); // 403: quota or key settings
+  return (res.ok && body?.items?.[0]?.snippet) || null;
 }
 
 // ---------- recipe pages ----------

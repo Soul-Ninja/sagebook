@@ -16,7 +16,7 @@ Describe a dish, paste a messy recipe or ask a question. The recipe fills in bes
 
 - **Changes with an undo.** "Make it less spicy" edits the lines that need it and leaves your other choices alone.
 - **Instant swaps.** "What can I use instead of cream?" is answered from a built-in list with amounts and allergens, even offline.
-- **Import from a link.** Reads recipe pages that use the standard recipe format, and keeps YouTube videos with their start time.
+- **Import from a link.** Paste a recipe page, or a YouTube video whose description has the recipe. The video and its start time are kept with it.
 
 The Sage is an AI and can be wrong, so check amounts and allergens before you cook.
 

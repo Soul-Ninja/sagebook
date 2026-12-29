@@ -431,10 +431,10 @@ const IMPORT_ERRORS: Record<ImportError | 'unreachable', string> = {
   unreachable: "Couldn't reach the importer. Check your connection.",
 };
 
-/** Why the import failed, and the way on: typing it in (the link is kept as the source unless it wasn't a link). */
+/** Why the import failed, and the way on: pasting its text (the link is kept as the source unless it wasn't a link). */
 export function importErrorMessage(error: ImportError | 'unreachable', status?: number): string {
   const why = error === 'fetch_failed' && status ? `The site didn't let us read the page (error ${status}).` : IMPORT_ERRORS[error];
-  return `${why} Type the recipe below${error === 'bad_url' ? '.' : '; the link is saved as its source.'}`;
+  return `${why} Paste the recipe's text here instead${error === 'bad_url' ? '.' : '; the link is saved as its source.'}`;
 }
 
 export interface FieldError {

@@ -40,6 +40,23 @@ export function looksLikeRecipe(text: string): boolean {
   return lines.length >= 4 || (text.length > 300 && (text.match(/\d/g)?.length ?? 0) >= 4);
 }
 
+/** The whole message is one web link. */
+export const isLink = (text: string) => /^https?:\/\/\S+$/i.test(text.trim());
+
+const AMOUNT = /(?:\d|[½¼¾⅓⅔])\s*(?:(?:g|gms?|grams?|kg|ml|l|litres?|liters?|cups?|tbsps?|tsps?|tablespoons?|teaspoons?|cloves?|pinch(?:es)?|oz|lbs?|pcs?|pieces?|small|medium|large|inch)\b|ग्राम|किलो|कप|चम्मच|मिली)/i;
+const HEADING = /\bingredients?\b|सामग्री/i;
+
+/**
+ * The recipe part of a video description, or '' when there is none: most only hold links and thanks. Drops links,
+ * hashtags and chapter times, so the Sage reads less.
+ */
+export function recipeInDescription(description: string): string {
+  const lines = description.split(/\r?\n/).map((l) => l.trim()).filter((l) => !/https?:\/\/|www\./i.test(l) && !/^(?:#\S+\s*)+$/.test(l) && !/^\W*\d{1,2}:\d{2}/.test(l));
+  const amounts = lines.filter((l) => AMOUNT.test(l)).length;
+  if (amounts < 3 && !(amounts && lines.some((l) => HEADING.test(l)))) return '';
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
 /** What changed between two versions, for the line under the Sage's answer. */
 export function changesBetween(before: TidiedRecipe, after: TidiedRecipe): { added: string[]; removed: string[]; steps: number; servings?: number } {
   const missing = (from: string[], other: string[]) => {

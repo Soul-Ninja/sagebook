@@ -1,4 +1,4 @@
-import { ChevronDown, Eye, Loader2, MoreVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, Eye, MoreVertical, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Link } from '@/components/Link';
@@ -38,15 +38,13 @@ import { Textarea } from '@/components/ui/textarea';
 import { useUser } from '@/hooks/useAuth';
 import { useRecipe } from '@/hooks/useCookbook';
 import { useCookbooks } from '@/hooks/useCookbooks';
-import { useOnline } from '@/hooks/useOnline';
 import { useRecipeEditor, type EditorTarget } from '@/hooks/useRecipeEditor';
 import { navigate, useRoute } from '@/hooks/useRoute';
-import { useSageChat } from '@/hooks/useSageChat';
+import { isEmpty, useSageChat } from '@/hooks/useSageChat';
 import { formatAmount } from '@/engine/format';
 import { scaleQty } from '@/engine/scaler';
 import * as E from '@/lib/editor';
 import { cn } from '@/lib/utils';
-import { importFromLink } from '@/services/importer';
 import { MODE_INFO, TASTE_LABELS } from '@/lib/scaling';
 import type { ScaleMode, TasteTag } from '@/types/recipe';
 
@@ -92,62 +90,6 @@ export default function RecipeEditorPage({ recipeId }: { recipeId?: string }) {
   return <Editor key={editing.recipe.id} target={{ kind: 'edit', recipe: editing.recipe }} />;
 }
 
-/** UI-PLAN §3 "Import from a link": fills the draft, or explains why not and keeps the link as the source. */
-function ImportFromLink({ update }: { update: (change: (d: E.EditorDraft) => E.EditorDraft) => void }) {
-  const online = useOnline();
-  const [link, setLink] = useState('');
-  const [importing, setImporting] = useState(false);
-  const [error, setError] = useState('');
-
-  const onImport = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!link.trim() || importing) return;
-    setImporting(true);
-    setError('');
-    const r = await importFromLink(link);
-    setImporting(false);
-    if (!r.ok) {
-      setError(E.importErrorMessage(r.error, 'status' in r ? r.status : undefined));
-      if (r.error !== 'bad_url') update((d) => ({ ...d, sourceUrl: link.trim() }));
-      return;
-    }
-    let before: E.EditorDraft | undefined;
-    update((d) => {
-      before = d;
-      return E.applyImport(d, r);
-    });
-    const message = r.recipe ? `Imported "${r.recipe.title || 'recipe'}" — check the amounts` : 'Added the video — type the ingredients and steps below.';
-    toast(message, { action: { label: 'Undo', onClick: () => before && update(() => before!) } });
-  };
-
-  return (
-    <form onSubmit={onImport} className="sheet p-5">
-      <Label htmlFor="import-link" className="display mb-3 text-3xl">Or import from a link</Label>
-      <div className="flex gap-3">
-        <Input
-          id="import-link"
-          type="url"
-          inputMode="url"
-          placeholder="Recipe page or YouTube link"
-          value={link}
-          readOnly={importing}
-          onChange={(e) => setLink(e.target.value)}
-          aria-describedby="import-hint"
-          aria-invalid={error ? true : undefined}
-          className="h-11 min-w-0 flex-1"
-        />
-        <Button type="submit" variant="outline" className="h-11 shrink-0" disabled={!online || importing || !link.trim()} aria-busy={importing}>
-          {importing && <Loader2 aria-hidden className="size-4 animate-spin" />}
-          Import
-        </Button>
-      </div>
-      <p id="import-hint" role={error ? 'alert' : undefined} className={error ? 'mt-3 text-base font-semibold text-destructive' : 'mt-3 text-base text-muted-foreground'}>
-        {error || (online ? 'Reads the recipe from the page.' : 'Importing needs a connection.')}
-      </p>
-    </form>
-  );
-}
-
 function EditorSkeleton({ title }: { title: string }) {
   return (
     <>
@@ -173,6 +115,7 @@ function Editor({ target }: { target: EditorTarget }) {
   const chat = useSageChat(draft, ed.update);
   const blank = E.isBlank(draft);
   const recipe = E.toTidied(draft);
+  const videoId = draft.blocks.map((b) => (b.type === 'video_clip' ? E.parseYouTubeId(b.url) : '')).find(Boolean);
   // A new recipe starts with the Sage and the page it writes; an existing one opens in the form.
   const [byHand, setByHand] = useState(!isNew);
   const [chatOpen, setChatOpen] = useState(isNew);
@@ -229,8 +172,7 @@ function Editor({ target }: { target: EditorTarget }) {
       <div className={cn('grid items-start gap-8', chatOpen ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'max-w-[52rem]')}>
       {chatOpen && (
         <div className="min-w-0 space-y-8 xl:sticky xl:top-6">
-          <SageChat chat={chat} ingredients={recipe.ingredients} blank={blank} sheetId="recipe-sheet" />
-          {isNew && blank && !chat.busy && !chat.messages.length && <ImportFromLink update={ed.update} />}
+          <SageChat chat={chat} ingredients={recipe.ingredients} blank={isEmpty(recipe)} sheetId="recipe-sheet" />
         </div>
       )}
 
@@ -266,7 +208,8 @@ function Editor({ target }: { target: EditorTarget }) {
               <Button variant="outline" className="mt-5 h-12 px-6" onClick={() => setByHand(true)}><Pencil aria-hidden /> Write it by hand</Button>
             </div>
           ) : (
-            <div className="sheet sheet-lift">
+            <div className="sheet sheet-lift overflow-clip">
+              {videoId && <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="The video this recipe comes with" className="aspect-video w-full border-b-[2.5px] object-cover" />}
               <RecipeSheet recipe={recipe} live={chat.live} marked={chat.marked?.added} />
               <div className="px-5 pb-5 sm:px-7 sm:pb-7">
                 <Button variant="outline" className="h-12 px-6" disabled={chat.busy} onClick={() => setByHand(true)}><Pencil aria-hidden /> Edit by hand</Button>
