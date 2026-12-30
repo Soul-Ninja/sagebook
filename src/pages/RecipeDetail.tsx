@@ -225,6 +225,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
             {action && (
               <div className="mt-7 flex flex-wrap gap-4">
                 {action}
+                {options && <Button asChild variant="outline" className="h-14 w-full px-6 text-lg sm:w-auto"><Link href={`${href}/edit?sage`}><LogoMark className="size-7" />Ask the Sage</Link></Button>}
                 {post && !isAuthor && <SaveCopyButton post={post} cookbooks={cookbooks} className="h-14 w-full px-6 text-lg sm:w-auto" />}
               </div>
             )}

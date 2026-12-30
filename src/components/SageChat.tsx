@@ -1,15 +1,18 @@
 import { ArrowDown, ArrowUp, Check, Square, Undo2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from '@/components/Link';
+import { MetaLine } from '@/components/RecipeCard';
 import { LogoMark } from '@/components/shell/Logo';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { isStarter } from '@/data/starters';
 import { useOnline } from '@/hooks/useOnline';
 import type { ChatMessage, useSageChat } from '@/hooks/useSageChat';
 import { swapsIn } from '@/lib/substitutes';
 import { cn } from '@/lib/utils';
 
-const STARTERS = ['Dal for 4, not too spicy', 'Banana bread without egg', 'A quick dinner with paneer and peas'];
+const STARTERS = ['Dal for 4, not too spicy', 'Banana bread without egg', 'What can I make with paneer and peas?'];
 
 /** Talk with the Sage while the recipe fills in beside it. `ingredients` and `servings` = what the recipe holds now, for the suggestions. */
 export function SageChat({ chat, ingredients, servings, blank, sheetId }: { chat: ReturnType<typeof useSageChat>; ingredients: string[]; servings?: number; blank: boolean; sheetId: string }) {
@@ -33,7 +36,7 @@ export function SageChat({ chat, ingredients, servings, blank, sheetId }: { chat
   };
 
   const swappable = ingredients.map((l) => swapsIn(l)?.name).find(Boolean);
-  const suggestions = blank ? STARTERS : [servings === 2 ? 'Make it for 4' : 'Make it for 2', 'Make it less spicy', swappable && `What can I use instead of ${swappable}?`].filter((s) => typeof s === 'string');
+  const suggestions = blank ? STARTERS : [servings === 2 ? 'Make it for 4' : 'Make it for 2', 'Make it less spicy', swappable && `What can I use instead of ${swappable}?`, 'Find similar recipes'].filter((s) => typeof s === 'string');
 
   return (
     <section aria-labelledby="sage-chat" className="on-ink sage-panel flex flex-col p-4 pb-6 sm:p-5 sm:pb-6">
@@ -88,7 +91,7 @@ export function SageChat({ chat, ingredients, servings, blank, sheetId }: { chat
             : <Button type="submit" size="icon" className="size-12 shrink-0" aria-label="Send" disabled={!text.trim()}><ArrowUp aria-hidden className="size-6 stroke-[3]" /></Button>}
         </div>
         <p id="sage-hint" className="mt-3 text-sm text-muted-foreground">
-          {online ? 'Your messages and this recipe go to Cloudflare’s AI. It can be wrong, so check amounts and allergens.' : 'You’re offline. Common swaps still work; anything else needs a connection.'}
+          {online ? 'Your messages and this recipe go to Cloudflare’s AI. It can be wrong, so check amounts and allergens.' : 'You’re offline. Common swaps and searching your cookbook still work; anything else needs a connection.'}
           {chat.remaining !== undefined && chat.remaining <= 5 && ` ${chat.remaining} left today.`}
         </p>
       </form>
@@ -131,6 +134,26 @@ function Message({ message: m, chat, blank, sheetId, onSend }: { message: ChatMe
             </li>
           ))}
         </ul>
+      )}
+
+      {m.found && m.found.length > 0 && (
+        <ul className="mt-3 space-y-3">
+          {m.found.map(({ recipe: r, why }) => (
+            <li key={r.id}>
+              <Link href={`${isStarter(r.id) ? '/explore' : '/r'}/${encodeURIComponent(r.id)}`} className="group flex items-start gap-3 rounded-lg border-[2.5px] border-sun p-3 hover:bg-secondary">
+                {r.photoUrl && <img src={r.photoUrl} alt="" loading="lazy" className="size-16 shrink-0 rounded-[4px] object-cover" />}
+                <div className="min-w-0 flex-1">
+                  <strong className="block text-lg leading-tight wrap-anywhere text-sun group-hover:underline">{r.title}</strong>
+                  {why && <span className="mt-1 block text-sm">{why}</span>}
+                  <MetaLine recipe={r} className="mt-1.5" />
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {m.found && m.next && blank && m === chat.messages.at(-1) && (
+        <Button variant="outline" className="mt-3 h-11" disabled={chat.busy} onClick={() => onSend(m.next!.text)}>{m.next.label}</Button>
       )}
 
       {c && !c.first && (

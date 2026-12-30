@@ -1,6 +1,6 @@
 # Sage: from chat to cooking agent
 
-Proposed and approved 2026-12-30, Phase 1 built the same day. Nothing else here is built unless it says so.
+Proposed and approved 2026-12-30, Phases 1 and 2 built the same day. The Sage stays free for now (owner's decision, 2026-12-30), so Phase 3 is on hold. Nothing else here is built unless it says so.
 
 ## 1. What exists today
 
@@ -52,7 +52,7 @@ Three decisions hold it together:
 | Providers and routing | `functions/lib/models.ts` (new: levels, models, prices, credit costs in one table) |
 | Cooking-domain check | same call as routing, see 3.4 |
 | Recipe generation and changes | `functions/api/sage/ask.ts`, `src/lib/tidy.ts`, `src/lib/editor.ts` (exist) |
-| Cookbook integration | `src/lib/cookbook-search.ts` (new; the only file that knows about saved recipes) |
+| Cookbook integration | `src/lib/cookbook-search.ts` (built; the only file that knows about saved recipes) |
 | Conversations | `useSageChat` (exists) + `users/{uid}/chats` (new) |
 | Preferences | `src/services/prefs.ts` (exists) |
 | Credits | `functions/lib/credits.ts` (new) |
@@ -126,8 +126,8 @@ List prices read from the providers' pages on 2026-12-30. The estimate assumes 2
 Each phase ships on its own and leaves Sagebook working.
 
 1. **Core** (built 2026-12-30; free AI, no new accounts): complete recipes with equipment, tips, swaps, timers and links; servings through the scaler; before/after with Keep and Discard; honest advice; the fixed off-topic answer.
-2. **Cookbook** (free): ingredient search with recipe cards in the chat, similar recipes, "discuss this recipe" from a recipe page.
-3. **Models and credits** (needs a yes to spending): blind test, provider table, router, D1 credits, balance, usage history, level picker. Paid models go public only together with credits.
+2. **Cookbook** (built 2026-12-30; free, no AI): ingredient search with recipe cards in the chat, similar recipes, "discuss this recipe" from a recipe page.
+3. **Models and credits** (on hold: the Sage stays free for now): blind test, provider table, router, D1 credits, balance, usage history, level picker. Paid models go public only together with credits.
 4. **Product:** saved conversations, preferences the Sage offers to remember and the cook confirms, meal planning, then payments and the standalone site.
 
 **Left out on purpose:** an agent framework, vector search (a personal cookbook is small enough to search by ingredient), automatic learning without asking, and a separate Sage app.
@@ -135,6 +135,6 @@ Each phase ships on its own and leaves Sagebook working.
 ## 6. Decisions for the owner
 
 1. Start Phase 1 now on the free AI? **Yes, 2026-12-30.**
-2. Before Phase 3: is spending on AI acceptable, and how much a month at most?
+2. Before Phase 3: is spending on AI acceptable, and how much a month at most? **Not for now, 2026-12-30.**
 3. Before Phase 3: how many free credits do guests and signed-in cooks get?
 4. Before payments: which country and currency to sell in, and under which business.

@@ -117,7 +117,7 @@ const ERRORS: Record<SageError | 'unreachable', string> = {
   bad_request: "The Sage couldn't read that. Try writing it another way.",
   too_long: 'That is too long for the Sage. Send just the part that matters.',
   unauthorized: 'The Sage could not confirm who you are. Reload the page and try again.',
-  limit: "You've used up today's Sage. It's back tomorrow; common swaps still work, and you can edit the recipe by hand.",
+  limit: "You've used up today's Sage. It's back tomorrow; common swaps and searching your cookbook still work, and you can edit the recipe by hand.",
   not_configured: "The Sage isn't switched on for this site yet. You can write the recipe by hand.",
   ai_failed: "The Sage couldn't answer that. Try again, or write it another way.",
   unreachable: "Couldn't reach the Sage. Check your connection and try again.",

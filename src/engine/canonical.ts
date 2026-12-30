@@ -83,7 +83,7 @@ export function normalizeName(name: string): string[] {
 
 const INDEX = CANONICAL.flatMap((entry) => entry.aliases.map((alias) => ({ entry, words: normalizeName(alias) })));
 
-function containsPhrase(words: string[], phrase: string[]): boolean {
+export function containsPhrase(words: string[], phrase: string[]): boolean {
   for (let i = 0; i + phrase.length <= words.length; i++) {
     if (phrase.every((w, j) => words[i + j] === w)) return true;
   }

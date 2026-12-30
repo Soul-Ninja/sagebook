@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { STARTERS } from '@/data/starters';
 import type { Substitute } from '@/data/substitutes';
 import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, stepsWithAmounts } from '@/lib/chat';
 import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, toTidied, type EditorDraft } from '@/lib/editor';
+import { askCookbook, cookbookQuestion, type CookbookAnswer } from '@/lib/cookbook-search';
 import { substitutesFor } from '@/lib/substitutes';
 import type { TidiedRecipe } from '@/lib/tidy';
 import { importFromLink } from '@/services/importer';
 import { getPrefs } from '@/services/prefs';
 import { askSage, tidyRecipe } from '@/services/sage';
+import type { Recipe } from '@/types/recipe';
 
 export interface ChatMessage {
   id: number;
@@ -14,6 +17,8 @@ export interface ChatMessage {
   text: string;
   /** From the built-in list: ingredient → what to use instead. */
   swaps?: { name: string; swaps: Substitute[] };
+  /** Saved recipes that answer the question. */
+  found?: CookbookAnswer['found'];
   /** What this answer changed. `first` = it filled an empty page; `pending` = waiting for Keep or Discard. */
   change?: ReturnType<typeof changesBetween> & { first?: boolean; pending?: boolean };
   /** A follow-up the cook can send with one tap. */
@@ -34,9 +39,10 @@ export const isEmpty = (r: TidiedRecipe) => !r.ingredients.length && !r.steps.le
 /**
  * The talk with the Sage about one draft. A recipe for an empty page goes straight into the draft; a change to one that is
  * there waits as a proposal, which further changes build on, until the cook keeps or discards it. Saving is separate.
+ * Questions about saved recipes are answered here, from `recipes` (null = still loading); the Sage's server never sees them.
  * shortcut: the talk and the proposal live in memory, so a reload loses both; store them with the conversations (Phase 4).
  */
-export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft) => EditorDraft) => void) {
+export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft) => EditorDraft) => void, recipes: Recipe[] | null) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
@@ -94,6 +100,8 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     if (swaps) return say({ who: 'sage', text: `Instead of ${swaps.name}, try:`, swaps });
 
     const now = proposal ?? draft;
+    const asked = cookbookQuestion(text);
+    if (asked && !(asked.kind === 'similar' && isEmpty(toTidied(now)))) return search(asked, now, text, about);
     const servings = isEmpty(toTidied(now)) ? null : servingsAsked(text, Number(now.baseServings));
     if (servings) return resize(now, servings);
 
@@ -130,6 +138,20 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       else say({ who: 'sage', text: sageErrorMessage('ai_failed'), retry: text });
     } else failed(r.error, text);
     rest();
+  };
+
+  /** "What can I make with rice and peas?": the cook's own recipes, no AI. */
+  const search = (asked: NonNullable<ReturnType<typeof cookbookQuestion>>, now: EditorDraft, question: string, about: string) => {
+    if (!recipes) return say({ who: 'sage', text: 'Your cookbook is still opening. Ask me again in a moment.', retry: question });
+    // The starters were not chosen by this cook, so they may not fit a diet or allergy.
+    const { text, found, write } = askCookbook(asked, recipes, about ? [] : STARTERS, { id: now.id, ingredients: allEditorIngredients(now) });
+    const empty = isEmpty(toTidied(now));
+    say({
+      who: 'sage',
+      text: found.length || !write ? text : empty ? `${text} Shall I write one?` : `${text} For a new one, open Add recipe and ask me there.`,
+      found,
+      next: write && empty ? { label: 'Write me a new one', text: write } : undefined,
+    });
   };
 
   /** "Make it for three": the app's own scaler, no AI. */

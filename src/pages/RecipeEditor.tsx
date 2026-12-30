@@ -36,7 +36,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { useUser } from '@/hooks/useAuth';
-import { useRecipe } from '@/hooks/useCookbook';
+import { useRecipe, useRecipes } from '@/hooks/useCookbook';
 import { useCookbooks } from '@/hooks/useCookbooks';
 import { useRecipeEditor, type EditorTarget } from '@/hooks/useRecipeEditor';
 import { navigate, useRoute } from '@/hooks/useRoute';
@@ -87,7 +87,7 @@ export default function RecipeEditorPage({ recipeId }: { recipeId?: string }) {
       </>
     );
   }
-  return <Editor key={editing.recipe.id} target={{ kind: 'edit', recipe: editing.recipe }} />;
+  return <Editor key={editing.recipe.id} target={{ kind: 'edit', recipe: editing.recipe }} talk={search.has('sage')} />;
 }
 
 function EditorSkeleton({ title }: { title: string }) {
@@ -102,7 +102,8 @@ function EditorSkeleton({ title }: { title: string }) {
   );
 }
 
-function Editor({ target }: { target: EditorTarget }) {
+/** `talk`: opened to discuss the recipe, so with the Sage and the recipe as it reads instead of the form. */
+function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget; talk?: boolean }) {
   const user = useUser();
   const { cookbooks } = useCookbooks(user.uid);
   const ed = useRecipeEditor(target);
@@ -112,13 +113,14 @@ function Editor({ target }: { target: EditorTarget }) {
   const isNew = target.kind === 'new';
   const errorAt = (at: string) => errors.filter((e) => e.at === at || e.at.startsWith(`${at}:`));
   const ingredients = E.allEditorIngredients(draft);
-  const chat = useSageChat(draft, ed.update);
+  const saved = useRecipes(user.uid);
+  const chat = useSageChat(draft, ed.update, saved.status === 'loading' ? null : saved.recipes);
   const blank = E.isBlank(draft);
   const recipe = E.toTidied(chat.proposal ?? draft);
   const videoId = draft.blocks.map((b) => (b.type === 'video_clip' ? E.parseYouTubeId(b.url) : '')).find(Boolean);
-  // A new recipe starts with the Sage and the page it writes; an existing one opens in the form.
-  const [byHand, setByHand] = useState(!isNew);
-  const [chatOpen, setChatOpen] = useState(isNew);
+  // A new recipe, or one to discuss, starts with the Sage and the page it writes; otherwise an existing one opens in the form.
+  const [byHand, setByHand] = useState(!talk);
+  const [chatOpen, setChatOpen] = useState(talk);
   const form = byHand && !chat.proposal; // a proposed change is shown before and after; typing beside it would go stale
   const writing = Boolean(chat.live);
   useEffect(() => {
