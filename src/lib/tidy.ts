@@ -70,5 +70,7 @@ export function parseTidy(answer: string): TidiedRecipe | null {
       if (item) r[list] = [...(r[list] ?? []), item];
     } else if (!list && !r.title && !/^(?:recipe|part 2)\W*$/i.test(line)) r.title = line.replace(/^[^a-z:]+:\s*(?=\S)/, '').slice(0, 200); // a bare name above the lists, or "FRIED RICE: Fried rice"
   }
+  // Servings have their own line; in the name they go wrong as soon as the recipe is scaled.
+  r.title = r.title.replace(/[\s,–-]+\(?(?:(?:for|serves)\s+\d+(?:\s*(?:-|–|to)\s*\d+)?(?:\s+(?:people|persons?|servings?))?|for\s+(?:one|two|three|four|five|six|eight|ten)\s+(?:people|persons?))\)?$/i, '');
   return r.ingredients.length || r.steps.length ? r : null;
 }

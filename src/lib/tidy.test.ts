@@ -52,3 +52,9 @@ test('tokenOf reads both stream shapes, numbers, and ignores the rest', () => {
 test('a rhyme over two lines stays a rhyme', () => {
   expect(parseTidy('RIDDLE: Rice so fine,\nmakes it shine.\nINGREDIENTS:\n- rice')).toMatchObject({ title: '', riddle: 'Rice so fine,\nmakes it shine.', ingredients: ['rice'] });
 });
+
+test('servings stay out of the name', () => {
+  const name = (title: string) => parseTidy(`TITLE: ${title}\nINGREDIENTS:\n- rice`)!.title;
+  for (const end of ['for 2 People', 'for 2', '(for 2-3 people)', 'for two people', '(serves 4)', '- Serves 4']) expect(name(`Fried Rice ${end}`)).toBe('Fried Rice');
+  for (const kept of ['Steak for Two', 'Food for Hungry People', 'Chicken 65', 'For 2']) expect(name(kept)).toBe(kept);
+});
