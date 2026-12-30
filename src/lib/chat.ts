@@ -26,12 +26,12 @@ export function recipeText(r: TidiedRecipe): string {
 /** The Sage's words, and the rewritten recipe when there is one. Works on a half-written answer. */
 export function parseChat(answer: string): { reply: string; recipe: TidiedRecipe | null } {
   // Models forget the marker, or put the title on its line: any heading of the format starts the recipe.
-  const cut = answer.search(/^[\s*#]*(?:RECIPE[\s*]*(?::.*)?$|(?:TITLE|SERVES|INGREDIENTS|Ingredients)[\s*]*:)/m);
+  const cut = answer.search(/^[\s*#]*(?:RECIPE[\s*]*(?::.*)?$|Part 2[\s*]*:?[\s*]*$|(?:TITLE|SERVES|RIDDLE|INGREDIENTS|Ingredients)[\s*]*:)/m);
   let reply = cut < 0 ? answer : answer.slice(0, cut);
   if (cut < 0) {
     // The marker arrives letter by letter: hold back a last line that may turn into it.
     const last = reply.slice(reply.lastIndexOf('\n') + 1).replace(/[\s*#]/g, '');
-    if (last && ['RECIPE', 'TITLE:', 'SERVES:', 'INGREDIENTS:', 'Ingredients:'].some((h) => h.startsWith(last))) reply = reply.slice(0, reply.lastIndexOf('\n') + 1);
+    if (last && ['RECIPE', 'Part2:', 'TITLE:', 'SERVES:', 'RIDDLE:', 'INGREDIENTS:', 'Ingredients:'].some((h) => h.startsWith(last))) reply = reply.slice(0, reply.lastIndexOf('\n') + 1);
   }
   return {
     reply: reply.replace(/\*\*|^#+\s*/gm, '').replace(/^\s*part 1\W+/i, '').trim(),

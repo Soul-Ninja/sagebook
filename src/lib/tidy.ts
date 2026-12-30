@@ -32,7 +32,7 @@ const whole = (n: number, max: number) => (n >= 1 && n <= max ? Math.round(n) : 
  */
 export function parseTidy(answer: string): TidiedRecipe | null {
   const r: TidiedRecipe = { title: '', ingredients: [], steps: [] };
-  let list: 'ingredients' | 'steps' | 'equipment' | 'tips' | 'swaps' | null = null;
+  let list: 'ingredients' | 'steps' | 'equipment' | 'tips' | 'swaps' | 'riddle' | null = null;
   for (const raw of answer.split('\n')) {
     const line = clean(raw.replace(/^\s*#+\s*/, ''), 2000);
     if (!line) continue;
@@ -47,7 +47,10 @@ export function parseTidy(answer: string): TidiedRecipe | null {
       list = key.startsWith('tip') ? 'tips' : 'swaps';
       if (rest) r[list] = [rest];
     } else if (key === 'title' || (key === 'recipe' && rest)) r.title = rest.slice(0, 200);
-    else if (key === 'riddle') { if (rest) r.riddle = rest.slice(0, 280); }
+    else if (key === 'riddle') {
+      list = 'riddle'; // a rhyme often runs over two lines
+      if (rest) r.riddle = rest.slice(0, 280);
+    }
     else if (key === 'serves' || key === 'servings') {
       const n = whole(parseFloat(rest), 1000);
       if (n) r.servings = n;
@@ -60,11 +63,12 @@ export function parseTidy(answer: string): TidiedRecipe | null {
     } else if (list === 'steps' && r.steps.length < 60) {
       const step = line.replace(/^(?:[-•*]\s*)?(?:(?:step\s*)?\d+\s*[.):](?:\s+|$))?/i, '');
       if (step) r.steps.push(step);
-    } else if (list === 'equipment') r.equipment = [r.equipment, line.replace(BULLET, '')].filter(Boolean).join(', ').slice(0, 500);
+    } else if (list === 'riddle') r.riddle = [r.riddle, line].filter(Boolean).join('\n').slice(0, 280);
+    else if (list === 'equipment') r.equipment = [r.equipment, line.replace(BULLET, '')].filter(Boolean).join(', ').slice(0, 500);
     else if ((list === 'tips' || list === 'swaps') && (r[list]?.length ?? 0) < 10) {
       const item = line.replace(BULLET, '');
       if (item) r[list] = [...(r[list] ?? []), item];
-    } else if (!list && !r.title && !/^recipe\W*$/i.test(line)) r.title = line.slice(0, 200); // a bare name above the lists
+    } else if (!list && !r.title && !/^(?:recipe|part 2)\W*$/i.test(line)) r.title = line.replace(/^[^a-z:]+:\s*(?=\S)/, '').slice(0, 200); // a bare name above the lists, or "FRIED RICE: Fried rice"
   }
   return r.ingredients.length || r.steps.length ? r : null;
 }

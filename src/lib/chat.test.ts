@@ -90,6 +90,8 @@ const FRIED_RICE = 'SERVES: 2\nPREP: 10\nCOOK: 10\nINGREDIENTS:\n- 2 eggs\n- sal
 test.each([
   ['the title on the marker line', `Here you go.\n\nRECIPE: Egg Fried Rice\n${FRIED_RICE}`, 'Egg Fried Rice'],
   ['the title alone on the next line', `Here you go.\n\nRECIPE\nEgg Fried Rice\n${FRIED_RICE}`, 'Egg Fried Rice'],
+  ['"Part 2" and the dish as its own label, seen live', `Here you go.\n\nPart 2:\nEGG FRIED RICE: Egg Fried Rice\n${FRIED_RICE}`, 'Egg Fried Rice'],
+  ['a rhyme over two lines and no title, seen live', `Here you go.\n\nPart 2:\nRIDDLE: Rice so fine,\nmakes it shine.\n${FRIED_RICE}`, ''],
   ['no marker and no title', `Here you go.\n\n${FRIED_RICE}`, ''],
   ['no marker, straight to the ingredients', `Here you go.\n\n**INGREDIENTS:**${FRIED_RICE.split('INGREDIENTS:')[1]}`, ''],
 ])('a recipe is never left in the chat: %s', (_name, answer, title) => {

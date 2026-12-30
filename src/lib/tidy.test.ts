@@ -48,3 +48,7 @@ test('tokenOf reads both stream shapes, numbers, and ignores the rest', () => {
   expect(tokenOf('data: [DONE]')).toBe('');
   expect(tokenOf(': ping')).toBe('');
 });
+
+test('a rhyme over two lines stays a rhyme', () => {
+  expect(parseTidy('RIDDLE: Rice so fine,\nmakes it shine.\nINGREDIENTS:\n- rice')).toMatchObject({ title: '', riddle: 'Rice so fine,\nmakes it shine.', ingredients: ['rice'] });
+});

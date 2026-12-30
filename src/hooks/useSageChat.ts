@@ -18,6 +18,8 @@ export interface ChatMessage {
   change?: ReturnType<typeof changesBetween> & { first?: boolean; pending?: boolean };
   /** A follow-up the cook can send with one tap. */
   next?: { label: string; text: string };
+  /** Discarded or undone: it and its question are left out of what the Sage is told, or it builds on them anyway (seen live). */
+  dropped?: boolean;
   /** The question to send again after a failure. */
   retry?: string;
 }
@@ -84,7 +86,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
   const send = async (question: string) => {
     const text = question.trim();
     if (!text || busy) return;
-    const history = messages.filter((m) => !m.retry);
+    const history = messages.filter((m, i) => !m.retry && !m.dropped && !messages[i + 1]?.dropped);
     say({ who: 'cook', text });
 
     const about = getPrefs().aboutCook.trim();
@@ -182,10 +184,10 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     await tidy(text, `I added the video and wrote up the recipe from its description${r.video?.author ? `, by ${r.video.author}` : ''}. Check it against the video.`, signal);
   };
 
-  /** Closes the open proposal's messages. The note stays in the talk, so the Sage knows a change was turned down. */
+  /** Closes the open proposal's messages. A note marks them as turned down. */
   const settle = (note = '') => {
     setProposal(null);
-    setMessages((all) => all.map((m) => (m.change?.pending ? { ...m, next: undefined, text: m.text + note, change: note ? undefined : { ...m.change, pending: false } } : m)));
+    setMessages((all) => all.map((m) => (m.change?.pending ? { ...m, next: undefined, text: m.text + note, dropped: Boolean(note), change: note ? undefined : { ...m.change, pending: false } } : m)));
   };
 
   const last = messages.findLast((m) => m.change);
@@ -216,7 +218,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     canUndo: (m: ChatMessage) => m === last && !busy && !proposal && applied?.after === JSON.stringify(draft),
     undo: (m: ChatMessage) => {
       update(() => applied!.before);
-      setMessages((all) => all.map((x) => (x === m ? { ...x, change: undefined, text: `${x.text} (Undone.)` } : x)));
+      setMessages((all) => all.map((x) => (x === m ? { ...x, change: undefined, dropped: true, text: `${x.text} (Undone.)` } : x)));
     },
   };
 }
