@@ -45,6 +45,8 @@ export const KEYS = {
   cook: (recipeId: string) => `sagebook.cook.${recipeId}`, // cooking progress
   cookPrefix: 'sagebook.cook.',
   draft: (recipeId: string | 'new') => `sagebook.draft.${recipeId}`, // unsaved editor state
+  move: 'sagebook.move', // a guest's recipes on their way into another account (services/account.ts)
+  signedOut: 'sagebook.signedOut', // set by signing out, until the new guest is there
   claimSnoozedUntil: 'sagebook.claimSnoozedUntil',
   alertsAsked: 'sagebook.alertsAsked',
   alertsPromptPending: 'sagebook.alertsPromptPending', // the first timer started: show the alerts prompt

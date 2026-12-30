@@ -181,10 +181,10 @@ export default function CookbookHome() {
 
       {nudge.show && (
         <section aria-labelledby="claim-card" className="note sheet-lift mb-10 p-5" data-tone="tip">
-          <h2 id="claim-card" className="display text-3xl">Keep your recipes safe — claim your account</h2>
+          <h2 id="claim-card" className="display text-3xl">Keep your recipes safe: create an account</h2>
           <p className="mt-2 max-w-2xl">You're using Sagebook as a guest. If you lose this device or clear its data, your recipes are gone.</p>
           <div className="on-sun mt-4 flex gap-3">
-            <Button asChild className="h-11"><Link href="/settings">Claim account</Link></Button>
+            <Button asChild className="h-11"><Link href="/signin?new">Create account</Link></Button>
             <Button variant="ghost" className="h-11" onClick={nudge.snooze}>Not now</Button>
           </div>
         </section>

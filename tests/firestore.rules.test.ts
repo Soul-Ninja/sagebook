@@ -18,6 +18,7 @@ const serverTime = () => firebase.firestore.FieldValue.serverTimestamp();
 const past = firebase.firestore.Timestamp.fromMillis(0);
 
 let env: RulesTestEnvironment;
+const google = (uid: string) => env.authenticatedContext(uid, { email_verified: true, firebase: { sign_in_provider: 'google.com' as const } }).firestore();
 const db = (uid?: string) =>
   uid ? env.authenticatedContext(uid, anon).firestore() : env.unauthenticatedContext().firestore();
 
@@ -294,14 +295,21 @@ describe('recipes', () => {
     await assertSucceeds(db('carol').doc('recipes/r1').get());
     await assertSucceeds(f.update(touch({ cookbookId: 'cb3' })));
     await assertSucceeds(f.update(touch({ deleted: false })));
-    await assertFails(f.delete());
-    await assertFails(db('alice').doc('recipes/r2').delete());
+    await assertFails(google('alice').doc('recipes/r1').delete());
+    await assertFails(google('alice').doc('recipes/r2').delete());
+  });
+
+  test('account merge: a guest may delete their own recipes, deleted ones too, and nobody else\'s', async () => {
+    await assertFails(db('carol').doc('recipes/r1').delete()); // a member of its cookbook
+    await assertFails(db('bob').doc('recipes/r1').delete());
+    await assertSucceeds(db('alice').doc('recipes/r1').delete());
+    await assertSucceeds(db('alice').doc('recipes/r2').delete());
   });
 });
 
 describe('profiles and posts (Phase 5)', () => {
   const PHOTO = 'https://res.cloudinary.com/demo/image/upload/v1/a.jpg';
-  const google = (uid: string) => env.authenticatedContext(uid, { firebase: { sign_in_provider: 'google.com' as const } }).firestore();
+  const unconfirmed = (uid: string) => env.authenticatedContext(uid, { email_verified: false, firebase: { sign_in_provider: 'password' as const } }).firestore();
   type Db = ReturnType<typeof google>;
   const del = () => firebase.firestore.FieldValue.delete();
   const profile = (over: Record<string, unknown> = {}) => ({ displayName: 'Alice', createdAt: serverTime(), ...over });
@@ -338,10 +346,11 @@ describe('profiles and posts (Phase 5)', () => {
     await assertSucceeds(db('alice').doc('profiles/alice').update({ displayName: 'Ali', bio: del() }));
   });
 
-  test('publishing needs a Google account and a profile', async () => {
+  test('publishing needs a confirmed account and a profile', async () => {
     await assertFails(publish(google('alice'))); // no profile yet
     await seedProfile();
     await assertFails(publish(db('alice') as Db)); // guest
+    await assertFails(publish(unconfirmed('alice') as Db));
     await assertSucceeds(publish(google('alice')));
     await assertSucceeds(db().doc('posts/r1').get());
   });
@@ -428,7 +437,7 @@ describe('profiles and posts (Phase 5)', () => {
     await assertFails(f.doc('posts/r1').update(touch({ hidden: false })));
   });
 
-  test('likes: one per Google account, taken back by its owner only', async () => {
+  test('likes: one per confirmed account, taken back by its owner only', async () => {
     await seedProfile();
     await publish(google('alice'));
     const mark = { createdAt: serverTime() };
@@ -438,6 +447,7 @@ describe('profiles and posts (Phase 5)', () => {
     await assertFails(google('bob').doc('posts/r1/likes/carol').set(mark));
     await assertFails(google('bob').doc('posts/r1/likes/bob2').set(mark));
     await assertFails(db('carol').doc('posts/r1/likes/carol').set(mark)); // guest
+    await assertFails(unconfirmed('carol').doc('posts/r1/likes/carol').set(mark));
     await assertFails(google('carol').doc('posts/r1/likes/carol').set({ createdAt: past }));
     await assertFails(google('carol').doc('posts/r1/likes/carol').set({ ...mark, weight: 100 }));
     await assertFails(google('carol').doc('posts/none/likes/carol').set(mark));

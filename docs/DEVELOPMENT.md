@@ -113,5 +113,5 @@ Wrangler is not a project dependency (npx downloads it) and runs the native `wor
 
 ## 6. Troubleshooting
 - **`signInWithRedirect` fails on Safari / custom domains:** Use `signInWithPopup` exclusively.
-- **`auth/credential-already-in-use` during account linking:** Expected when the user already signed in elsewhere; route through the account-merge utility (`src/services/firebase.ts`).
+- **`auth/credential-already-in-use` during account linking:** Expected when the user already signed in elsewhere; the account merge in `src/services/account.ts` handles it.
 - **Pages Function fails intermittently on large blogs:** Check CPU time (10 ms Workers Free limit). Confirm no HTML parser is imported and the response cap/early stream bailout is active.

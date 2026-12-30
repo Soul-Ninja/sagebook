@@ -170,7 +170,7 @@ export async function verifyIdToken(token: string, projectId: string, emulator =
     if (typeof claims.exp !== 'number' || claims.exp <= t || typeof claims.iat !== 'number' || claims.iat > t + 300) return null;
     if (typeof claims.sub !== 'string' || !claims.sub) return null;
     const provider = (claims.firebase as { sign_in_provider?: string } | undefined)?.sign_in_provider;
-    return { uid: claims.sub, guest: provider === 'anonymous' };
+    return { uid: claims.sub, guest: provider === 'anonymous' || claims.email_verified !== true }; // an unconfirmed address is free to make up
   } catch {
     return null;
   }

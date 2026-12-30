@@ -1,14 +1,11 @@
-import { FirebaseError, initializeApp } from 'firebase/app';
+import { initializeApp } from 'firebase/app';
 import {
-  GoogleAuthProvider,
   connectAuthEmulator,
   getAuth,
-  linkWithPopup,
   onAuthStateChanged,
   signInAnonymously,
-  signInWithCredential,
-  signInWithPopup,
   signOut,
+  type Auth,
   type User as AuthUser,
 } from 'firebase/auth';
 import {
@@ -20,16 +17,17 @@ import {
   getDoc,
   getDocs,
   initializeFirestore,
-  limit,
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
   terminate,
   waitForPendingWrites,
   where,
+  type Firestore,
 } from 'firebase/firestore';
 import { WORLD_OPEN } from '../lib/world';
 import type { Backup } from '../schemas/recipe';
+import { KEYS, localKeys, readLocal, writeLocal } from './device';
 import type { CookEvent, Cookbook, Profile, Recipe } from '../types/recipe';
 
 const env = import.meta.env;
@@ -52,11 +50,13 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 });
 
-// Local development without a Firebase project: `npm run emulators` + VITE_USE_EMULATORS=true.
-if (env.DEV && env.VITE_USE_EMULATORS === 'true') {
+/** Local development without a Firebase project: `npm run emulators` + VITE_USE_EMULATORS=true. */
+export function connectEmulators(auth: Auth, db: Firestore) {
+  if (!env.DEV || env.VITE_USE_EMULATORS !== 'true') return;
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
 }
+connectEmulators(auth, db);
 
 // Google Analytics: deployed builds only, and only when a measurement ID is set. Loaded as its own chunk so it
 // never delays the app; isSupported() is false where cookies/IndexedDB are blocked.
@@ -65,6 +65,9 @@ if (env.PROD && env.VITE_FIREBASE_MEASUREMENT_ID) {
     if (await isSupported()) getAnalytics(app);
   });
 }
+
+/** The account that just signed out here, still stored: seen once in testing. It must never open again by itself. */
+export const isLeftover = (user: AuthUser) => !user.isAnonymous && readLocal(KEYS.signedOut, false);
 
 /**
  * Resolves with the signed-in user, creating an anonymous account on first visit.
@@ -76,45 +79,17 @@ export function ensureSignedIn(): Promise<AuthUser> {
       auth,
       (user) => {
         unsubscribe();
-        if (user) resolve(user);
-        else signInAnonymously(auth).then((cred) => resolve(cred.user), reject);
+        if (user && !isLeftover(user)) return resolve(user);
+        (user ? signOut(auth) : Promise.resolve())
+          .then(() => signInAnonymously(auth))
+          .then((cred) => {
+            writeLocal(KEYS.signedOut, undefined);
+            resolve(cred.user);
+          }, reject);
       },
       reject,
     );
   });
-}
-
-/** True if this uid authored any recipe (tombstones included) or owns any event. */
-async function hasOwnData(uid: string): Promise<boolean> {
-  const [recipes, events] = await Promise.all([
-    getDocs(query(collection(db, 'recipes'), where('authorId', '==', uid), limit(1))),
-    getDocs(query(collection(db, 'events'), where('ownerId', '==', uid), limit(1))),
-  ]);
-  return !recipes.empty || !events.empty;
-}
-
-/**
- * Google sign-in, popup only (redirect breaks on Safari/mobile with non-Firebase domains).
- * A guest (anonymous) user is linked instead of replaced, so their uid and data are kept.
- * If that Google account already has its own Sagebook uid (`auth/credential-already-in-use`):
- * - guest has no recipes or events (e.g. a fresh second device) → sign in to the existing account;
- * - guest has data → rethrow, so the caller offers backup / the Phase 3 merge instead of stranding it.
- */
-export async function signInWithGoogle(): Promise<AuthUser> {
-  const provider = new GoogleAuthProvider();
-  const guest = auth.currentUser;
-  if (!guest?.isAnonymous) return (await signInWithPopup(auth, provider)).user;
-  try {
-    return (await linkWithPopup(guest, provider)).user;
-  } catch (e) {
-    const credential =
-      e instanceof FirebaseError && e.code === 'auth/credential-already-in-use'
-        ? GoogleAuthProvider.credentialFromError(e)
-        : null;
-    if (!credential || (await hasOwnData(guest.uid))) throw e;
-    // shortcut: the empty guest's auto-created cookbook is left behind; clean it up if guest accounts ever hold more.
-    return (await signInWithCredential(auth, credential)).user;
-  }
 }
 
 export const CLAIM_NUDGE_DAYS = 20;
@@ -178,17 +153,20 @@ export async function downloadMyData(user: AuthUser): Promise<void> {
 
 /**
  * Signs a claimed (non-guest) account out and wipes this device's cached copy (shared-device privacy).
- * Refuses while writes are still queued offline: clearing the cache would lose them.
+ * Refuses while writes are still queued offline, or a guest's recipes are still on their way in: clearing would lose them.
  */
 export async function signOutAndClear(): Promise<'done' | 'unsynced'> {
   const synced = await Promise.race([
     waitForPendingWrites(db).then(() => true),
     new Promise<false>((resolve) => setTimeout(() => resolve(false), 5000)),
   ]);
-  if (!synced) return 'unsynced';
+  if (!synced || readLocal(KEYS.move, null)) return 'unsynced';
   await signOut(auth);
   await terminate(db);
   await clearIndexedDbPersistence(db);
+  // Drafts and cooking progress are this account's, and the next one couldn't save them. Settings are the device's own.
+  for (const key of localKeys('sagebook.')) if (/^sagebook\.(draft|view|cook|timers)/.test(key)) writeLocal(key, undefined);
+  writeLocal(KEYS.signedOut, true);
   location.assign('/'); // fresh start: a new guest session
   return 'done';
 }

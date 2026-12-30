@@ -11,6 +11,7 @@ import { useProfile } from '@/hooks/useProfile';
 import { navigate } from '@/hooks/useRoute';
 import { usePostCounts } from '@/hooks/useWorld';
 import { cn } from '@/lib/utils';
+import { isMember } from '@/services/account';
 import { saveCopy, setLiked } from '@/services/world';
 import type { Cookbook, Post, Recipe } from '@/types/recipe';
 
@@ -68,7 +69,7 @@ export function LikeBar({ post }: { post: Post }) {
   const isAuthor = post.authorId === user.uid;
 
   const onToggle = () => {
-    if (user.isAnonymous) return setGuestNote(true);
+    if (!isMember(user)) return setGuestNote(true);
     // The heart answers at once from the local write, and goes back by itself if the server refuses it.
     setLiked(post.id, user.uid, !liked).catch(() => toastError(liked ? "Couldn't remove your like. Try again." : "Couldn't like this recipe. Try again."));
   };
@@ -88,7 +89,7 @@ export function LikeBar({ post }: { post: Post }) {
         {saves !== null && saves > 0 && <span>Saved by {people(saves, 'cook', 'cooks')}</span>}
         {!isAuthor && <ReportDialog post={post} />}
       </div>
-      {guestNote && <p role="status" className="text-sm">Liking needs a Google account. <Link href="/settings" className="inline-flex min-h-11 items-center underline">Claim your account</Link></p>}
+      {guestNote && <p role="status" className="text-sm">{user.isAnonymous ? <>Liking needs an account. <Link href={`/signin?next=/world/${encodeURIComponent(post.id)}`} className="inline-flex min-h-11 items-center underline">Sign in or create one</Link></> : <>Confirm your email to like recipes. <Link href="/settings" className="inline-flex min-h-11 items-center underline">Go to your account</Link></>}</p>}
     </div>
   );
 }

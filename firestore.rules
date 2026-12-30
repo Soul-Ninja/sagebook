@@ -22,7 +22,7 @@ rules_version = '2';
 //              the path so rules can check it via the {token} wildcard.
 //
 // Soft delete (recipes): `deleted: true` is the tombstone. Hard deletes are
-// denied so events and shared cookbooks never hold dangling recipe IDs.
+// denied (except a guest's own, after an account merge) so events and shared cookbooks never hold dangling recipe IDs.
 // A tombstoned recipe stays readable; the only allowed edits are flipping
 // `deleted` back to false and moving it to another cookbook. `deleted` is optional, so a "hide deleted" query
 // with where('deleted', '==', false) would also hide documents missing the
@@ -93,7 +93,7 @@ rules_version = '2';
 //   photoUrl?: string (https://res.cloudinary.com/…, ≤ 2048)
 //   createdAt: timestamp (== request.time on create, immutable)
 //
-// posts/{recipeId}                  public copy of a published recipe; Google-linked authors only
+// posts/{recipeId}                  public copy of a published recipe; authors with a confirmed account only
 //   recipe fields (id, authorId, title, riddle?, …, blocks, canonicalIds): must EQUAL the recipe's
 //   own values after the same batch, so they need no limits of their own. cookbookId is never copied.
 //   authorName, authorPhoto?: must equal the author's profile when written
@@ -101,7 +101,7 @@ rules_version = '2';
 //   updatedAt: timestamp (== request.time)
 //   hidden: bool (false on create; clients can never change it)
 //
-// posts/{recipeId}/likes/{uid}      one per liker (Google-linked); deleting it takes the like back
+// posts/{recipeId}/likes/{uid}      one per liker (confirmed account); deleting it takes the like back
 // posts/{recipeId}/saves/{uid}      one per cook who saved a copy; never removed
 //   createdAt: timestamp (== request.time)
 //   Both are read with count(), so nobody can inflate a number beyond one per account.
@@ -175,6 +175,13 @@ service cloud.firestore {
 
     function cookbookPath(cookbookId) {
       return /databases/$(database)/documents/cookbooks/$(cookbookId);
+    }
+
+    // Not a guest, and the email address is confirmed (Google's always is): one person can't be many.
+    function hasAccount() {
+      return isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && request.auth.token.get('email_verified', false) == true;
     }
 
     function isMember(cookbook) {
@@ -367,12 +374,12 @@ service cloud.firestore {
 
     // ---------------------------------------------------------------
     // posts/{recipeId} — the public feed (Phase 5).
-    // Guests (anonymous accounts) can read but not publish.
+    // Guests and accounts with an unconfirmed email can read but not publish.
     // ---------------------------------------------------------------
     match /posts/{recipeId} {
       allow read: if resource.data.hidden == false || isOwner(resource.data.authorId);
       allow create: if isOwner(request.resource.data.authorId)
-        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && hasAccount()
         && isValidPost(request.resource.data, recipeId)
         && request.resource.data.publishedAt == request.time
         && request.resource.data.hidden == false
@@ -399,7 +406,7 @@ service cloud.firestore {
       // update too: a second device may set a mark that already exists.
       match /likes/{uid} {
         allow read: if true;
-        allow create, update: if isMark(uid) && request.auth.token.firebase.sign_in_provider != 'anonymous';
+        allow create, update: if isMark(uid) && hasAccount();
         allow delete: if isOwner(uid);
       }
       match /saves/{uid} {
@@ -512,8 +519,11 @@ service cloud.firestore {
         && (resource.data.get('deleted', false) == false
             || changedOnly(['deleted', 'cookbookId', 'updatedAt']));
 
-      // Soft delete only (set deleted: true via update).
-      allow delete: if false;
+      // Soft delete only (set deleted: true via update). Except a guest's own recipes, once they have been copied into the
+      // account the guest signed in to: guests can't share, so nothing points at them.
+      allow delete: if isOwner(resource.data.authorId)
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && !('published' in resource.data);
     }
 
     // ---------------------------------------------------------------

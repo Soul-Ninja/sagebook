@@ -13,6 +13,7 @@ const claims = (over: Record<string, unknown> = {}) => ({
   iat: NOW / 1000 - 60,
   exp: NOW / 1000 + 3600,
   firebase: { sign_in_provider: 'google.com' },
+  email_verified: true,
   ...over,
 });
 const emulatorToken = (over?: Record<string, unknown>) => `${b64({ alg: 'none' })}.${b64(claims(over))}.`;
@@ -54,6 +55,7 @@ describe('verifyIdToken', () => {
     expect(await verifyIdToken(emulatorToken({ aud: 'other' }), PROJECT, true, NOW)).toBeNull();
     expect(await verifyIdToken(emulatorToken({ exp: NOW / 1000 - 1 }), PROJECT, true, NOW)).toBeNull();
     expect(await verifyIdToken(emulatorToken({ firebase: { sign_in_provider: 'anonymous' } }), PROJECT, true, NOW)).toEqual({ uid: 'u1', guest: true });
+    expect(await verifyIdToken(emulatorToken({ firebase: { sign_in_provider: 'password' }, email_verified: false }), PROJECT, true, NOW)).toEqual({ uid: 'u1', guest: true });
   });
 
   test('checks an RS256 signature against Google’s published keys', async () => {

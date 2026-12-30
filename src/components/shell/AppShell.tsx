@@ -1,5 +1,6 @@
 import { WifiOff } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { Footer } from '@/components/shell/Footer';
 import { Logo } from '@/components/shell/Logo';
 import { BottomNav, Sidebar } from '@/components/shell/Nav';
@@ -12,6 +13,7 @@ import { useOnline } from '@/hooks/useOnline';
 import { useRoute } from '@/hooks/useRoute';
 import { useTimerAlerts, useTimers } from '@/hooks/useTimers';
 import { shouldNudgeClaim } from '@/services/firebase';
+import { resumeMove } from '@/services/account';
 import { ensureDefaultCookbook } from '@/services/recipes';
 import type { User } from 'firebase/auth';
 
@@ -71,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
   return (
-    <UserProvider value={auth.user}>
+    <UserProvider value={auth}>
       <Shell user={auth.user}>{children}</Shell>
     </UserProvider>
   );
@@ -82,7 +84,7 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   const online = useOnline();
   const { cookbooks } = useCookbooks(user.uid);
   const { timers } = useTimers();
-  const status = { route: route.name, timerCount: timers.length, claimNudge: shouldNudgeClaim(user) };
+  const status = { route: route.name, timerCount: timers.length, claimNudge: shouldNudgeClaim(user), guest: user.isAnonymous };
   const cooking = route.name === 'cookSession'; // full-screen HUD: no nav, no chip
   useTimerAlerts();
 
@@ -90,6 +92,12 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   useEffect(() => {
     ensureDefaultCookbook(user.uid).catch(console.error);
   }, [user.uid]);
+
+  // A guest's recipes that were on their way into this account when the page closed or the connection dropped.
+  useEffect(() => {
+    if (!online) return;
+    resumeMove(user).then((n) => { if (n) toast(`${n} guest ${n === 1 ? 'recipe' : 'recipes'} moved into your account.`); }).catch(console.error);
+  }, [user, online]);
 
   // Route change → focus the page <h1> so screen readers and keyboards start at the new page.
   const firstRender = useRef(true);
@@ -110,6 +118,7 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
       {!cooking && (
         <header className="on-ink sticky top-0 z-30 flex h-14 items-center px-4 sm:px-8 lg:hidden">
           <Link href="/" className="-mx-1 inline-flex min-h-11 items-center rounded-md px-1"><Logo className="text-[1.75rem]" /></Link>
+          {user.isAnonymous && route.name !== 'signin' && <Link href="/signin" className="ml-auto inline-flex min-h-11 items-center rounded-md px-2 font-bold text-sun underline-offset-4 hover:underline">Sign in</Link>}
         </header>
       )}
       {!online && (

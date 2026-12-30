@@ -1,4 +1,4 @@
-import { BookOpen, ChefHat, CirclePlus, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
+import { BookOpen, ChefHat, CirclePlus, PanelLeftClose, PanelLeftOpen, Settings, UserRound } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import { WorldIcon } from '@/components/shell/icons';
 import { Logo, LogoMark } from '@/components/shell/Logo';
@@ -22,17 +22,18 @@ const NAV: NavItem[] = [
   ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: WorldIcon, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
   { href: '/new', label: 'Add recipe', icon: CirclePlus, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
-  { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings', 'terms', 'privacy'] },
+  { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings', 'signin', 'terms', 'privacy'] },
 ];
 
 export interface NavStatus {
   route: RouteName;
   timerCount: number; // badge on Cook
   claimNudge: boolean; // dot on Settings
+  guest: boolean;
 }
 
 /** Badge / dot for an item, with text a screen reader announces (not color or shape alone). */
-function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavStatus, 'route'>) {
+function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavStatus, 'route' | 'guest'>) {
   if (item.href === '/cook' && timerCount > 0) {
     return (
       <span className="rounded-full border-2 border-ink bg-ivory px-1.5 text-xs leading-4 font-extrabold text-ink">
@@ -44,7 +45,7 @@ function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavSt
   if (item.href === '/settings' && claimNudge) {
     return (
       <span className="size-3 rounded-full border-2 border-ink bg-ivory">
-        <span className="sr-only">(claim your account)</span>
+        <span className="sr-only">(create an account)</span>
       </span>
     );
   }
@@ -91,6 +92,7 @@ export function Sidebar({
   route,
   timerCount,
   claimNudge,
+  guest,
   cookbooks,
   activeCookbookId,
 }: NavStatus & { cookbooks: Cookbook[]; activeCookbookId: string | null }) {
@@ -160,6 +162,11 @@ export function Sidebar({
 
       <div className="mt-auto flex flex-col gap-5">
         <TimersTray small={small} />
+        {guest && (
+          <Link href="/signin" title={small ? 'Sign in' : undefined} className={cn('slab flex min-h-12 items-center rounded-lg bg-sun text-lg font-bold text-ink', small ? 'justify-center' : 'gap-3 px-4')}>
+            <UserRound aria-hidden className={small ? 'size-6' : 'size-5.5'} strokeWidth={2.6} /><span className={small ? 'sr-only' : undefined}>Sign in</span>
+          </Link>
+        )}
         <button
           type="button"
           onClick={() => setPrefs({ smallSidebar: !small })}

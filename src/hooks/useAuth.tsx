@@ -1,6 +1,6 @@
 import { onIdTokenChanged, type User } from 'firebase/auth';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { auth, ensureSignedIn } from '@/services/firebase';
+import { auth, ensureSignedIn, isLeftover } from '@/services/firebase';
 
 export type AuthState =
   | { status: 'loading' }
@@ -17,7 +17,7 @@ export function useAuthState(): AuthState & { retry: () => void } {
     ensureSignedIn().catch(() => live && setState({ status: 'error', offline: !navigator.onLine }));
     // Id-token changes also fire on linking a guest to Google, where the uid stays the same.
     const unsubscribe = onIdTokenChanged(auth, (user) => {
-      if (live && user) setState({ status: 'ready', user });
+      if (live && user && !isLeftover(user)) setState({ status: 'ready', user });
     });
     return () => {
       live = false;
@@ -34,12 +34,13 @@ export function useAuthState(): AuthState & { retry: () => void } {
   };
 }
 
-const UserContext = createContext<User | null>(null);
+// The object is new after every token change, so pages notice when the same user gets a login or confirms an email.
+const UserContext = createContext<{ user: User } | null>(null);
 export const UserProvider = UserContext.Provider;
 
 /** The signed-in user (guest or Google). Only valid inside the shell, which renders pages after sign-in. */
 export function useUser(): User {
-  const user = useContext(UserContext);
-  if (!user) throw new Error('useUser() outside the signed-in app shell');
-  return user;
+  const signedIn = useContext(UserContext);
+  if (!signedIn) throw new Error('useUser() outside the signed-in app shell');
+  return signedIn.user;
 }

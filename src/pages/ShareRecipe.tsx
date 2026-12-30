@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ConfirmEmail } from '@/components/ConfirmEmail';
 import { CookAvatar, ProfileForm } from '@/components/CookProfile';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
@@ -45,8 +46,14 @@ export default function ShareRecipe({ recipeId }: { recipeId: string }) {
       <PageTitle sticker="pan">Share with the world</PageTitle>
       {user.isAnonymous ? (
         <>
-          <p className="max-w-xl">Sharing needs a Google account, so your recipe stays yours if you change devices. Your guest recipes come with you.</p>
-          <Button asChild className="mt-5 h-12 justify-self-start px-6"><Link href="/settings">Go to account settings</Link></Button>
+          <p className="max-w-xl">Sharing needs an account, so your recipe stays yours if you change devices. Your guest recipes come with you.</p>
+          <Button asChild className="mt-5 h-12 justify-self-start px-6"><Link href={`/signin?next=${encodeURIComponent(`${back}/share`)}`}>Sign in or create an account</Link></Button>
+          <div>{backLink}</div>
+        </>
+      ) : !user.emailVerified ? (
+        <>
+          <p className="max-w-xl">One step before you can share.</p>
+          <ConfirmEmail />
           <div>{backLink}</div>
         </>
       ) : recipe?.published && !busy ? (

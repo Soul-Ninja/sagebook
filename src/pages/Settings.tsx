@@ -1,5 +1,6 @@
 import { BellRing, Check, Download } from 'lucide-react';
 import { useId, useSyncExternalStore } from 'react';
+import { ConfirmEmail } from '@/components/ConfirmEmail';
 import { ProfileForm } from '@/components/CookProfile';
 import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
-import { useClaimAccount, useDownloadData, useSignOut } from '@/hooks/useAccount';
+import { useDownloadData, useSignOut } from '@/hooks/useAccount';
 import { useUser } from '@/hooks/useAuth';
 import { useOnline } from '@/hooks/useOnline';
 import { usePrefs } from '@/hooks/usePrefs';
@@ -179,8 +180,6 @@ function CookProfile({ uid }: { uid: string }) {
 
 export default function Settings() {
   const user = useUser();
-  const online = useOnline();
-  const claim = useClaimAccount();
   const data = useDownloadData(user);
   const signOut = useSignOut();
   const withProfile = WORLD_OPEN && !user.isAnonymous;
@@ -197,36 +196,23 @@ export default function Settings() {
       <Section id="account" title="Account">
         {user.isAnonymous ? (
           <>
-            <p>You're using Sagebook as a guest on this device. If you clear your browser data or lose this device, your recipes are gone.</p>
-            <Button className="mt-4 h-12 px-6" onClick={claim.claim} disabled={!online || claim.state === 'busy'} aria-busy={claim.state === 'busy'}>
-              Continue with Google
-            </Button>
-            {!online && <p className="mt-2 text-sm text-muted-foreground">Connect to the internet to claim your account.</p>}
-            <div role="status" aria-live="polite" className="mt-2 text-sm">
-              {claim.state === 'blocked' && <p className="text-destructive">Your browser blocked the sign-in window. Allow pop-ups for Sagebook, then try again.</p>}
-              {claim.state === 'error' && <p className="text-destructive">Couldn't connect to Google. Check your connection and try again.</p>}
+            <p>You're using Sagebook as a guest on this device. If you clear your browser data or lose this device, your recipes are gone. An account keeps them safe and opens them on your other devices.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button asChild className="h-12 px-6"><Link href="/signin?new&next=/settings">Create account</Link></Button>
+              <Button asChild variant="outline" className="h-12 px-6"><Link href="/signin?next=/settings">Sign in</Link></Button>
             </div>
-            {claim.state === 'in-use' && (
-              <div role="alert" className="note mt-4 p-4">
-                <p>This Google account already has a Sagebook account. Merging isn't available yet — your recipes here are safe on this device.</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <Button variant="outline" className="h-11" onClick={data.download}>Download my data</Button>
-                  <Button variant="ghost" className="h-11" onClick={claim.claim}>Use a different Google account</Button>
-                </div>
-              </div>
-            )}
           </>
         ) : (
           <>
-            {claim.state === 'done' && <p role="status" className="mb-2">Account claimed — signed in as {user.email ?? user.displayName}.</p>}
             <p>Signed in as <span className="font-medium">{user.displayName ?? user.email}</span>{user.displayName && user.email ? ` (${user.email})` : ''}.</p>
+            {!user.emailVerified && <ConfirmEmail />}
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" className="mt-4 h-12 px-6" disabled={signOut.state === 'busy'}>Sign out</Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogTitle>Sign out of Sagebook?</AlertDialogTitle>
-                <AlertDialogDescription>Your recipes stay in your Google account. This device's copy is cleared and it will start a new guest session.</AlertDialogDescription>
+                <AlertDialogDescription>Your saved recipes stay in your account. This device's copy, unsaved drafts and running timers are cleared, and it starts again as a guest.</AlertDialogDescription>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction onClick={signOut.signOut}>Sign out</AlertDialogAction>
@@ -234,7 +220,7 @@ export default function Settings() {
               </AlertDialogContent>
             </AlertDialog>
             <div role="status" aria-live="polite" className="mt-2 text-sm">
-              {signOut.state === 'unsynced' && <p className="text-destructive">Some changes haven't synced yet. Connect to the internet before signing out.</p>}
+              {signOut.state === 'unsynced' && <p className="text-destructive">Some changes haven't reached your account yet. Connect to the internet before signing out.</p>}
               {signOut.state === 'error' && <p className="text-destructive">Couldn't sign out. Try again.</p>}
             </div>
           </>

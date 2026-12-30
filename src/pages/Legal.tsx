@@ -71,7 +71,7 @@ export function Privacy() {
       <p>What Sagebook keeps, who can see it, and how to have it removed. We don't sell your information or show adverts.</p>
       <Part title="What we keep">
         <List>
-          <li><strong>Your account.</strong> As a guest, a random ID. If you continue with Google, also your name, email address and picture from Google.</li>
+          <li><strong>Your account.</strong> As a guest, a random ID. If you continue with Google, also your name, email address and picture from Google. If you sign up with an email address, that address; Firebase keeps your password scrambled, and we can't see it.</li>
           <li><strong>Your cookbooks and recipes</strong>, with their photos. Deleted recipes are kept so you can restore them.</li>
           <li><strong>If you share recipes:</strong> your cook name, bio and picture.</li>
           <li><strong>Likes, saves and reports</strong> you make on shared recipes, with your account ID and the time.</li>
@@ -99,7 +99,7 @@ export function Privacy() {
           <li><strong>Correct it:</strong> edit your recipes and your cook profile at any time.</li>
           <li><strong>Delete everything:</strong> write to <Contact /> from the email address on your account, and we'll delete your account and what we keep about you.</li>
         </List>
-        <p>Guests: clearing this site's data in your browser signs you out for good, and we have no way to know which recipes were yours.</p>
+        <p>Guests: clearing this site's data in your browser ends your guest account for good, and we have no way to know which recipes were yours.</p>
       </Part>
       <Part title="Children">
         <p>Sagebook isn't meant for anyone under 18 without a parent or guardian's agreement. If a child has shared something, write to us and we'll remove it.</p>

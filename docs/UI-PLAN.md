@@ -241,21 +241,15 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 > 2026-12-29: sections are now Account, Cook profile, Look (theme, larger text, less movement), Cooking (usual servings, screen on, timer sound, vibration, alerts), The Sage (about your cooking), Your data, Install and About, with links to each at the top.
 
 ### Account
+> 2026-12-30: sign-in moved to its own page, `/signin` (Google, or email and password: sign in, create, reset). Entry points for guests: the sidebar, the phone header, Settings, sharing and liking.
+
 | Account state | Shows |
 |---|---|
-| Guest (anonymous) | "You're using Sagebook as a guest on this device. If you clear your browser data or lose this device, your recipes are gone." + primary `Continue with Google` (claim). Shown from day one. |
-| Claimed (Google) | Name / email, `Sign out`. |
+| Guest | What a guest risks losing + `Create account` / `Sign in`. |
+| Email not confirmed | Name / email, "Confirm your email" with `I've confirmed it` and `Send it again`; checked again when the window gets focus. |
+| Signed in | Name / email, `Sign out`. |
 
-**Claim flow states (`Continue with Google`):**
-| State | Design |
-|---|---|
-| Busy | Label stable + spinner while the popup is open. |
-| User closed the popup | Return silently to idle (not an error). |
-| Popup blocked | "Your browser blocked the sign-in window. Allow pop-ups for Sagebook, then try again." |
-| Offline | Button disabled with reason: "Connect to the internet to claim your account." |
-| Success | "Account claimed — signed in as …" (`rule/success-state-specific`); nudge cleared. |
-| Google account already has Sagebook data (`credential-already-in-use`), **guest has recipes** | Merge isn't built (Phase 3). "This Google account already has a Sagebook account. Merging isn't available yet — your recipes here are safe on this device." + `Download my data` + `Use a different Google account`. Never silently switch (would strand the guest's recipes). |
-| Same error, **guest has no recipes** (new device) | Sign in to the existing account directly and drop the empty guest — this is the normal "sign in on a second device" path. Implemented in `signInWithGoogle()`. |
+Closing the Google window is not an error. A guest signing in to an existing account sees how many recipes came along; if the connection drops, the recipes wait on the device and follow later (`docs/ARCHITECTURE.md`, "Account merge").
 
 **Sign out** (claimed accounts only; guests get no sign-out because it would orphan their data):
 - Consequence stated: "Your recipes stay in your Google account. This device will start a new guest session."
@@ -300,7 +294,7 @@ Text area. Taste tip renders as a margin-note style in the reading view (visual 
 5. ~~Second-device sign-in~~ — **Resolved:** on `credential-already-in-use`, `signInWithGoogle()` signs in to the existing account when the guest has no recipes or events; otherwise it rethrows.
 6. ~~Zod vs rules limits~~ — **Resolved:** `src/schemas/recipe.ts` mirrors every limit in `firestore.rules`; a drift test in `tests/firestore.rules.test.ts` writes Zod's boundary values through the emulator and fails if either side changes alone.
 7. **Background timer alerts** — reliable alerts while the app is closed need Web Push sent at the right time by a server. Accept the in-page limit for 1A (honest copy), or plan a free-tier push path later.
-8. **Claim providers** — Google only in 1A; email/password with Phase 3 linking?
+8. ~~Claim providers~~ — **Resolved:** Google and email/password (2026-12-30).
 9. **Default cookbook** — auto-create "My Cookbook" on first run (assumed here).
 10. **Dampened defaults at large sizes** — no UI for `scaleMax` in 1A; event-sized scaling (Phase 2) will need it.
 11. **Editor block-delete undo for new recipes** — the toast is the only undo before the first Save; acceptable, or keep a per-session editor history?

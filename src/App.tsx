@@ -12,6 +12,7 @@ import { Privacy, Terms } from '@/pages/Legal';
 import RecipeDetail, { PostDetail, StarterDetail } from '@/pages/RecipeDetail';
 import RecipeEditorPage from '@/pages/RecipeEditor';
 import Settings from '@/pages/Settings';
+import SignIn from '@/pages/SignIn';
 import ShareRecipe from '@/pages/ShareRecipe';
 import World, { CookPage } from '@/pages/World';
 
@@ -54,6 +55,8 @@ function Page() {
       return <CookTab />;
     case 'cookSession':
       return <CookingSession key={id} recipeId={id} />;
+    case 'signin':
+      return <SignIn />;
     case 'settings':
       return <Settings />;
     default:
