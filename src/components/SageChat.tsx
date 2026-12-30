@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Square, Undo2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Square, Undo2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { LogoMark } from '@/components/shell/Logo';
 import { Button } from '@/components/ui/button';
@@ -11,8 +11,8 @@ import { cn } from '@/lib/utils';
 
 const STARTERS = ['Dal for 4, not too spicy', 'Banana bread without egg', 'A quick dinner with paneer and peas'];
 
-/** Talk with the Sage while the recipe fills in beside it. `ingredients` = what the recipe holds now, for the suggestions. */
-export function SageChat({ chat, ingredients, blank, sheetId }: { chat: ReturnType<typeof useSageChat>; ingredients: string[]; blank: boolean; sheetId: string }) {
+/** Talk with the Sage while the recipe fills in beside it. `ingredients` and `servings` = what the recipe holds now, for the suggestions. */
+export function SageChat({ chat, ingredients, servings, blank, sheetId }: { chat: ReturnType<typeof useSageChat>; ingredients: string[]; servings?: number; blank: boolean; sheetId: string }) {
   const online = useOnline();
   const [text, setText] = useState('');
   const log = useRef<HTMLOListElement>(null);
@@ -33,7 +33,7 @@ export function SageChat({ chat, ingredients, blank, sheetId }: { chat: ReturnTy
   };
 
   const swappable = ingredients.map((l) => swapsIn(l)?.name).find(Boolean);
-  const suggestions = blank ? STARTERS : ['Make it less spicy', 'Make it vegetarian', swappable && `What can I use instead of ${swappable}?`].filter((s) => typeof s === 'string');
+  const suggestions = blank ? STARTERS : [servings === 2 ? 'Make it for 4' : 'Make it for 2', 'Make it less spicy', swappable && `What can I use instead of ${swappable}?`].filter((s) => typeof s === 'string');
 
   return (
     <section aria-labelledby="sage-chat" className="on-ink sage-panel flex flex-col p-4 pb-6 sm:p-5 sm:pb-6">
@@ -41,7 +41,7 @@ export function SageChat({ chat, ingredients, blank, sheetId }: { chat: ReturnTy
 
       {messages.length === 0 && (
         <p className="mt-2 text-base">
-          {blank ? 'Say what you want to cook, or paste a recipe, a link to one, or a YouTube video. Then keep asking until it’s right.' : 'Ask a question, or say what to change. The recipe updates as you talk.'}
+          {blank ? 'Say what you want to cook, or paste a recipe, a link to one, or a YouTube video. Then keep asking until it’s right.' : 'Ask a question, or say what to change. You see each change before it goes in.'}
         </p>
       )}
 
@@ -96,6 +96,16 @@ export function SageChat({ chat, ingredients, blank, sheetId }: { chat: ReturnTy
   );
 }
 
+/** The cook's say on a proposed change; also at the top of the recipe itself. */
+export function KeepOrDiscard({ chat }: { chat: ReturnType<typeof useSageChat> }) {
+  return (
+    <>
+      <Button type="button" className="h-11" disabled={chat.busy} onClick={chat.keep}><Check aria-hidden className="stroke-[3]" /> Keep</Button>
+      <Button type="button" variant="outline" className="h-11" disabled={chat.busy} onClick={chat.discard}><X aria-hidden className="stroke-[3]" /> Discard</Button>
+    </>
+  );
+}
+
 function Message({ message: m, chat, blank, sheetId, onSend }: { message: ChatMessage; chat: ReturnType<typeof useSageChat>; blank: boolean; sheetId: string; onSend: (text: string) => void }) {
   if (m.who === 'cook') {
     const long = m.text.length > 400;
@@ -130,10 +140,13 @@ function Message({ message: m, chat, blank, sheetId, onSend }: { message: ChatMe
           {c.removed.length > 0 && c.added.length + c.removed.length <= 8 && <li><span className="text-sun">Out:</span> {c.removed.join('; ')}</li>}
           {c.servings && <li><span className="text-sun">Now serves:</span> {c.servings}</li>}
           {c.steps > 0 && <li>{c.steps} {c.steps === 1 ? 'step' : 'steps'} changed</li>}
+          {c.notes && <li>Notes changed</li>}
         </ul>
       )}
       {(c || m.retry) && (
         <div className="mt-3 flex flex-wrap gap-2">
+          {c?.pending && m === chat.newest && <KeepOrDiscard chat={chat} />}
+          {c?.pending && m === chat.newest && m.next && <Button variant="outline" className="h-11" disabled={chat.busy} onClick={() => onSend(m.next!.text)}>{m.next.label}</Button>}
           {c && <Button variant="outline" className="h-11 xl:hidden" asChild><a href={`#${sheetId}`}><ArrowDown aria-hidden /> See the recipe</a></Button>}
           {c && chat.canUndo(m) && <Button variant="outline" className="h-11" onClick={() => chat.undo(m)}><Undo2 aria-hidden /> Undo</Button>}
           {m.retry && <Button variant="outline" className="h-11" disabled={chat.busy} onClick={() => onSend(m.retry!)}>Try again</Button>}

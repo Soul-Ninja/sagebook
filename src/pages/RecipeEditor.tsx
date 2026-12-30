@@ -5,7 +5,7 @@ import { Link } from '@/components/Link';
 import { toastCommit } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
 import { RecipeSheet } from '@/components/RecipeSheet';
-import { SageChat } from '@/components/SageChat';
+import { KeepOrDiscard, SageChat } from '@/components/SageChat';
 import { LogoMark } from '@/components/shell/Logo';
 import {
   AlertDialog,
@@ -114,12 +114,12 @@ function Editor({ target }: { target: EditorTarget }) {
   const ingredients = E.allEditorIngredients(draft);
   const chat = useSageChat(draft, ed.update);
   const blank = E.isBlank(draft);
-  const recipe = E.toTidied(draft);
+  const recipe = E.toTidied(chat.proposal ?? draft);
   const videoId = draft.blocks.map((b) => (b.type === 'video_clip' ? E.parseYouTubeId(b.url) : '')).find(Boolean);
   // A new recipe starts with the Sage and the page it writes; an existing one opens in the form.
   const [byHand, setByHand] = useState(!isNew);
   const [chatOpen, setChatOpen] = useState(isNew);
-  const form = byHand;
+  const form = byHand && !chat.proposal; // a proposed change is shown before and after; typing beside it would go stale
   const writing = Boolean(chat.live);
   useEffect(() => {
     if (writing) setByHand(false); // show the Sage's change, and leave it on screen
@@ -162,7 +162,7 @@ function Editor({ target }: { target: EditorTarget }) {
           <p>Continue your unsaved recipe{draft.title ? ` "${draft.title}"` : ''}?</p>
           <div className="mt-2 flex gap-2">
             <Button variant="outline" className="h-11" onClick={() => setShowResumed(false)}>Continue editing</Button>
-            <Button variant="ghost" className="h-11" onClick={() => { ed.discard(); setShowResumed(false); }}>Discard draft</Button>
+            <Button variant="ghost" className="h-11" onClick={() => { chat.discard(); ed.discard(); setShowResumed(false); }}>Discard draft</Button>
           </div>
         </div>
       )}
@@ -172,7 +172,7 @@ function Editor({ target }: { target: EditorTarget }) {
       <div className={cn('grid items-start gap-8', chatOpen ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'max-w-[52rem]')}>
       {chatOpen && (
         <div className="min-w-0 space-y-8 xl:sticky xl:top-6">
-          <SageChat chat={chat} ingredients={recipe.ingredients} blank={isEmpty(recipe)} sheetId="recipe-sheet" />
+          <SageChat chat={chat} ingredients={recipe.ingredients} servings={recipe.servings} blank={isEmpty(recipe)} sheetId="recipe-sheet" />
         </div>
       )}
 
@@ -210,8 +210,14 @@ function Editor({ target }: { target: EditorTarget }) {
           ) : (
             <div className="sheet sheet-lift overflow-clip">
               {videoId && <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="The video this recipe comes with" className="aspect-video w-full border-b-[2.5px] object-cover" />}
-              <RecipeSheet recipe={recipe} live={chat.live} marked={chat.marked?.added} />
-              <div className="px-5 pb-5 sm:px-7 sm:pb-7">
+              {chat.proposal && !chat.live && (
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-3 border-b-[2.5px] bg-secondary px-5 py-4 sm:px-7">
+                  <p className="min-w-0 flex-1 basis-56 text-base"><strong>Before and after.</strong> <del>Struck lines</del> go, <mark className="rounded-[2px] bg-sun px-1 text-ink">yellow ones</mark> come in.</p>
+                  <div className="flex gap-2"><KeepOrDiscard chat={chat} /></div>
+                </div>
+              )}
+              <RecipeSheet recipe={recipe} live={chat.live} was={chat.proposal ? E.toTidied(draft) : undefined} />
+              <div className={cn('px-5 pb-5 sm:px-7 sm:pb-7', chat.proposal && 'hidden')}>
                 <Button variant="outline" className="h-12 px-6" disabled={chat.busy} onClick={() => setByHand(true)}><Pencil aria-hidden /> Edit by hand</Button>
               </div>
             </div>
@@ -322,7 +328,7 @@ function Editor({ target }: { target: EditorTarget }) {
 
       {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
       <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-3 border-t-[3px] border-border bg-background p-3 lg:static lg:mt-10 lg:border-0 lg:p-0">
-        <p className="mr-auto text-sm font-semibold text-muted-foreground" aria-live="polite">{ed.dirty ? 'Draft saved on this device' : ''}</p>
+        <p className="mr-auto text-sm font-semibold text-muted-foreground" aria-live="polite">{chat.proposal ? 'Keep or discard the Sage’s change to save' : ed.dirty ? 'Draft saved on this device' : ''}</p>
         {!isNew && ed.dirty && (
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -333,12 +339,12 @@ function Editor({ target }: { target: EditorTarget }) {
               <AlertDialogDescription>The saved recipe stays as it was. Your unsaved edits can't be recovered.</AlertDialogDescription>
               <AlertDialogFooter>
                 <AlertDialogCancel>Keep editing</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={ed.discard}>Discard changes</AlertDialogAction>
+                <AlertDialogAction variant="destructive" onClick={() => { chat.discard(); ed.discard(); }}>Discard changes</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
         )}
-        <Button className="h-12 px-7 text-lg" onClick={onSave} disabled={ed.saving || chat.busy} aria-busy={ed.saving}>
+        <Button className="h-12 px-7 text-lg" onClick={onSave} disabled={ed.saving || chat.busy || Boolean(chat.proposal)} aria-busy={ed.saving}>
           Save recipe
         </Button>
       </div>

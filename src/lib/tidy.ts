@@ -4,6 +4,10 @@ import { minutesIn } from './duration';
 
 export interface TidiedRecipe extends ImportedRecipe {
   riddle?: string;
+  equipment?: string;
+  tips?: string[];
+  /** "cream: coconut milk, for a lighter sauce" */
+  swaps?: string[];
 }
 
 /** The text inside one server-sent-events line. Workers AI models answer in one of two shapes. */
@@ -19,6 +23,7 @@ export function tokenOf(line: string): string {
 }
 
 const clean = (s: string, max: number) => s.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+const BULLET = /^[-•*]\s*/;
 const whole = (n: number, max: number) => (n >= 1 && n <= max ? Math.round(n) : undefined);
 
 /**
@@ -27,15 +32,21 @@ const whole = (n: number, max: number) => (n >= 1 && n <= max ? Math.round(n) : 
  */
 export function parseTidy(answer: string): TidiedRecipe | null {
   const r: TidiedRecipe = { title: '', ingredients: [], steps: [] };
-  let list: 'ingredients' | 'steps' | null = null;
+  let list: 'ingredients' | 'steps' | 'equipment' | 'tips' | 'swaps' | null = null;
   for (const raw of answer.split('\n')) {
     const line = clean(raw.replace(/^\s*#+\s*/, ''), 2000);
     if (!line) continue;
-    const [, label, rest = ''] = line.match(/^(title|recipe|serves|servings|prep|cook|riddle|ingredients|method|steps|instructions)\s*:\s*(.*)$/i) ?? [];
+    const [, label, rest = ''] = line.match(/^(title|recipe|serves|servings|prep|cook|riddle|ingredients|method|steps|instructions|equipment|tips?|swaps?|substitutions)\s*:\s*(.*)$/i) ?? [];
     const key = label?.toLowerCase();
     if (key === 'ingredients') list = 'ingredients';
     else if (key === 'method' || key === 'steps' || key === 'instructions') list = 'steps';
-    else if (key === 'title' || (key === 'recipe' && rest)) r.title = rest.slice(0, 200);
+    else if (key === 'equipment') {
+      list = 'equipment';
+      if (rest) r.equipment = rest.slice(0, 500);
+    } else if (key?.startsWith('tip') || key?.startsWith('swap') || key === 'substitutions') {
+      list = key.startsWith('tip') ? 'tips' : 'swaps';
+      if (rest) r[list] = [rest];
+    } else if (key === 'title' || (key === 'recipe' && rest)) r.title = rest.slice(0, 200);
     else if (key === 'riddle') { if (rest) r.riddle = rest.slice(0, 280); }
     else if (key === 'serves' || key === 'servings') {
       const n = whole(parseFloat(rest), 1000);
@@ -44,11 +55,15 @@ export function parseTidy(answer: string): TidiedRecipe | null {
       const n = whole(/^\d+$/.test(rest) ? Number(rest) : minutesIn(rest), 10_080);
       if (n) r[`${key}Minutes`] = n;
     } else if (list === 'ingredients' && r.ingredients.length < 100) {
-      const item = line.replace(/^[-•*]\s*/, '').slice(0, 300);
+      const item = line.replace(BULLET, '').slice(0, 300);
       if (item) r.ingredients.push(item);
     } else if (list === 'steps' && r.steps.length < 60) {
       const step = line.replace(/^(?:[-•*]\s*)?(?:(?:step\s*)?\d+\s*[.):](?:\s+|$))?/i, '');
       if (step) r.steps.push(step);
+    } else if (list === 'equipment') r.equipment = [r.equipment, line.replace(BULLET, '')].filter(Boolean).join(', ').slice(0, 500);
+    else if ((list === 'tips' || list === 'swaps') && (r[list]?.length ?? 0) < 10) {
+      const item = line.replace(BULLET, '');
+      if (item) r[list] = [...(r[list] ?? []), item];
     } else if (!list && !r.title && !/^recipe\W*$/i.test(line)) r.title = line.slice(0, 200); // a bare name above the lists
   }
   return r.ingredients.length || r.steps.length ? r : null;

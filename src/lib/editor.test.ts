@@ -18,6 +18,7 @@ import {
   removeBlock,
   removeIngredient,
   setIngredientLine,
+  scaleDraft,
   setScaleMode,
   toggleStepIngredient,
   toRecipeDraft,
@@ -46,6 +47,7 @@ describe('ingredient lines', () => {
   test('stored amounts round-trip exactly (no display rounding)', () => {
     expect([qtyText(1.5), qtyText(1 / 3), qtyText(23), qtyText(0.125), qtyText(2.37)]).toEqual(['1½', '⅓', '23', '⅛', '2.37']);
     expect(lineOf({ id: 'x', qty: null, unit: null, name: 'salt to taste', scaleMode: 'dampened' })).toBe('salt to taste');
+    expect(lineOf({ id: 'x', qty: 3, unit: 'cup', name: 'milk', scaleMode: 'linear' })).toBe('3 cups milk');
   });
 });
 
@@ -253,7 +255,7 @@ describe('applyChat', () => {
     expect(is[2]!.id).toBe(was[2]!.id); // same ingredient, new amount
     expect(is[1]!.id).not.toBe(was[1]!.id);
     const steps = after.blocks.filter((b) => b.type === 'step');
-    expect(steps[1]).toEqual({ type: 'step', id: before.blocks[2]!.id, text: 'Add coconut milk and simmer 10 min.', ingredientIds: [was[0]!.id] }); // no link to the removed cream, no stale timer
+    expect(steps[1]).toEqual({ type: 'step', id: before.blocks[2]!.id, text: 'Add coconut milk and simmer 10 min.', ingredientIds: [was[0]!.id, is[1]!.id], timerSeconds: 600 }); // the cook's link stays, cream's goes, the new words bring their own
     expect(after.blocks.at(-1)).toMatchObject({ type: 'note', text: 'Family favourite' });
     expect(after.makeAheadHours).toBe('3');
     expect(validateDraft(after).ok).toBe(true);
@@ -275,6 +277,36 @@ describe('applyChat', () => {
     const r = { title: '', ingredients: [], steps: [] };
     expect(applyChat(d, { ...r, riddle: 'Peas so nice' }).riddle).toBe('Peas so nice');
     expect(applyChat(d, r).riddle).toBe('Chicken and spice');
+  });
+
+  test('new steps come with timers and ingredient links for Cooking Mode', () => {
+    const d = applyChat(emptyDraft('r', 'u', 'c'), { title: 'Dal', ingredients: ['1 cup dal', '1 tsp salt'], steps: ['Rinse the dal.', 'Simmer 20 minutes with the salt.'] });
+    const [dal, salt] = allEditorIngredients(d);
+    expect(d.blocks.filter((b) => b.type === 'step')).toMatchObject([{ ingredientIds: [dal!.id] }, { ingredientIds: [salt!.id], timerSeconds: 1200 }]);
+    expect(d.blocks[1]).not.toHaveProperty('timerSeconds');
+  });
+
+  test('equipment, tips and swaps become notes, come back the same, and stay when an answer leaves them out', () => {
+    const notes = { equipment: 'heavy pan, blender', tips: ['Rest it 5 min.'], swaps: ['cream: coconut milk', 'ghee: oil'] };
+    const r = { title: 'Curry', ingredients: ['500 g chicken'], steps: ['Fry.'], ...notes };
+    const d = applyChat(emptyDraft('r', 'u', 'c'), r);
+    expect(d.blocks.map((b) => b.type)).toEqual(['note', 'ingredient_group', 'step', 'taste_tip', 'note']);
+    expect(toTidied(d)).toMatchObject(notes);
+    expect(validateDraft(d).ok).toBe(true);
+    const own: EditorDraft = { ...d, blocks: [...d.blocks, { type: 'note', id: 'n', text: 'Family favourite' }] };
+    expect(applyChat(own, { title: '', ingredients: [], steps: [] }).blocks).toEqual(own.blocks);
+    const after = applyChat(own, { title: '', ingredients: [], steps: [], tips: ['Rest it 5 min.', 'Add lime.'], swaps: ['cream: yogurt'] });
+    expect(toTidied(after)).toMatchObject({ equipment: notes.equipment, tips: ['Rest it 5 min.', 'Add lime.'], swaps: ['cream: yogurt'] });
+    expect(after.blocks.at(-1)).toMatchObject({ text: 'Family favourite' });
+  });
+
+  test('scaleDraft uses the scaler, and each line reads as what is stored', () => {
+    const d = scaleDraft(applyChat(emptyDraft('r', 'u', 'c'), { title: 'Curry', servings: 2, ingredients: ['500 g chicken', '1 tsp salt', '1 onion', 'coriander to serve'], steps: ['Fry.'] }), 6);
+    expect(d.baseServings).toBe('6');
+    const rows = allEditorIngredients(d);
+    expect(rows.map((i) => i.line)).toEqual(['1500 g chicken', '1¾ tsp salt', '3 onion', 'coriander to serve']);
+    expect(rows[1]).toMatchObject({ qty: 1.75, scaleMode: 'dampened' });
+    expect(validateDraft(d).ok).toBe(true);
   });
 
   test('more or fewer steps than before', () => {

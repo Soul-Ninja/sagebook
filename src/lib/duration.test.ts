@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { estimateMinutes, minutesIn } from './duration';
+import { estimateMinutes, minutesIn, timerIn } from './duration';
 
 test.each([
   ['Mix well and leave for 15 minutes.', 15],
@@ -15,6 +15,14 @@ test.each([
   ['Add 2 onions and 500 g chicken', 0],
   ['Add 2 minced cloves and 3 mint leaves', 0],
 ])('%s', (text, minutes) => expect(minutesIn(text)).toBe(minutes));
+
+test.each([
+  ['Simmer for 8–10 minutes, stirring every 2 minutes.', 480],
+  ['Bake 1 hour 30 minutes.', 5400],
+  ['Fry 2 minutes, then simmer 10 minutes.', undefined],
+  ['Toast 30 seconds.', undefined],
+  ['Serve hot.', undefined],
+])('timerIn: %s', (text, seconds) => expect(timerIn(text)).toBe(seconds));
 
 test('the chicken masala that showed "0 min"', () => {
   expect(estimateMinutes(['Leave for 15 minutes.', 'Cook for 8–10 minutes.', 'Cook for 2 minutes.', 'Cook 5–7 minutes.', 'Mix 1 min.', 'High flame 4-5 min.', 'Cook on low 15-18 min.', 'Cook 2-3 min.'])).toBe(60);

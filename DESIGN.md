@@ -594,7 +594,7 @@ The signature component. A recipe without a photo gets a 4:3 poster, never a pla
 - **Sidebar sizes:** 16rem with labels, or a 5.25rem strip of icons (cookbooks become letter tiles, timers their countdown). The button at its foot switches; the choice is kept on the device (`--side`, `smallSidebar`). Every icon keeps its name for screen readers and as a tooltip.
 
 ### The Sage's Panel
-A black panel with a 3px sun border, 6px corners and a triangular speech tail at the lower left, open to the panel. It holds the servings scaler and the recipe tidy-up. Its heading is yellow display type; it states one worked example in yellow, then the reason in muted text. The per-ingredient "why" popover uses the same black and yellow.
+A black panel with a 3px sun border, 6px corners and a triangular speech tail at the lower left, open to the panel. It holds the servings scaler and the recipe tidy-up. A proposed change shows on the recipe sheet as one list, old lines struck through in muted text and new ones under the highlighter, with Keep and Discard above it. Its heading is yellow display type; it states one worked example in yellow, then the reason in muted text. The per-ingredient "why" popover uses the same black and yellow.
 
 ### Ingredients and Threads
 - **Changed amount:** a yellow highlighter mark with the old amount struck through beside it. A small bordered chip names any non-linear scale mode.

@@ -1,10 +1,14 @@
 // Block editor model (docs/UI-PLAN.md §3): a plain draft object plus pure operations on it.
 // Components render the draft and call these; useRecipeEditor persists it as a device-local draft.
 import { ingredientDefaults } from '@/engine/canonical';
-import { parseIngredientLine } from '@/engine/units';
+import { formatAmount } from '@/engine/format';
+import { scaleFactor, scaleQty } from '@/engine/scaler';
+import { parseIngredientLine, UNITS } from '@/engine/units';
 import { recipeDraftSchema } from '@/schemas/recipe';
 import type { Block, Ingredient, Recipe, RecipeDraft, ScaleMode, TasteTag } from '@/types/recipe';
 import type { ImportError, ImportResult } from '../../functions/api/import';
+import { timerIn } from './duration';
+import { ingredientThreads } from './threads';
 import type { TidiedRecipe } from './tidy';
 
 export interface EditorIngredient extends Ingredient {
@@ -54,7 +58,8 @@ export function qtyText(q: number): string {
 }
 
 export function lineOf(i: Ingredient): string {
-  return [i.qty === null ? '' : qtyText(i.qty), i.unit ?? '', i.name].filter(Boolean).join(' ');
+  const unit = i.unit && (i.qty ?? 0) > 1 ? (UNITS[i.unit]?.plural ?? i.unit) : i.unit;
+  return [i.qty === null ? '' : qtyText(i.qty), unit ?? '', i.name].filter(Boolean).join(' ');
 }
 
 /** Re-parse a typed line; dictionary defaults apply until the cook overrides the mode. */
@@ -305,7 +310,11 @@ function isYouTube(url: string): boolean {
 export const isBlank = (d: EditorDraft) =>
   !d.title.trim() && d.blocks.every((b) => (b.type === 'ingredient_group' ? b.ingredients.every((i) => !i.line.trim()) : b.type === 'video_clip' ? !b.url.trim() : !b.text.trim()));
 
-/** The draft as the Sage reads and writes recipes: one list of ingredients, one of steps. */
+// Equipment and swaps live in ordinary notes, known by their first word, so the recipe format stays as it is.
+const noteBody = (d: EditorDraft, label: 'Equipment' | 'Swaps') =>
+  d.blocks.flatMap((b) => (b.type === 'note' && b.text.startsWith(`${label}:`) ? b.text.slice(label.length + 1).trim() : []))[0] || undefined;
+
+/** The draft as the Sage reads and writes recipes: one list of ingredients, one of steps, and its notes. */
 export function toTidied(d: EditorDraft): TidiedRecipe {
   const amount = (s: string) => (Number(s) > 0 ? Number(s) : undefined);
   return {
@@ -316,14 +325,63 @@ export function toTidied(d: EditorDraft): TidiedRecipe {
     cookMinutes: amount(d.cookMinutes),
     ingredients: allEditorIngredients(d).map((i) => i.line.trim()).filter(Boolean),
     steps: d.blocks.flatMap((b) => (b.type === 'step' && b.text.trim() ? b.text.trim() : [])),
+    equipment: noteBody(d, 'Equipment'),
+    tips: d.blocks.flatMap((b) => (b.type === 'taste_tip' && b.text.trim() ? b.text.trim() : [])),
+    swaps: noteBody(d, 'Swaps')?.split('\n').map((l) => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean),
   };
 }
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const flat = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+const same = (a: string, b: string) => flat(a) === flat(b);
+
+/** New or reworded steps get a timer from the time they name and links to the ingredients they mention, for Cooking Mode. */
+function dressSteps(blocks: EditorBlock[], fresh: Set<string>): EditorBlock[] {
+  const threads = ingredientThreads({ blocks: blocks.filter((b) => b.type === 'ingredient_group' || b.type === 'step') });
+  return blocks.map((b) => {
+    if (b.type !== 'step' || !fresh.has(b.id)) return b;
+    const named = [...threads].filter(([, steps]) => steps.some((s) => s.id === b.id)).map(([id]) => id);
+    const timerSeconds = timerIn(b.text);
+    return { type: b.type, id: b.id, text: b.text, ingredientIds: named, ...(timerSeconds && { timerSeconds }) };
+  });
+}
+
+/** The Sage's equipment, tips and swaps as notes. Whatever the answer leaves out stays as it was. */
+function withNotes(blocks: EditorBlock[], r: TidiedRecipe): EditorBlock[] {
+  let out = blocks;
+  const put = (label: 'Equipment' | 'Swaps', body: string, at: number) => {
+    const text = `${label}:${body}`;
+    const old = out.findIndex((b) => b.type === 'note' && b.text.startsWith(`${label}:`));
+    if (old < 0) out = [...out.slice(0, at), { type: 'note', id: uid(), text }, ...out.slice(at)];
+    else out = out.map((b, i) => (i === old && b.type === 'note' && !same(b.text, text) ? { ...b, text } : b));
+  };
+  if (r.equipment) put('Equipment', ` ${r.equipment}`, Math.max(0, out.findIndex((b) => b.type === 'ingredient_group')));
+  if (r.tips?.length) {
+    const fresh = r.tips.filter((t) => !out.some((b) => b.type === 'taste_tip' && same(b.text, t)));
+    out = out.filter((b) => b.type !== 'taste_tip' || r.tips!.some((t) => same(b.text, t)));
+    const at = out.findLastIndex((b) => b.type === 'step' || b.type === 'taste_tip') + 1;
+    out = [...out.slice(0, at), ...fresh.map((text): EditorBlock => ({ type: 'taste_tip', id: uid(), text })), ...out.slice(at)];
+  }
+  if (r.swaps?.length) put('Swaps', r.swaps.map((s) => `\n- ${s}`).join(''), out.length);
+  return out;
+}
 
 /**
- * The Sage's rewritten recipe into the draft, touching only what changed: groups, scaling choices, step links, timers,
- * notes, clips and planning details stay. A list the answer left out entirely is kept, not emptied.
+ * The whole draft for another number of people, by the app's own scaler; words in the steps stay.
+ * shortcut: amounts are stored as they read ("1¾ tsp"), so scaling back and forth can drift a little.
+ */
+export function scaleDraft(d: EditorDraft, servings: number): EditorDraft {
+  const f = scaleFactor(Number(d.baseServings), servings);
+  const scaled = (i: EditorIngredient): EditorIngredient => {
+    if (i.qty === null) return i;
+    const line = `${formatAmount(scaleQty(i, f), i.unit)} ${i.name}`;
+    return { ...i, line, qty: parseIngredientLine(line).qty };
+  };
+  return { ...d, baseServings: String(servings), blocks: d.blocks.map((b) => (b.type === 'ingredient_group' ? { ...b, ingredients: b.ingredients.map(scaled) } : b)) };
+}
+
+/**
+ * The Sage's rewritten recipe into the draft, touching only what changed: groups, scaling choices, links and timers of
+ * unchanged steps, the cook's notes, clips and planning details stay. A list the answer left out entirely is kept, not emptied.
  */
 export function applyChat(d: EditorDraft, r: TidiedRecipe): EditorDraft {
   if (isBlank(d)) return applyTidy(d, r);
@@ -357,7 +415,7 @@ export function applyChat(d: EditorDraft, r: TidiedRecipe): EditorDraft {
     if (kept[i]) return kept[i];
     const place = r.steps.length === oldSteps.length ? oldSteps[i]! : undefined; // reworded in place
     if (!place || !freeSteps.delete(place)) return { type: 'step', id: uid(), text, ingredientIds: [] };
-    return { type: 'step', id: place.id, text, ingredientIds: place.ingredientIds }; // its timer went with the old words
+    return { type: 'step', id: place.id, text, ingredientIds: place.ingredientIds };
   });
 
   const lastStep = d.blocks.findLastIndex((b) => b.type === 'step');
@@ -386,7 +444,7 @@ export function applyChat(d: EditorDraft, r: TidiedRecipe): EditorDraft {
     baseServings: str(r.servings, d.baseServings),
     prepMinutes: str(r.prepMinutes, d.prepMinutes),
     cookMinutes: str(r.cookMinutes, d.cookMinutes),
-    blocks: dropRefs(blocks, gone),
+    blocks: withNotes(dressSteps(dropRefs(blocks, gone), new Set(steps.filter((_, i) => !kept[i]).map((s) => s.id))), r),
   };
 }
 
@@ -411,14 +469,14 @@ export function applyImport(d: EditorDraft, r: Extract<ImportResult, { ok: true 
     prepMinutes: str(rec?.prepMinutes, d.prepMinutes),
     cookMinutes: str(rec?.cookMinutes, d.cookMinutes),
     sourceUrl: r.source.url ?? d.sourceUrl,
-    blocks,
+    blocks: dressSteps(blocks, new Set(blocks.map((b) => b.id))),
   };
 }
 
 /** The Sage's tidied recipe into the draft, like an import; a riddle the cook already wrote is kept. */
 export function applyTidy(d: EditorDraft, r: TidiedRecipe): EditorDraft {
   const next = applyImport(d, { ok: true, source: { type: 'original' }, recipe: r });
-  return { ...next, riddle: (d.riddle ?? '').trim() ? d.riddle : (r.riddle ?? d.riddle ?? '') };
+  return { ...next, blocks: withNotes(next.blocks, r), riddle: (d.riddle ?? '').trim() ? d.riddle : (r.riddle ?? d.riddle ?? '') };
 }
 
 const IMPORT_ERRORS: Record<ImportError | 'unreachable', string> = {

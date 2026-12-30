@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DAILY_CAP, MAX_TEXT, onRequestPost } from '../functions/api/sage/tidy';
 import { MODELS, START_MS, verifyIdToken, type SageEnv } from '../functions/lib/sage';
-import { DAILY_CAP as ASK_CAP, MAX_CHARS, onRequestPost as onAsk } from '../functions/api/sage/ask';
+import { DAILY_CAP as ASK_CAP, MAX_CHARS, OFF_TOPIC, onRequestPost as onAsk } from '../functions/api/sage/ask';
 
 const PROJECT = 'demo-sagebook';
 const NOW = Date.UTC(2026, 11, 17, 12);
@@ -181,6 +181,13 @@ describe('ask', () => {
     expect(messages.map((m) => m.role)).toEqual(['system', 'user', 'assistant', 'user']);
     expect(messages[1]!.content).toBe('hi');
     expect(messages[3]!.content).toBe('CURRENT RECIPE:\nTITLE: Dal\n\nTHE COOK SAYS:\nless salt');
+  });
+
+  test('the model knows the fixed answer for anything but cooking', async () => {
+    const e = env();
+    await ask({ recipe: '', messages: [cook('capital of Japan?')] }, e);
+    const { messages } = vi.mocked(e.AI!.run).mock.calls[0]![1] as { messages: { content: string }[] };
+    expect(messages[0]!.content).toContain(OFF_TOPIC);
   });
 
   test('on a blank recipe the model is told to write one, not to ask first', async () => {

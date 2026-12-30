@@ -1,5 +1,6 @@
 // The Sage's chat (functions/api/sage/ask.ts): what is sent, and how the answer is read while it is being written.
 import type { SageError } from '../../functions/lib/sage';
+import { toUnit } from '@/engine/units';
 import { parseTidy, type TidiedRecipe } from './tidy';
 
 /** A recipe in the plain format the Sage reads and writes; the opposite of parseTidy. */
@@ -16,6 +17,9 @@ export function recipeText(r: TidiedRecipe): string {
     ...r.ingredients.map((l) => `- ${flat(l)}`),
     'METHOD:',
     ...r.steps.map((l, i) => `${i + 1}. ${flat(l)}`),
+    r.equipment && `EQUIPMENT: ${flat(r.equipment)}`,
+    ...(r.tips?.length ? ['TIPS:', ...r.tips.map((l) => `- ${flat(l)}`)] : []),
+    ...(r.swaps?.length ? ['SWAPS:', ...r.swaps.map((l) => `- ${flat(l)}`)] : []),
   ].filter(Boolean).join('\n');
 }
 
@@ -59,7 +63,7 @@ export function recipeInDescription(description: string): string {
 }
 
 /** What changed between two versions, for the line under the Sage's answer. */
-export function changesBetween(before: TidiedRecipe, after: TidiedRecipe): { added: string[]; removed: string[]; steps: number; servings?: number } {
+export function changesBetween(before: TidiedRecipe, after: TidiedRecipe): { added: string[]; removed: string[]; steps: number; servings?: number; notes?: true } {
   const missing = (from: string[], other: string[]) => {
     const seen = new Set(other.map((l) => l.trim().toLowerCase()));
     return from.filter((l) => !seen.has(l.trim().toLowerCase()));
@@ -69,8 +73,45 @@ export function changesBetween(before: TidiedRecipe, after: TidiedRecipe): { add
     removed: missing(before.ingredients, after.ingredients),
     steps: Math.max(missing(after.steps, before.steps).length, missing(before.steps, after.steps).length),
     ...(after.servings !== before.servings && after.servings ? { servings: after.servings } : {}),
+    ...(JSON.stringify([before.equipment, before.tips, before.swaps]) !== JSON.stringify([after.equipment, after.tips, after.swaps]) ? { notes: true } : {}),
   };
 }
+
+/** Two versions of a list as one: lines kept, taken out and new, in reading order; a line and its rewrite stand together. */
+export function lineDiff(was: string[], is: string[]): { text: string; kind: 'same' | 'out' | 'in' }[] {
+  const kept = was.map(() => is.map(() => 0));
+  const at = (i: number, j: number) => kept[i]?.[j] ?? 0;
+  for (let i = was.length - 1; i >= 0; i--) for (let j = is.length - 1; j >= 0; j--) kept[i]![j] = was[i] === is[j] ? at(i + 1, j + 1) + 1 : Math.max(at(i + 1, j), at(i, j + 1));
+  const out: ReturnType<typeof lineDiff> = [];
+  let [i, j] = [0, 0]; // walks the longest common subsequence
+  while (i < was.length || j < is.length) {
+    // Neither line is kept: the old one, then the one that takes its place.
+    if (i < was.length && j < is.length && was[i] !== is[j] && at(i, j) === at(i + 1, j + 1)) out.push({ text: was[i++]!, kind: 'out' }, { text: is[j++]!, kind: 'in' });
+    else if (i < was.length && was[i] === is[j]) out.push({ text: is[j++]!, kind: 'same' }), i++;
+    else if (i < was.length && (j >= is.length || at(i + 1, j) >= at(i, j + 1))) out.push({ text: was[i++]!, kind: 'out' });
+    else out.push({ text: is[j++]!, kind: 'in' });
+  }
+  return out;
+}
+
+const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const TIMES: Record<string, number> = { halve: 0.5, double: 2, triple: 3 };
+const WHO = '(?:people|persons?|servings?|portions?|guests?|adults?)';
+const RESIZE = new RegExp(`^(?:(?:make|scale|change|adjust)(?: (?:it|this|(?:the|this) recipe))?(?: (?:up|down))? )?(?:(?:for|to serve|serve) (\\d+|${NUMBERS.join('|')})(?: ${WHO})?|to (\\d+|${NUMBERS.join('|')}) ${WHO})$`);
+
+/** The servings a plain "make it for three" or "double it" asks for. Null for anything more, which needs the AI. */
+export function servingsAsked(text: string, now: number): number | null {
+  const t = text.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please|can you|could you)\s+/, '').replace(/\s+please$/, '');
+  const times = TIMES[t.match(/^(halve|double|triple)(?: (?:it|this|(?:the|this) recipe))?$/)?.[1] ?? ''];
+  const m = t.match(RESIZE);
+  const said = m?.[1] ?? m?.[2] ?? '';
+  const n = times ? now * times : NUMBERS.indexOf(said) + 1 || Number(said);
+  return n >= 1 && n <= 200 ? n : null;
+}
+
+/** Numbers (from 1) of the steps that name an amount, like "add 2 cups water": scaling the ingredients leaves those behind. */
+export const stepsWithAmounts = (steps: string[]): number[] =>
+  steps.flatMap((s, i) => ([...s.matchAll(/[\d½¼¾⅓⅔]\s*([a-z]+)/gi)].some((m) => toUnit(m[1]!)) ? i + 1 : []));
 
 const ERRORS: Record<SageError | 'unreachable', string> = {
   bad_request: "The Sage couldn't read that. Try writing it another way.",

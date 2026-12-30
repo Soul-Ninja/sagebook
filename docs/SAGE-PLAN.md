@@ -1,6 +1,6 @@
 # Sage: from chat to cooking agent
 
-Proposed 2026-12-30, waiting for approval. Nothing here is built unless it says so.
+Proposed and approved 2026-12-30, Phase 1 built the same day. Nothing else here is built unless it says so.
 
 ## 1. What exists today
 
@@ -125,7 +125,7 @@ List prices read from the providers' pages on 2026-12-30. The estimate assumes 2
 
 Each phase ships on its own and leaves Sagebook working.
 
-1. **Core** (free AI, no new accounts): complete recipes with equipment, tips, swaps, timers and links; servings through the scaler; before/after with Keep and Discard; honest advice; the fixed off-topic answer.
+1. **Core** (built 2026-12-30; free AI, no new accounts): complete recipes with equipment, tips, swaps, timers and links; servings through the scaler; before/after with Keep and Discard; honest advice; the fixed off-topic answer.
 2. **Cookbook** (free): ingredient search with recipe cards in the chat, similar recipes, "discuss this recipe" from a recipe page.
 3. **Models and credits** (needs a yes to spending): blind test, provider table, router, D1 credits, balance, usage history, level picker. Paid models go public only together with credits.
 4. **Product:** saved conversations, preferences the Sage offers to remember and the cook confirms, meal planning, then payments and the standalone site.
@@ -134,7 +134,7 @@ Each phase ships on its own and leaves Sagebook working.
 
 ## 6. Decisions for the owner
 
-1. Start Phase 1 now on the free AI?
+1. Start Phase 1 now on the free AI? **Yes, 2026-12-30.**
 2. Before Phase 3: is spending on AI acceptable, and how much a month at most?
 3. Before Phase 3: how many free credits do guests and signed-in cooks get?
 4. Before payments: which country and currency to sell in, and under which business.

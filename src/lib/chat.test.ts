@@ -1,11 +1,14 @@
 import { expect, test } from 'vitest';
-import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText } from './chat';
+import { changesBetween, isLink, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, stepsWithAmounts } from './chat';
 import { parseTidy } from './tidy';
 
 const DAL = { title: 'Dal', servings: 4, cookMinutes: 30, riddle: 'Stir it slow,\nwatch it go.', ingredients: ['1 cup dal', 'salt to taste'], steps: ['Rinse.', 'Simmer 30 min.'] };
 
 test('recipeText writes what parseTidy reads', () => {
   expect(parseTidy(recipeText(DAL))).toEqual({ ...DAL, riddle: 'Stir it slow, watch it go.' });
+  const full = { ...DAL, riddle: 'Stir.', equipment: 'heavy pan, ladle', tips: ['Salt late.'], swaps: ['ghee: oil'] };
+  expect(parseTidy(recipeText(full))).toEqual(full);
+  expect(parseTidy('INGREDIENTS:\n- dal\nMETHOD:\n1. Boil.\n**Equipment:**\n- pan\n- ladle\n**Tips:** Salt late.')).toMatchObject({ steps: ['Boil.'], equipment: 'pan, ladle', tips: ['Salt late.'] });
   expect(recipeText({ title: '', ingredients: [], steps: [], servings: 4 })).toBe('');
 });
 
@@ -32,6 +35,22 @@ test('looksLikeRecipe tells a paste from a message', () => {
 test('changesBetween names lines in and out', () => {
   expect(changesBetween(DAL, { ...DAL, servings: 2, ingredients: ['1 cup dal', '1 tsp salt'], steps: ['Rinse.', 'Simmer 20 min.', 'Serve.'] })).toEqual({ added: ['1 tsp salt'], removed: ['salt to taste'], steps: 2, servings: 2 });
   expect(changesBetween(DAL, DAL)).toEqual({ added: [], removed: [], steps: 0 });
+});
+
+test('lineDiff shows both versions as one list', () => {
+  expect(lineDiff(['a', 'b', 'c'], ['a', 'x', 'c', 'd'])).toEqual([{ text: 'a', kind: 'same' }, { text: 'b', kind: 'out' }, { text: 'x', kind: 'in' }, { text: 'c', kind: 'same' }, { text: 'd', kind: 'in' }]);
+  expect(lineDiff(['a', 'b', 'z'], ['A', 'B', 'z']).map((l) => l.text)).toEqual(['a', 'A', 'b', 'B', 'z']);
+  expect(lineDiff([], ['a'])).toEqual([{ text: 'a', kind: 'in' }]);
+  expect(lineDiff(['a'], [])).toEqual([{ text: 'a', kind: 'out' }]);
+});
+
+test.each<[string, number | null]>([
+  ['Make it for three people.', 3], ['make it for 3', 3], ['Can you make this recipe for 10 guests?', 10], ['for 6 people', 6], ['scale it to 8 servings', 8], ['double it', 8], ['Halve the recipe please', 2],
+  ['make it for 3 and less spicy', null], ['cook it for 30 minutes', null], ['change it to 2 eggs', null], ['make it for 0', null], ['make it for my kids', null], ['make it less spicy', null], ['is it enough for 3?', null],
+])('servingsAsked: %s → %s', (text, n) => expect(servingsAsked(text, 4)).toBe(n));
+
+test('stepsWithAmounts finds the steps scaling leaves behind', () => {
+  expect(stepsWithAmounts(['Add 2 cups water.', 'Fry 5 minutes.', 'Add ½ tsp salt.', 'Bake at 180 °C.'])).toEqual([1, 3]);
 });
 
 test('isLink is one link and nothing else', () => {

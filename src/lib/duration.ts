@@ -22,6 +22,19 @@ export function minutesIn(text: string): number {
   return total;
 }
 
+/**
+ * Seconds for a step's timer: only when it names one time, since a sum ("fry 2 min, simmer 10 min") would ring wrong.
+ * A range counts its shorter end, so the cook looks early; under a minute isn't worth a timer.
+ */
+export function timerIn(text: string): number | undefined {
+  const times = [...text.matchAll(TIME)].filter((m) => !m[1]);
+  const [a, b] = times;
+  if (!a || times.length > 2) return undefined;
+  if (b && !(/^h/i.test(a[4]!) && /^m/i.test(b[4]!) && /^\s*(?:and\s*)?$/.test(text.slice(a.index + a[0].length, b.index)))) return undefined;
+  const seconds = Math.round(times.reduce((sum, m) => sum + amount(m[2] ?? m[3]!) * (/^h/i.test(m[4]!) ? 3600 : /^m/i.test(m[4]!) ? 60 : 1), 0));
+  return seconds >= 60 ? seconds : undefined;
+}
+
 /** A whole-recipe estimate from its steps, to the nearest 5 minutes once past 10. 0 = the steps name no times. */
 export function estimateMinutes(steps: string[]): number {
   const total = Math.round(steps.reduce((sum, s) => sum + minutesIn(s), 0));

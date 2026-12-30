@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Substitute } from '@/data/substitutes';
-import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage } from '@/lib/chat';
-import { applyChat, applyImport, importErrorMessage, toTidied, type EditorDraft } from '@/lib/editor';
+import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, stepsWithAmounts } from '@/lib/chat';
+import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, toTidied, type EditorDraft } from '@/lib/editor';
 import { substitutesFor } from '@/lib/substitutes';
 import type { TidiedRecipe } from '@/lib/tidy';
 import { importFromLink } from '@/services/importer';
@@ -14,7 +14,10 @@ export interface ChatMessage {
   text: string;
   /** From the built-in list: ingredient → what to use instead. */
   swaps?: { name: string; swaps: Substitute[] };
-  change?: ReturnType<typeof changesBetween> & { before: EditorDraft; after: string; first: boolean };
+  /** What this answer changed. `first` = it filled an empty page; `pending` = waiting for Keep or Discard. */
+  change?: ReturnType<typeof changesBetween> & { first?: boolean; pending?: boolean };
+  /** A follow-up the cook can send with one tap. */
+  next?: { label: string; text: string };
   /** The question to send again after a failure. */
   retry?: string;
 }
@@ -27,32 +30,54 @@ const TURN_CHARS = 1500;
 export const isEmpty = (r: TidiedRecipe) => !r.ingredients.length && !r.steps.length;
 
 /**
- * The talk with the Sage about one draft. Changes go straight into the draft (never the saved recipe), each with an Undo.
- * shortcut: the talk lives in memory, so a reload keeps the recipe but not the messages; store it if cooks miss it.
+ * The talk with the Sage about one draft. A recipe for an empty page goes straight into the draft; a change to one that is
+ * there waits as a proposal, which further changes build on, until the cook keeps or discards it. Saving is separate.
+ * shortcut: the talk and the proposal live in memory, so a reload loses both; store them with the conversations (Phase 4).
  */
 export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft) => EditorDraft) => void) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   const [reading, setReading] = useState(false);
   const [saying, setSaying] = useState('');
+  const [proposal, setProposal] = useState<EditorDraft | null>(null);
+  /** The newest change that reached the draft, for Undo. */
+  const [applied, setApplied] = useState<{ before: EditorDraft; after: string } | null>(null);
   const [live, setLive] = useState<TidiedRecipe | null>(null);
   const [remaining, setRemaining] = useState<number>();
   const stop = useRef<AbortController>(null);
   const nextId = useRef(0);
   useEffect(() => () => stop.current?.abort(), []);
+  const latest = useRef(draft); // an answer takes a while, and the form may be typed in meanwhile
+  useEffect(() => void (latest.current = draft), [draft]);
 
   const say = (m: Omit<ChatMessage, 'id'>) => setMessages((all) => [...all, { ...m, id: nextId.current++ }]);
 
-  /** Writes the recipe into the latest draft; undefined when nothing in it differs. */
+  /** Fills an empty page, or proposes the change; undefined when nothing differs. */
   const apply = (into: (d: EditorDraft) => EditorDraft): ChatMessage['change'] => {
     let change: ChatMessage['change'];
-    update((before) => {
+    const compare = (before: EditorDraft) => {
       const after = into(before);
       const [was, is] = [toTidied(before), toTidied(after)];
       if (recipeText(was) === recipeText(is)) return before;
-      change = { ...changesBetween(was, is), before, after: JSON.stringify(after), first: isEmpty(was) };
+      change = changesBetween(was, is);
       return after;
-    });
+    };
+    if (isEmpty(toTidied(latest.current))) {
+      update((before) => {
+        const after = compare(before);
+        if (change) {
+          change.first = true;
+          setApplied({ before, after: JSON.stringify(after) });
+        }
+        return after;
+      });
+    } else {
+      const after = compare(proposal ?? latest.current);
+      if (change) {
+        change.pending = true;
+        setProposal(after);
+      }
+    }
     return change;
   };
 
@@ -66,10 +91,14 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     const swaps = about ? null : substitutesFor(text); // the built-in list doesn't know this cook's diet or allergies
     if (swaps) return say({ who: 'sage', text: `Instead of ${swaps.name}, try:`, swaps });
 
+    const now = proposal ?? draft;
+    const servings = isEmpty(toTidied(now)) ? null : servingsAsked(text, Number(now.baseServings));
+    if (servings) return resize(now, servings);
+
     setBusy(true);
     stop.current = new AbortController();
     const { signal } = stop.current;
-    const empty = isEmpty(toTidied(draft));
+    const empty = isEmpty(toTidied(now));
     if (isLink(text)) {
       if (empty) await readLink(text, signal);
       else say({ who: 'sage', text: 'I can only read a link into an empty recipe. Save this one, then paste the link into a new recipe.' });
@@ -81,7 +110,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       return rest();
     }
     const r = await askSage(
-      recipeText(toTidied(draft)),
+      recipeText(toTidied(proposal ?? latest.current)),
       [...history.slice(-TURNS).map((m) => ({ role: m.who, content: contentOf(m).slice(0, TURN_CHARS) })), { role: 'cook', content: text }],
       about,
       (answer) => {
@@ -99,6 +128,22 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       else say({ who: 'sage', text: sageErrorMessage('ai_failed'), retry: text });
     } else failed(r.error, text);
     rest();
+  };
+
+  /** "Make it for three": the app's own scaler, no AI. */
+  const resize = (now: EditorDraft, servings: number) => {
+    const from = Number(now.baseServings);
+    if (from === servings) return say({ who: 'sage', text: `It already serves ${servings}.` });
+    const change = apply((d) => scaleDraft(d, servings));
+    const steps = stepsWithAmounts(toTidied(now).steps);
+    const gentle = servings > from && allEditorIngredients(now).some((i) => i.scaleMode === 'dampened' && i.qty !== null);
+    const inSteps = steps.length ? ` ${steps.length === 1 ? 'Step' : 'Steps'} ${steps.join(', ')} still ${steps.length === 1 ? 'names' : 'name'} the old amounts.` : '';
+    say({
+      who: 'sage',
+      text: `Here it is for ${servings}.${gentle ? ' Salt and spices grow more slowly than the rest, so it won’t be over-seasoned.' : ''} Cooking times can shift a little, so go by how it looks.${inSteps}`,
+      change,
+      next: inSteps ? { label: 'Fix the steps', text: `Update the amounts named in the steps to match the ingredients, now that it serves ${servings}. Change nothing else.` } : undefined,
+    });
   };
 
   const rest = () => {
@@ -137,6 +182,12 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     await tidy(text, `I added the video and wrote up the recipe from its description${r.video?.author ? `, by ${r.video.author}` : ''}. Check it against the video.`, signal);
   };
 
+  /** Closes the open proposal's messages. The note stays in the talk, so the Sage knows a change was turned down. */
+  const settle = (note = '') => {
+    setProposal(null);
+    setMessages((all) => all.map((m) => (m.change?.pending ? { ...m, next: undefined, text: m.text + note, change: note ? undefined : { ...m.change, pending: false } } : m)));
+  };
+
   const last = messages.findLast((m) => m.change);
   return {
     messages,
@@ -150,15 +201,23 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     remaining,
     send,
     stop: () => stop.current?.abort(),
+    /** The changed recipe, waiting for the cook's Keep or Discard. */
+    proposal,
+    keep: () => {
+      if (!proposal || busy) return;
+      setApplied({ before: draft, after: JSON.stringify(proposal) });
+      update(() => proposal);
+      settle();
+    },
+    discard: () => settle(' (Discarded.)'),
+    /** The newest answer that changed something: it carries the buttons. */
+    newest: last,
     /** Only the newest change, and only while nothing was edited after it: an undo must not take the cook's own work along. */
-    canUndo: (m: ChatMessage) => m === last && !busy && m.change?.after === JSON.stringify(draft),
+    canUndo: (m: ChatMessage) => m === last && !busy && !proposal && applied?.after === JSON.stringify(draft),
     undo: (m: ChatMessage) => {
-      const { before } = m.change!;
-      update(() => before);
+      update(() => applied!.before);
       setMessages((all) => all.map((x) => (x === m ? { ...x, change: undefined, text: `${x.text} (Undone.)` } : x)));
     },
-    /** Ingredient and step lines the newest change brought in, to mark on the recipe. */
-    marked: last?.change && !last.change.first && last.change.after === JSON.stringify(draft) ? last.change : undefined,
   };
 }
 

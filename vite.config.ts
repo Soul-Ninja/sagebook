@@ -42,7 +42,7 @@ export default defineConfig({
             const answer = recipe !== undefined
               ? said.includes('?')
                 ? '(sample) Yes, that works. Tell me if you want it in the recipe.'
-                : `(sample) Done, I made that change.\n\nRECIPE\n${recipe.startsWith('TITLE:') ? recipe.replace('METHOD:', '- 1 tsp sample spice\nMETHOD:') : `TITLE: Sample curry\nSERVES: 2\nINGREDIENTS:\n- 500 g chicken\n- 1 cup cream\n- 2 onions\nMETHOD:\n1. Fry the onions for 8 minutes.\n2. Add the chicken and cream and simmer for 20 minutes.`}`
+                : `(sample) Done, I made that change.\n\nRECIPE\n${recipe.startsWith('TITLE:') ? recipe.replace('- 1 cup cream', '- 1 cup coconut milk').replace('and cream', 'and coconut milk').replace('METHOD:', '- 1 tsp sample spice\nMETHOD:') : `TITLE: Sample curry\nSERVES: 2\nINGREDIENTS:\n- 500 g chicken\n- 1 cup cream\n- 2 onions\nMETHOD:\n1. Fry the onions for 8 minutes.\n2. Add the chicken and cream and simmer for 20 minutes with 1 cup water.\nEQUIPMENT: heavy pan, wooden spoon\nTIPS:\n- Sample tip: rest it 5 minutes.\nSWAPS:\n- cream: coconut milk, lighter`}`
               : [
                   `TITLE: (sample) ${rows[0] ?? 'Recipe'}`,
                   'RIDDLE: A sample rhyme, not from the AI.',
