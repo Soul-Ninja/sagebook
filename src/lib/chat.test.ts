@@ -65,3 +65,16 @@ test.each([
   ['numbers that are not amounts', 'My 3 best tips after 10 years.\n2 million subscribers!\nCook for 20 minutes.'],
   ['nothing', ''],
 ])('no recipe in a description: %s', (_name, text) => expect(recipeInDescription(text)).toBe(''));
+
+// Seen live 2026-12-30: the recipe was printed as chat and the draft stayed empty.
+const FRIED_RICE = 'SERVES: 2\nPREP: 10\nCOOK: 10\nINGREDIENTS:\n- 2 eggs\n- salt to taste\nMETHOD:\n1. Heat oil.\n2. Add rice.';
+test.each([
+  ['the title on the marker line', `Here you go.\n\nRECIPE: Egg Fried Rice\n${FRIED_RICE}`, 'Egg Fried Rice'],
+  ['the title alone on the next line', `Here you go.\n\nRECIPE\nEgg Fried Rice\n${FRIED_RICE}`, 'Egg Fried Rice'],
+  ['no marker and no title', `Here you go.\n\n${FRIED_RICE}`, ''],
+  ['no marker, straight to the ingredients', `Here you go.\n\n**INGREDIENTS:**${FRIED_RICE.split('INGREDIENTS:')[1]}`, ''],
+])('a recipe is never left in the chat: %s', (_name, answer, title) => {
+  const { reply, recipe } = parseChat(answer);
+  expect(reply).toBe('Here you go.');
+  expect(recipe).toMatchObject({ title, ingredients: ['2 eggs', 'salt to taste'], steps: ['Heat oil.', 'Add rice.'] });
+});
