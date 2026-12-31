@@ -5,6 +5,15 @@ const Icon = ({ strokeWidth = 2.2, children, ...props }: SVGProps<SVGSVGElement>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" {...props}>{children}</svg>
 );
 
+/** The Sage: a leaf of sage with a spark at its tip. */
+export const SageIcon = (props: SVGProps<SVGSVGElement>) => (
+  <Icon {...props}>
+    <path d="M12.6 6.3C6 6.4 2.7 10.6 4.7 18.9c7.900.6 13.100-2.300 13.200-8.400" />
+    <path d="M3 21c2.100-4.200 4.900-7.200 8.600-9.300" />
+    <path fill="currentColor" stroke="none" d="M18.500 1.200c.5 2.700 1.400 3.600 4.300 4.200-2.900.6-3.800 1.500-4.300 4.200-.5-2.700-1.400-3.600-4.300-4.200 2.900-.6 3.800-1.500 4.300-4.200z" />
+  </Icon>
+);
+
 /** The World: a globe with a bite taken out of it. */
 export const WorldIcon = (props: SVGProps<SVGSVGElement>) => (
   <Icon {...props}>

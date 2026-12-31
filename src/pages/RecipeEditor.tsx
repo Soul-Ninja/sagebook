@@ -6,7 +6,8 @@ import { toastCommit } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
 import { RecipeSheet } from '@/components/RecipeSheet';
 import { KeepOrDiscard, SageChat } from '@/components/SageChat';
-import { LogoMark } from '@/components/shell/Logo';
+import { SageDots } from '@/components/SageDots';
+import { TileKitchen } from '@/components/TileKitchen';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -93,7 +94,7 @@ export default function RecipeEditorPage({ recipeId }: { recipeId?: string }) {
 function EditorSkeleton({ title }: { title: string }) {
   return (
     <>
-      <PageTitle sticker="whisk">{title}</PageTitle>
+      <PageTitle>{title}</PageTitle>
       <div aria-label="Loading the editor" className="space-y-4">
         <Skeleton className="h-11" />
         <Skeleton className="h-32" />
@@ -123,6 +124,7 @@ function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget
   const [chatOpen, setChatOpen] = useState(talk);
   const form = byHand && !chat.proposal; // a proposed change is shown before and after; typing beside it would go stale
   const writing = Boolean(chat.live);
+  const alone = blank && chatOpen && !form && !writing; // nothing on the page yet: only the Sage's box, in the middle
   useEffect(() => {
     if (writing) setByHand(false); // show the Sage's change, and leave it on screen
   }, [writing]);
@@ -136,9 +138,10 @@ function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget
 
   // Lets the timer chip sit above the sticky Save bar instead of covering it.
   useEffect(() => {
+    if (alone) return;
     document.body.dataset.actionBar = '';
     return () => void delete document.body.dataset.actionBar;
-  }, []);
+  }, [alone]);
 
   const onSave = async () => {
     const saved = await ed.save();
@@ -156,11 +159,12 @@ function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget
   };
 
   return (
-    <div className="bleed pb-20 lg:pb-0">
-      <PageTitle sticker="whisk" intro={target.kind === 'edit' && target.recipe.published ? 'This recipe is shared with the world. Saving updates what everyone sees.' : undefined}>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
+    <div className={cn('bleed', alone ? 'pb-10 lg:min-h-dvh lg:pb-36' : 'pb-20 lg:pb-0')}>
+      <PageTitle intro={target.kind === 'edit' && target.recipe.published ? 'This recipe is shared with the world. Saving updates what everyone sees.' : undefined}>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
+      <TileKitchen lively={blank && !byHand} busy={chat.busy} sent={chat.messages.filter((m) => m.who === 'cook').length} workId="editor-work" />
 
       {showResumed && (
-        <div role="status" className="note mb-6 p-5" data-tone="tip">
+        <div role="status" className="note relative z-20 mb-6 p-5" data-tone="tip">
           <p>Continue your unsaved recipe{draft.title ? ` "${draft.title}"` : ''}?</p>
           <div className="mt-2 flex gap-2">
             <Button variant="outline" className="h-11" onClick={() => setShowResumed(false)}>Continue editing</Button>
@@ -169,16 +173,17 @@ function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget
         </div>
       )}
 
-      {!chatOpen && <Button variant="outline" className="mb-6 h-12 justify-self-start px-6" onClick={() => setChatOpen(true)}><LogoMark className="size-6" /> Change it with the Sage</Button>}
+      {!chatOpen && <Button variant="outline" className="relative z-20 mb-6 h-12 justify-self-start px-6" onClick={() => setChatOpen(true)}><SageDots icon="spark" className="size-5!" /> Change it with the Sage</Button>}
 
-      <div className={cn('grid items-start gap-8', chatOpen ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'max-w-[52rem]')}>
+      <div id="editor-work" className={cn('relative z-20 grid items-start gap-8', alone ? 'mx-auto w-full max-w-2xl' : chatOpen ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'max-w-[52rem]')}>
       {chatOpen && (
         <div className="min-w-0 space-y-8 xl:sticky xl:top-6">
-          <SageChat chat={chat} ingredients={recipe.ingredients} servings={recipe.servings} blank={isEmpty(recipe)} sheetId="recipe-sheet" />
+          <SageChat chat={chat} ingredients={recipe.ingredients} servings={recipe.servings} blank={isEmpty(recipe)} centred={alone} sheetId="recipe-sheet" />
+          {alone && <Button variant="outline" className="mx-auto flex h-12 px-6" onClick={() => setByHand(true)}><SageDots icon="pencil" className="size-5!" /> Write it by hand</Button>}
         </div>
       )}
 
-      <div id="recipe-sheet" className="min-w-0 scroll-mt-20">
+      <div id="recipe-sheet" className={cn('min-w-0 scroll-mt-20', alone && 'hidden')}>
       {errors.length > 0 && (
         <div ref={summaryRef} tabIndex={-1} role="alert" className="note mb-6 p-5 outline-none" data-tone="alert">
           <p className="display text-3xl text-destructive">Fix these to save:</p>
@@ -203,13 +208,7 @@ function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget
 
       {!form && (
         <>
-          {blank && !chat.live ? (
-            <div className="sheet p-5 sm:p-7">
-              <p className="display text-4xl">Your recipe goes here</p>
-              <p className="mt-2 max-w-[45ch] text-base text-muted-foreground">It fills in as you talk with the Sage. Nothing is saved to your cookbook until you say so.</p>
-              <Button variant="outline" className="mt-5 h-12 px-6" onClick={() => setByHand(true)}><Pencil aria-hidden /> Write it by hand</Button>
-            </div>
-          ) : (
+          {!alone && (
             <div className="sheet sheet-lift overflow-clip">
               {videoId && <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="The video this recipe comes with" className="aspect-video w-full border-b-[2.5px] object-cover" />}
               {chat.proposal && !chat.live && (
@@ -329,7 +328,7 @@ function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget
       </div>
 
       {/* Sticky action bar: above the bottom nav on mobile, end of the form on desktop. */}
-      <div className="fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-3 border-t-[3px] border-border bg-background p-3 lg:static lg:mt-10 lg:border-0 lg:p-0">
+      <div className={cn('fixed inset-x-0 bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-end gap-3 border-t-[3px] border-border bg-background p-3 lg:static lg:mt-10 lg:border-0 lg:p-0', alone && 'hidden')}>
         <p className="mr-auto text-sm font-semibold text-muted-foreground" aria-live="polite">{chat.proposal ? 'Keep or discard the Sage’s change to save' : ed.dirty ? 'Draft saved on this device' : ''}</p>
         {!isNew && ed.dirty && (
           <AlertDialog>

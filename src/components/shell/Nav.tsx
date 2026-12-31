@@ -1,6 +1,6 @@
-import { BookOpen, ChefHat, CirclePlus, PanelLeftClose, PanelLeftOpen, Settings, UserRound } from 'lucide-react';
+import { BookOpen, ChefHat, PanelLeftClose, PanelLeftOpen, Settings, UserRound } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
-import { WorldIcon } from '@/components/shell/icons';
+import { SageIcon, WorldIcon } from '@/components/shell/icons';
 import { Logo, LogoMark } from '@/components/shell/Logo';
 import { usePrefs } from '@/hooks/usePrefs';
 import { Link } from '@/components/Link';
@@ -20,7 +20,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { href: '/', label: 'Cookbook', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
   ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: WorldIcon, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
-  { href: '/new', label: 'Add recipe', icon: CirclePlus, routes: ['new'] },
+  { href: '/new', label: 'Add recipe', icon: SageIcon, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
   { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings', 'signin', 'terms', 'privacy'] },
 ];

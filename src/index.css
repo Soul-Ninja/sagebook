@@ -457,6 +457,16 @@ html[data-theme='dark'] .band > .drips { color: var(--sun); }
 .thread-core { stroke: var(--sun); stroke-width: 1.75; }
 @keyframes thread-draw { to { stroke-dashoffset: 0; } }
 
+/* ---------- The Sage's lights ----------
+   Without motion the lights stay as drawn: `opacity` on each one is the still picture. */
+@keyframes dot-on { 0% { opacity: 1; } 28% { opacity: 0.5; } 55%, 100% { opacity: 0.18; } }
+@keyframes glimmer { 0%, 22%, 100% { opacity: 1; } 10% { opacity: 0.35; } }
+@keyframes lit { 0%, 55%, 100% { opacity: 0.6; } 22% { opacity: 1; color: var(--ivory); } }
+@media (prefers-reduced-motion: no-preference) {
+  .dot { animation: dot-on 1.4s linear calc((var(--turn) - 1) * 1.4s) infinite; }
+  .glimmer { animation: glimmer 4.5s ease-in-out calc(var(--turn) * 700ms) infinite; }
+  .lit { animation: lit 1.8s ease-in-out calc(var(--i) * 80ms) infinite backwards; }
+}
 .tabular { font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {

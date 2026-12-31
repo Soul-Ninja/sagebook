@@ -590,11 +590,17 @@ The signature component. A recipe without a photo gets a 4:3 poster, never a pla
 - **Desktop rail:** black, with the logo, five destinations at 1.125rem bold, cookbooks under a yellow heading, and running timers at the foot. The active item is a sun tag; others turn yellow and slide 4px on hover.
 - **Phone tabs:** black with a 3px sun top edge and an icon over a label. The active icon sits on a tilted sun sticker popping out of the bar, and its label is yellow.
 - **Footer:** one quiet sun row: the name in small cut lettering and the few links the navigation lacks. The editor, share and World pages leave it out. The large footer (invitation, link columns, giant name) is saved for the landing page: commit `ed92cd6`, `src/components/shell/Footer.tsx`.
+- **Sage icon** (Add recipe): our own drawing, a leaf of sage with a spark at its tip.
 - **World icon:** our own drawing, a globe with a bite taken out of it, on lucide's grid and stroke.
 - **Sidebar sizes:** 16rem with labels, or a 5.25rem strip of icons (cookbooks become letter tiles, timers their countdown). The button at its foot switches; the choice is kept on the device (`--side`, `smallSidebar`). Every icon keeps its name for screen readers and as a tooltip.
 
 ### The Sage's Panel
 A black panel with a 3px sun border, 6px corners and a triangular speech tail at the lower left, open to the panel. It holds the servings scaler and the recipe tidy-up. A proposed change shows on the recipe sheet as one list, old lines struck through in muted text and new ones under the highlighter, with Keep and Discard above it. Its heading is yellow display type; it states one worked example in yellow, then the reason in muted text. The per-ingredient "why" popover uses the same black and yellow.
+
+**The Sage's display** is a 7 by 7 grid of lights (`SageDots`): a spark beside its heading that glimmers now and then, a pencil on "Write it by hand", an arrow on Send. While it works, the unlit lights show too and the pattern says what it is doing: rings spreading (thinking), a sweep (opening a link), lines filling (writing the recipe), with a light running through the words. No glow and no gradient text. Its box holds the words and the Send button together, with suggestions under it. On an empty page the panel stands alone in the middle, centred, with one short line of intro and "Write it by hand" below; the recipe sheet joins it when there is something on it.
+
+### The Tile Kitchen
+On Add and Edit recipe a carrot, a fish, a chilli and a drumstick made of small lettered tiles (½, ¼, g, °) swim round the work, behind every panel (`TileKitchen`, shapes in `src/lib/swim.ts`). Tiles stay on their grid and light up as the body passes; each takes the colours of the ground it is over, so a carrot changes as it leaves the paint. All four swim while the page is empty or the Sage is busy, when they also speed up; otherwise only the one by the title stays. A question sends out a ring of tiles. Phones get the one by the title. With reduced motion or Less movement they hold still.
 
 ### Ingredients and Threads
 - **Changed amount:** a yellow highlighter mark with the old amount struck through beside it. A small bordered chip names any non-linear scale mode.

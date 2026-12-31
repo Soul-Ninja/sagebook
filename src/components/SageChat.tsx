@@ -1,8 +1,8 @@
-import { ArrowDown, ArrowUp, Check, Square, Undo2, X } from 'lucide-react';
+import { ArrowDown, Check, Square, Undo2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from '@/components/Link';
 import { MetaLine } from '@/components/RecipeCard';
-import { LogoMark } from '@/components/shell/Logo';
+import { SageDots, SageWorking } from '@/components/SageDots';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 const STARTERS = ['Dal for 4, not too spicy', 'Banana bread without egg', 'What can I make with paneer and peas?'];
 
 /** Talk with the Sage while the recipe fills in beside it. `ingredients` and `servings` = what the recipe holds now, for the suggestions. */
-export function SageChat({ chat, ingredients, servings, blank, sheetId }: { chat: ReturnType<typeof useSageChat>; ingredients: string[]; servings?: number; blank: boolean; sheetId: string }) {
+export function SageChat({ chat, ingredients, servings, blank, centred = false, sheetId }: { chat: ReturnType<typeof useSageChat>; ingredients: string[]; servings?: number; blank: boolean; /** Alone in the middle of an empty page. */ centred?: boolean; sheetId: string }) {
   const online = useOnline();
   const [text, setText] = useState('');
   const log = useRef<HTMLOListElement>(null);
@@ -35,47 +35,42 @@ export function SageChat({ chat, ingredients, servings, blank, sheetId }: { chat
     setText('');
   };
 
+  // What goes to the AI, and that it can be wrong, is in Settings and on the Privacy page.
+  const hint = !online ? 'You’re offline. Swaps and cookbook search still work.' : chat.remaining !== undefined && chat.remaining <= 5 ? `${chat.remaining} ${chat.remaining === 1 ? 'question' : 'questions'} left today.` : '';
   const swappable = ingredients.map((l) => swapsIn(l)?.name).find(Boolean);
   const suggestions = blank ? STARTERS : [servings === 2 ? 'Make it for 4' : 'Make it for 2', 'Make it less spicy', swappable && `What can I use instead of ${swappable}?`, 'Find similar recipes'].filter((s) => typeof s === 'string');
 
   return (
     <section aria-labelledby="sage-chat" className="on-ink sage-panel flex flex-col p-4 pb-6 sm:p-5 sm:pb-6">
-      <h2 id="sage-chat" className="display flex items-center gap-2.5 text-3xl text-sun"><LogoMark className="size-8 shrink-0" />{blank ? 'Tell the Sage' : 'Ask the Sage'}</h2>
+      <h2 id="sage-chat" className={cn('display flex items-center gap-3 text-sun', centred ? 'justify-center text-4xl sm:text-5xl' : 'text-3xl')}><SageDots icon="spark" className={centred ? 'size-9 sm:size-11' : 'size-8'} />{blank ? 'Tell the Sage' : 'Ask the Sage'}</h2>
 
       {messages.length === 0 && (
-        <p className="mt-2 text-base">
-          {blank ? 'Say what you want to cook, or paste a recipe, a link to one, or a YouTube video. Then keep asking until it’s right.' : 'Ask a question, or say what to change. You see each change before it goes in.'}
-        </p>
+        <p className={cn('mt-2 text-base', centred && 'text-center text-lg')}>{blank ? 'Name a dish, or paste a recipe or link.' : 'Ask anything, or say what to change.'}</p>
       )}
 
-      <ol ref={log} role="log" aria-label="Your talk with the Sage" aria-busy={busy} tabIndex={messages.length ? 0 : undefined} className="space-y-5 overflow-y-auto overscroll-contain [scrollbar-color:var(--sun)_transparent] [scrollbar-width:thin] not-empty:mt-4 xl:pr-3 xl:max-h-[calc(100dvh-27rem)] xl:min-h-0">
+      <ol ref={log} role="log" aria-label="Your talk with the Sage" aria-busy={busy} tabIndex={messages.length ? 0 : undefined} className="space-y-5 overflow-y-auto overscroll-contain [scrollbar-color:var(--sun)_transparent] [scrollbar-width:thin] not-empty:mt-4 xl:pr-3 xl:max-h-[calc(100dvh-30rem)] xl:min-h-0">
         {messages.map((m) => <Message key={m.id} message={m} chat={chat} blank={blank} sheetId={sheetId} onSend={send} />)}
         {busy && (
           <li className="max-w-[60ch] text-base">
             {saying && <p className="whitespace-pre-line">{saying}</p>}
-            <p className="mt-1 font-semibold text-muted-foreground">{live ? 'Writing the recipe…' : saying ? '' : chat.reading ? 'Opening the link…' : 'Thinking…'}</p>
+            <div className={cn(saying && 'mt-3')}>
+              {live ? <SageWorking doing="write">Writing the recipe</SageWorking> : saying ? null : chat.reading ? <SageWorking doing="link">Opening the link</SageWorking> : <SageWorking doing="think">Thinking</SageWorking>}
+            </div>
           </li>
         )}
       </ol>
 
-      {!busy && !text && (
-        <ul aria-label="Suggestions" className="mt-4 flex flex-wrap gap-2">
-          {suggestions.map((s) => (
-            <li key={s}><Button type="button" variant="outline" className="h-auto min-h-11 px-3 py-2 text-left text-sm whitespace-normal" onClick={() => send(s)}>{s}</Button></li>
-          ))}
-        </ul>
-      )}
-
       <form ref={form} className="mt-4 scroll-mb-44 lg:scroll-mb-10" onSubmit={(e) => { e.preventDefault(); send(text); }}>
         <Label htmlFor="sage-text" className="sr-only">Message to the Sage</Label>
-        <div className="flex items-end gap-2">
+        {/* One box: the words, and under them the button that sends them. */}
+        <div className="rounded-lg border-[2.5px] border-input bg-card transition-[box-shadow,border-color] focus-within:border-sun focus-within:shadow-[4px_4px_0_var(--drop)]">
           <Textarea
             id="sage-text"
             value={text}
-            rows={blank && !messages.length ? 4 : 2}
+            rows={blank && !messages.length ? 3 : 2}
             maxLength={12_000}
             placeholder={blank ? 'e.g. chicken curry for 2, no cream' : 'e.g. what can I use instead of cream?'}
-            aria-describedby="sage-hint"
+            aria-describedby={hint ? 'sage-hint' : undefined}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               // Enter sends where there is a real keyboard; on a phone it stays a new line.
@@ -84,17 +79,25 @@ export function SageChat({ chat, ingredients, servings, blank, sheetId }: { chat
                 send(text);
               }
             }}
-            className="max-h-60 min-w-0 flex-1 text-base"
+            className="max-h-60 resize-none border-0 bg-transparent px-4 pt-3 text-lg outline-none focus-visible:translate-y-0 focus-visible:shadow-none"
           />
-          {busy
-            ? <Button type="button" size="icon" className="size-12 shrink-0" aria-label="Stop the Sage" onClick={chat.stop}><Square aria-hidden className="size-4 fill-current" /></Button>
-            : <Button type="submit" size="icon" className="size-12 shrink-0" aria-label="Send" disabled={!text.trim()}><ArrowUp aria-hidden className="size-6 stroke-[3]" /></Button>}
+          <div className="flex items-center justify-end gap-3 p-2">
+            <span aria-hidden className="mr-auto pl-2 text-sm text-muted-foreground pointer-coarse:hidden">Enter to send</span>
+            {busy
+              ? <Button type="button" size="icon" className="size-12 shrink-0" aria-label="Stop the Sage" onClick={chat.stop}><Square aria-hidden className="size-4 fill-current" /></Button>
+              : <Button type="submit" size="icon" className="size-12 shrink-0" aria-label="Send" disabled={!text.trim()}><SageDots icon="up" className="size-6!" /></Button>}
+          </div>
         </div>
-        <p id="sage-hint" className="mt-3 text-sm text-muted-foreground">
-          {online ? 'Your messages and this recipe go to Cloudflare’s AI. It can be wrong, so check amounts and allergens.' : 'You’re offline. Common swaps and searching your cookbook still work; anything else needs a connection.'}
-          {chat.remaining !== undefined && chat.remaining <= 5 && ` ${chat.remaining} left today.`}
-        </p>
+        {hint && <p id="sage-hint" className={cn('mt-3 text-sm text-muted-foreground', centred && 'text-center')}>{hint}</p>}
       </form>
+
+      {!busy && !text && (
+        <ul aria-label="Suggestions" className={cn('mt-4 flex flex-wrap gap-2', centred && 'justify-center')}>
+          {suggestions.map((s) => (
+            <li key={s}><Button type="button" variant="outline" className="h-auto min-h-11 px-3 py-2 text-left text-sm whitespace-normal" onClick={() => send(s)}>{s}</Button></li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
