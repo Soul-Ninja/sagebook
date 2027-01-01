@@ -66,9 +66,11 @@ export const VIDEO_CAP = { member: 3, guest: 1 } as const;
 
 export interface Ask {
   /** Names the daily counter and the log event. */
-  name: 'tidy' | 'ask' | 'video';
+  name: 'tidy' | 'ask' | 'chat' | 'video';
   cap: Cap;
   maxTokens: number;
+  /** Tried in order, each with its own extra input; MODELS when left out. */
+  models?: readonly (readonly [model: string, input?: object])[];
   /** The model's messages from the request body, or why it can't be used. */
   read: (body: Record<string, unknown>) => { role: 'system' | 'user' | 'assistant'; content: string | Part[] }[] | SageError;
 }
@@ -94,7 +96,7 @@ export async function answer({ request, env }: { request: Request; env: SageEnv 
   const quota = await quotaOf(SAGE_KV, user, ask.name, ask.cap);
   if (!quota) return fail('limit');
   const input = { messages, stream: true, max_tokens: ask.maxTokens, temperature: 0.2 };
-  return firstAnswer(ask.name, quota, MODELS.map((model) => [model, () => AI.run(model, input)]));
+  return firstAnswer(ask.name, quota, (ask.models ?? MODELS.map((m) => [m] as const)).map(([model, extra]) => [model, () => AI.run(model, { ...input, ...extra })]));
 }
 
 export async function whoAsks(request: Request, env: SageEnv): Promise<{ uid: string; guest: boolean } | SageError> {
@@ -115,7 +117,12 @@ export async function quotaOf(kv: Kv, user: { uid: string; guest: boolean }, nam
   const key = `${name === 'tidy' ? 'sage' : `sage-${name}`}:${user.uid}:${new Date().toISOString().slice(0, 10)}`;
   const used = Number(await kv.get(key)) || 0;
   const left = (user.guest ? cap.guest : cap.member) - used - 1;
-  return left < 0 ? null : { left, spend: () => kv.put(key, String(used + 1), { expirationTtl: 60 * 60 * 48 }) };
+  // The free plan writes 1,000 times a day for everyone together, so chat is counted in fives, one time in five.
+  const step = name === 'chat' ? 5 : 1;
+  const spend = async () => {
+    if (step === 1 || Math.random() < 1 / step) await kv.put(key, String(used + step), { expirationTtl: 60 * 60 * 48 });
+  };
+  return left < 0 ? null : { left, spend };
 }
 
 /** Streams the first model that starts answering. */

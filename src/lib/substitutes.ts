@@ -12,6 +12,9 @@ export function swapsIn(text: string): { name: string; swaps: Substitute[] } | n
 const ASKS = [
   /\b(?:instead of|in place of|(?:substitutes?|alternatives?|replacements?|swap) (?:for|to|of)|out of|don'?t have(?: any)?|do not have(?: any)?|ran out of|(?:can i|how (?:do|can) i|what can i) (?:replace|substitute|swap))\s+(.+)/i,
   /^(.+?)\s+(?:substitutes?|alternatives?|replacements?)\W*$/i,
+  // Hinglish: "cream ki jagah kya dalu?", "dahi nahi hai"
+  /^(.+?)\s+k[iea]?\s+(?:jaga?h|jagha|badle)(?:\s+(?:me|mein|par|pe))?\s+kya(?:\s+(?:use|daa?l\w*|sakt[aei]|hai|hain|hu|hun|hoon|kar\w*|le|lu|lun))*\W*$/i,
+  /^(?:mere\s+paas\s+|ghar\s+(?:me|mein|par|pe)\s+)?(.+?)\s+(?:(?:nahi|nahin|nhi)\s+(?:hai|hain|h)|khatam(?:\s+ho\s+ga?yi?a?)?(?:\s+hai)?)\W*$/i,
 ];
 
 /**

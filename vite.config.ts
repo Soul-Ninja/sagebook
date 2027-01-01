@@ -64,7 +64,7 @@ export default defineConfig({
             });
           },
         };
-        for (const name of ['tidy', 'ask', 'listen', 'look', 'youtube']) server.middlewares.use(`/api/sage/${name}`, async (req, res, next) => {
+        for (const name of ['tidy', 'ask', 'chat', 'listen', 'look', 'youtube']) server.middlewares.use(`/api/sage/${name}`, async (req, res, next) => {
           try {
             const fn = (await server.ssrLoadModule(`/functions/api/sage/${name}.ts`)) as typeof import('./functions/api/sage/tidy');
             const chunks: Buffer[] = [];

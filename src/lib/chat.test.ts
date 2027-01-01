@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { changesBetween, isLink, lacksFlame, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from './chat';
+import { changesBetween, isLink, isTalk, lacksFlame, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, socialPost, stepsWithAmounts, wantsRecipe } from './chat';
 import { parseTidy } from './tidy';
 
 const DAL = { title: 'Dal', servings: 4, cookMinutes: 30, riddle: 'Stir it slow,\nwatch it go.', ingredients: ['1 cup dal', 'salt to taste'], steps: ['Rinse.', 'Simmer 30 min.'] };
@@ -122,4 +122,22 @@ test('lacksFlame: most stove steps name no flame', () => {
   expect(lacksFlame([live[0]!, 'Fry on high flame for 2 minutes.', live[2]!])).toBe(false);
   expect(lacksFlame(['Add 2 cups cooked rice.', 'Chill overnight.'])).toBe(false);
   expect(lacksFlame(['Cook in the oven for 20 minutes.', 'Simmer over low heat.', 'Boil at 100 °C.'])).toBe(false);
+});
+
+test.each<[string, number | null]>([
+  ['4 logo ke liye kar do', 4], ['ise char logon ke liye banao', 4], ['bhai 2 log ke liye', 2], ['isko do logo ke liye kar dena', 2], ['double kar do', 8], ['ise aadha kar do', 2],
+  ['4 logo ke liye kar do aur teekha kam', null], ['kitne logo ke liye hai', null], ['10 minute ke liye pakao', null],
+])('servingsAsked in Hinglish: %s → %s', (text, n) => expect(servingsAsked(text, 4)).toBe(n));
+
+test.each([
+  'kitni der pakana hai?', 'kitni der pakana hai', 'is it done?', 'can I add cream?', 'kya isme pyaaz dal sakte hain', 'kaise pata chalega ki pak gaya', 'why is my rice sticky', 'thanks!', 'namaste', 'batao kaunsa tel sahi rahega', 'what if I use less oil?',
+])('talk: %s', (t) => expect(isTalk(t)).toBe(true));
+
+test.each([
+  'make it less spicy', 'can you add cream?', 'could you please remove the onion?', 'less salt', 'pyaaz hata do', 'kya tum isme cream daal doge?', 'thoda kam teekha chahiye', 'haan kar do', 'yes', 'paneer ki recipe batao', 'Add the flame level to every step.', 'please double it?',
+])('an order, or unclear: %s', (t) => expect(isTalk(t)).toBe(false));
+
+test('wantsRecipe: the small model hands the message on', () => {
+  for (const a of ['RECIPE', '**RECIPE**\n', 'RECIPE.', 'Sure.\nRECIPE\nTITLE: Dal\nINGREDIENTS:\n- dal']) expect(wantsRecipe(a)).toBe(true);
+  for (const a of ['The recipe is fine.', '10 minute, low flame par.']) expect(wantsRecipe(a)).toBe(false);
 });

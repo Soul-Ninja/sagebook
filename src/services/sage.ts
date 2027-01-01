@@ -20,7 +20,7 @@ const credentials = async (): Promise<Record<string, string>> => {
  * Posts to a Sage endpoint and reads its answer as it is written; `onText` gets all of it so far.
  * Offline, a dropped connection or a long silence → unreachable; `stop` aborted by the cook → stopped.
  */
-async function ask(path: Writer | 'ask', body: object, onText: (answer: string) => void, stop?: AbortSignal): Promise<{ ok: true; answer: string; remaining: number } | Failed> {
+async function ask(path: Writer | 'ask' | 'chat', body: object, onText: (answer: string) => void, stop?: AbortSignal): Promise<{ ok: true; answer: string; remaining: number } | Failed> {
   const quiet = new AbortController();
   const patience = path === 'look' || path === 'youtube' ? WATCHING_MS : SILENCE_MS;
   let timer = setTimeout(() => quiet.abort(), patience);
@@ -68,8 +68,8 @@ export async function writeRecipe(from: Writer, body: object, onProgress: (r: Ti
   return recipe ? { ok: true, recipe, remaining: r.remaining } : { ok: false, error: 'ai_failed' };
 }
 
-/** Asks about, or for a change to, the recipe (functions/api/sage/ask.ts). Read the answer with parseChat. */
-export const askSage = (recipe: string, messages: ChatTurn[], about: string, onText: (answer: string) => void, stop?: AbortSignal) => ask('ask', { recipe, messages, ...(about && { about }) }, onText, stop);
+/** Asks for a recipe or a change to it ('ask'), or just talks about it ('chat'). Read the answer with parseChat. */
+export const askSage = (path: 'ask' | 'chat', recipe: string, messages: ChatTurn[], about: string, onText: (answer: string) => void, stop?: AbortSignal) => ask(path, { recipe, messages, ...(about && { about }) }, onText, stop);
 
 /** What is said in a WAV file (functions/api/sage/listen.ts). */
 export async function listen(sound: Blob, stop: AbortSignal): Promise<{ ok: true; text: string } | Failed> {

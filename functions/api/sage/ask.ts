@@ -1,5 +1,6 @@
 // POST /api/sage/ask — talk with the Sage about the recipe being written (Phase 4B). Contract: docs/ARCHITECTURE.md §5.
-import { answer, RECIPE_FORMAT, type SageEnv } from '../../lib/sage';
+import { languageNote } from '../../lib/language';
+import { answer, RECIPE_FORMAT, type Ask, type SageEnv } from '../../lib/sage';
 
 /** Recipe and messages together. */
 export const MAX_CHARS = 24_000;
@@ -18,21 +19,25 @@ export const onRequestPost = (ctx: { request: Request; env: SageEnv }): Promise<
     name: 'ask',
     cap: DAILY_CAP,
     maxTokens: 3000,
-    read: ({ recipe, messages, about = '' }) => {
-      if (typeof recipe !== 'string' || !Array.isArray(messages) || !messages.every(isTurn) || typeof about !== 'string') return 'bad_request';
-      const last = messages.at(-1);
-      if (last?.role !== 'cook' || !last.content.trim()) return 'bad_request';
-      if (about.length > MAX_ABOUT || messages.reduce((n, m) => n + m.content.length, recipe.length) > MAX_CHARS) return 'too_long';
-      return [
-        { role: 'system', content: SYSTEM_PROMPT },
-        ...messages.slice(0, -1).map((m) => ({ role: m.role === 'sage' ? ('assistant' as const) : ('user' as const), content: m.content })),
-        { role: 'user', content: `CURRENT RECIPE:\n${recipe.trim() || NOTHING_YET}\n\nTHE COOK SAYS:\n${last.content}${about.trim() ? `\n\nALWAYS TRUE FOR THIS COOK (diet, allergies, dislikes; keep every suggestion and recipe within it):\n${about.trim()}` : ''}` },
-      ];
-    },
+    read: readTalk(SYSTEM_PROMPT),
   });
 
+/** The messages for a model that talks with the cook; chat.ts reads the same body. */
+export const readTalk = (system: string): Ask['read'] =>
+  ({ recipe, messages, about = '' }) => {
+    if (typeof recipe !== 'string' || !Array.isArray(messages) || !messages.every(isTurn) || typeof about !== 'string') return 'bad_request';
+    const last = messages.at(-1);
+    if (last?.role !== 'cook' || !last.content.trim()) return 'bad_request';
+    if (about.length > MAX_ABOUT || messages.reduce((n, m) => n + m.content.length, recipe.length) > MAX_CHARS) return 'too_long';
+    return [
+      { role: 'system', content: system },
+      ...messages.slice(0, -1).map((m) => ({ role: m.role === 'sage' ? ('assistant' as const) : ('user' as const), content: m.content })),
+      { role: 'user', content: `CURRENT RECIPE:\n${recipe.trim() || NOTHING_YET}\n\nTHE COOK SAYS:\n${last.content}${languageNote(last.content)}${about.trim() ? `\n\nALWAYS TRUE FOR THIS COOK (diet, allergies, dislikes; keep every suggestion and recipe within it):\n${about.trim()}` : ''}` },
+    ];
+  };
+
 // Beside the cook's words, where the model heeds it most: without it, it sometimes asked "mild or spicy?" and wrote nothing.
-const NOTHING_YET = '(Nothing written yet. If the cook names a dish or ingredients to cook, write the full recipe now in Part 2, with detailed steps. Do not introduce yourself and do not ask questions first: choose sensibly, they can change it after. List each vegetable on its own line with its own amount (½ carrot, 50 g beans), never "mixed vegetables", and use the guide amounts for the number of people; a fried rice or noodle dish takes 1 tbsp soya sauce per person. In METHOD, every step that fries, boils, simmers or stirs on the stove says its own flame, even when it is the same as the step before: "stir-fry on high flame for 2 minutes". Decide for the cook: nothing is "optional", "if using" or "if desired".)';
+const NOTHING_YET = '(Nothing written yet. If the cook names a dish or ingredients to cook, begin with Part 1, one or two warm sentences to the cook about the dish, then the line RECIPE, then the full recipe with detailed steps, once. Do not introduce yourself and do not ask questions first: choose sensibly, they can change it after. List each vegetable on its own line with its own amount (½ carrot, 50 g beans), never "mixed vegetables", and use the guide amounts for the number of people; a fried rice or noodle dish takes 1 tbsp soya sauce per person. In METHOD, every step that fries, boils, simmers or stirs on the stove says its own flame, even when it is the same as the step before: "stir-fry on high flame for 2 minutes". Decide for the cook: nothing is "optional", "if using" or "if desired".)';
 
 const isTurn = (m: unknown): m is ChatTurn => {
   const t = m as ChatTurn | null;

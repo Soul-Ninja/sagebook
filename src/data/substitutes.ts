@@ -54,7 +54,7 @@ export const SUBSTITUTES: Entry[] = [
     { use: 'chicken thigh', how: 'the same weight; cook it for about half the time.' },
     { use: 'jackfruit', how: 'the same weight of young jackfruit; about 30 minutes. Vegan.' },
   ] },
-  { names: ['onion', 'pyaz', 'shallot'], swaps: [
+  { names: ['onion', 'pyaz', 'pyaaz', 'shallot'], swaps: [
     { use: 'cabbage', how: 'the same amount, finely chopped and well browned. For cooking without onion.' },
     { use: 'asafoetida', how: 'a pinch in hot oil for the savoury taste, without the bulk. Many brands contain wheat.' },
   ] },

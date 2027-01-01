@@ -9,6 +9,10 @@ test.each([
   ['paneer substitute?', 'paneer'],
   ['What can I replace red chilli powder with?', null], // "with" at the end: the AI can take it
   ['how do I replace coconut milk?', 'coconut milk'],
+  ['cream ki jagah kya dalu?', 'cream'],
+  ['pyaaz ke badle kya use kar sakte hain', 'pyaaz'],
+  ['mere paas dahi nahi hai', 'dahi'],
+  ['paneer khatam ho gaya', 'paneer'],
   ['we ran out of fresh curry leaves', 'curry leaves'],
 ])('%s → %s', (q, name) => expect(substitutesFor(q)?.name ?? null).toBe(name));
 
@@ -20,6 +24,9 @@ test.each([
   'what can I use instead of saffron?',
   'Make a creamy chicken curry',
   'how much cream?',
+  'cream ki jagah doodh dal do',
+  'cream nahi hai to kya karu',
+  'ye theek nahi hai',
 ])('leaves to the AI: %s', (q) => expect(substitutesFor(q)).toBeNull());
 
 test('the longest name wins, so coconut milk is not milk', () => {

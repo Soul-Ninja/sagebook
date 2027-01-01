@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STARTERS } from '@/data/starters';
 import type { Substitute } from '@/data/substitutes';
-import { changesBetween, isLink, lacksFlame, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from '@/lib/chat';
+import { changesBetween, isLink, isTalk, lacksFlame, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts, wantsRecipe } from '@/lib/chat';
 import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, scaledAmounts, toTidied, type EditorDraft } from '@/lib/editor';
 import { askCookbook, cookbookQuestion, type CookbookAnswer } from '@/lib/cookbook-search';
 import { withoutScaled } from '@/lib/steps';
@@ -12,6 +12,7 @@ import { getPrefs } from '@/services/prefs';
 import { MAX_SECONDS, readMedia } from '@/services/media';
 import { askSage, listen, writeRecipe } from '@/services/sage';
 import type { Recipe } from '@/types/recipe';
+import { isHinglish } from '../../functions/lib/language';
 
 export interface ChatMessage {
   id: number;
@@ -100,13 +101,13 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
 
     const about = getPrefs().aboutCook.trim();
     const swaps = about ? null : substitutesFor(text); // the built-in list doesn't know this cook's diet or allergies
-    if (swaps) return say({ who: 'sage', text: `Instead of ${swaps.name}, try:`, swaps });
+    if (swaps) return say({ who: 'sage', text: isHinglish(text) ? `${swaps.name} ki jagah ye try karo:` : `Instead of ${swaps.name}, try:`, swaps });
 
     const now = proposal ?? draft;
     const asked = cookbookQuestion(text);
     if (asked && !(asked.kind === 'similar' && isEmpty(toTidied(now)))) return search(asked, now, text, about);
     const servings = isEmpty(toTidied(now)) ? null : servingsAsked(text, Number(now.baseServings));
-    if (servings) return resize(now, servings);
+    if (servings) return resize(now, servings, isHinglish(text));
 
     setBusy(true);
     stop.current = new AbortController();
@@ -123,23 +124,35 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       await tidy(text, "Here's your recipe, tidied up. Check the amounts, then ask me to change anything.", signal);
       return rest();
     }
-    const r = await askSage(
+    const ask = (path: 'ask' | 'chat') => askSage(
+      path,
       recipeText(toTidied(proposal ?? latest.current)),
       [...history.slice(-TURNS).map((m) => ({ role: m.who, content: contentOf(m).slice(0, TURN_CHARS) })), { role: 'cook', content: text }],
       about,
       (answer) => {
         const { reply, recipe } = parseChat(answer);
         setSaying(reply);
-        setLive(recipe);
+        setLive(path === 'ask' ? recipe : null);
       },
       signal,
     );
+    if (!empty && isTalk(text)) {
+      const r = await ask('chat');
+      // Handed on to the full model: an order after all, chat used up for today, or the small model is down.
+      if (r.ok ? !wantsRecipe(r.answer) : r.error !== 'limit' && r.error !== 'ai_failed') {
+        if (r.ok) say({ who: 'sage', text: parseChat(r.answer).reply });
+        else failed(r.error, text);
+        return rest();
+      }
+      setSaying('');
+    }
+    const r = await ask('ask');
     if (r.ok) {
       setRemaining(r.remaining);
       const { reply, recipe } = parseChat(r.answer);
       const change = recipe ? apply((d) => applyChat(d, recipe)) : undefined;
       const next = change?.first && lacksFlame(recipe!.steps) ? ADD_FLAME : undefined;
-      if (reply || change) say({ who: 'sage', text: reply || 'Done.', change, next });
+      if (reply || change) say({ who: 'sage', text: reply || doneText(recipe?.title, change?.first, isHinglish(text)), change, next });
       else say({ who: 'sage', text: sageErrorMessage('ai_failed'), retry: text });
     } else failed(r.error, text);
     rest();
@@ -160,9 +173,9 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
   };
 
   /** "Make it for three": the app's own scaler, no AI. */
-  const resize = (now: EditorDraft, servings: number) => {
+  const resize = (now: EditorDraft, servings: number, hinglish: boolean) => {
     const from = Number(now.baseServings);
-    if (from === servings) return say({ who: 'sage', text: `It already serves ${servings}.` });
+    if (from === servings) return say({ who: 'sage', text: hinglish ? `Ye pehle se ${servings} logon ke liye hai.` : `It already serves ${servings}.` });
     const change = apply((d) => scaleDraft(d, servings));
     const rows = scaledAmounts(now, servings);
     const steps = stepsWithAmounts(toTidied(now).steps.map((s) => withoutScaled(s, rows)));
@@ -170,7 +183,9 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     const inSteps = steps.length ? ` ${steps.length === 1 ? 'Step' : 'Steps'} ${steps.join(', ')} may still ${steps.length === 1 ? 'name an old amount' : 'name old amounts'}.` : '';
     say({
       who: 'sage',
-      text: `Here it is for ${servings}.${gentle ? ' Salt and spices grow more slowly than the rest, so it won’t be over-seasoned.' : ''} Cooking times can shift a little, so go by how it looks.${inSteps}`,
+      text: hinglish
+        ? `Ho gaya, ab ye ${servings} logon ke liye hai.${gentle ? ' Namak aur masale thode kam badhaye hain, taaki zyada na ho jaye.' : ''} Pakane ka time thoda badal sakta hai, dekh kar pakana.${steps.length ? ` Step ${steps.join(', ')} mein purani amount ho sakti hai.` : ''}`
+        : `Here it is for ${servings}.${gentle ? ' Salt and spices grow more slowly than the rest, so it won’t be over-seasoned.' : ''} Cooking times can shift a little, so go by how it looks.${inSteps}`,
       change,
       next: inSteps ? { label: 'Fix the steps', text: `Update the amounts named in the steps to match the ingredients, now that it serves ${servings}. Change nothing else.` } : undefined,
     });
@@ -293,6 +308,11 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
   };
 }
 
+/** When the Sage wrote the recipe but said nothing with it. */
+const doneText = (title: string | undefined, first: boolean | undefined, hinglish: boolean) =>
+  !first ? (hinglish ? 'Ho gaya.' : 'Done.')
+  : hinglish ? `Ye lo, ${title || 'aapki recipe'}! Amounts dekh lo, aur kuch badalna ho to bolo.`
+  : `Here's your ${title || 'recipe'}. Check the amounts, then tell me what to change.`;
 const ADD_FLAME = { label: 'Add flame levels', text: 'Add the flame level (low, medium, medium-high or high) to every step that cooks on the stove. Change nothing else.' };
 const GUESSED = 'Lines marked "guessed" have an amount that wasn\'t given, so check those.';
 const NO_MORE_FILES = "That's all the videos and photos I can look at for you today. Paste the recipe as text, or come back tomorrow.";

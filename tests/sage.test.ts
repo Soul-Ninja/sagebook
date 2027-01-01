@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DAILY_CAP, MAX_TEXT, onRequestPost } from '../functions/api/sage/tidy';
+import { DAILY_CAP as CHAT_CAP, onRequestPost as onChat } from '../functions/api/sage/chat';
 import { LISTEN_CAP, MAX_SOUND, onRequestPost as onListen } from '../functions/api/sage/listen';
 import { MAX_PICTURES, onRequestPost as onLook } from '../functions/api/sage/look';
 import { onRequestPost as onYouTube, WATCHERS } from '../functions/api/sage/youtube';
@@ -172,6 +173,42 @@ describe('onRequestPost', () => {
   });
 });
 
+describe('chat', () => {
+  beforeEach(() => vi.useFakeTimers({ now: NOW, toFake: ['Date'] }));
+  afterEach(() => vi.restoreAllMocks());
+  const body = (content: string) => ({ recipe: 'TITLE: Dal', messages: [{ role: 'cook', content }] });
+  const chat = (content: string, e = env()) => onChat({ request: post(body(content)), env: e });
+
+  test('uses the small model without thinking, and the full one when it fails', async () => {
+    const run = vi.fn().mockRejectedValueOnce(new Error('gone')).mockImplementationOnce(async () => sse('10 minutes.'));
+    const res = await chat('how long?', env({ AI: { run } }));
+    expect(res.headers.get('x-sage-model')).toBe(MODELS[0]);
+    expect(run.mock.calls.map((c) => [c[0], c[1].chat_template_kwargs])).toEqual([['@cf/zai-org/glm-4.7-flash', { enable_thinking: false }], [MODELS[0], undefined]]);
+  });
+
+  test('is counted in fives, apart from questions, up to its own cap', async () => {
+    const e = env();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    await chat('ok?', e);
+    expect((e.SAGE_KV as ReturnType<typeof kv>).store.size).toBe(0);
+    random.mockReturnValue(0.1);
+    for (let i = 0; i < CHAT_CAP.member / 5; i++) expect((await chat('ok?', e)).status).toBe(200);
+    expect((await chat('ok?', e)).status).toBe(429);
+    expect((await onAsk({ request: post(body('less salt')), env: e })).status).toBe(200);
+  });
+
+  test('asks for the cook’s own language, beside their words', async () => {
+    const said = async (content: string) => {
+      const e = env();
+      await chat(content, e);
+      return (vi.mocked(e.AI!.run).mock.calls[0]![1] as { messages: { content: string }[] }).messages.at(-1)!.content;
+    };
+    expect(await said('kitni der pakana hai?')).toMatch(/kitni der pakana hai\?\n\n\(.*friendly Hinglish/);
+    expect(await said('कितनी देर?')).toMatch(/Devanagari\./);
+    expect(await said('What do I do with the dal on a silicone mat, for me?')).toMatch(/for me\?$/);
+  });
+});
+
 describe('ask', () => {
   beforeEach(() => vi.useFakeTimers({ now: NOW, toFake: ['Date'] }));
   const ask = (body: unknown, e = env()) => onAsk({ request: post(body), env: e });
@@ -199,7 +236,7 @@ describe('ask', () => {
     const e = env();
     await ask({ recipe: ' ', messages: [cook('chicken curry')] }, e);
     const { messages } = vi.mocked(e.AI!.run).mock.calls[0]![1] as { messages: { content: string }[] };
-    expect(messages[1]!.content).toMatch(/write the full recipe now[\s\S]*THE COOK SAYS:\nchicken curry$/);
+    expect(messages[1]!.content).toMatch(/then the full recipe with detailed steps[\s\S]*THE COOK SAYS:\nchicken curry$/);
   });
 
   test('the cook’s diet and allergies go with the newest message', async () => {

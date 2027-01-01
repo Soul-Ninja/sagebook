@@ -113,18 +113,33 @@ export function lineDiff(was: string[], is: string[]): { text: string; kind: 'sa
   return out;
 }
 
+const ORDER = /^(?:please |can you |could you |will you |would you )?(?:make|add|remove|use|put|swap|replace|change|write|rewrite|give|scale|double|halve|cut|turn|convert|update|fix|leave|take)(?!\p{L})|(?<!\p{L})(?:can|could|will|would) you (?:please )?(?:make|add|remove|use|put|swap|replace|change|write|rewrite|give|scale|cut|turn|convert|update|fix)(?!\p{L})|(?<!\p{L})(?:recipe (?:do|de|batao|bana\p{L}*|likh\p{L}*|chahiye)|(?:kar|bana|daa?l|hata|nikaa?l|badal|likh|rakh) ?(?:do|de|dena|doge|dogi)|karo|banao|daa?lo|hatao|nikaa?lo|badlo|likho)(?!\p{L})/iu;
+const TALK = /\?\s*$|^(?:what|why|how|when|which|where|who|is|are|does|do|did|can i|could i|should|will|would|hi|hello|hey|thanks|thank you|ok|okay|nice|great|namaste|shukriya|dhanyavaad|acch?a)(?!\p{L})|(?<!\p{L})(?:kya|kyu|kyun|kaise|kitn[aie]|kab|kaun|k(?:au|o)ns[ai]|sakt[aei])(?!\p{L})/iu;
+
+/** Plain talk about the recipe, not an order to write or change it: the small model can take it. In doubt, it is an order. */
+export const isTalk = (text: string): boolean => text.length <= 400 && !ORDER.test(text.trim()) && TALK.test(text.trim());
+
+/** What the small model answers when the cook wants the recipe written or changed after all. */
+export const wantsRecipe = (answer: string): boolean => /^\W*RECIPE\W*$/.test(answer) || parseChat(answer).recipe !== null;
+
 const NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const TIMES: Record<string, number> = { halve: 0.5, double: 2, triple: 3 };
 const WHO = '(?:people|persons?|servings?|portions?|guests?|adults?)';
 const RESIZE = new RegExp(`^(?:(?:make|scale|change|adjust)(?: (?:it|this|(?:the|this) recipe))?(?: (?:up|down))? )?(?:(?:for|to serve|serve) (\\d+|${NUMBERS.join('|')})(?: ${WHO})?|to (\\d+|${NUMBERS.join('|')}) ${WHO})$`);
 
+const HINDI_NUMBERS = ['ek', 'do', 'teen', 'cha{1,2}r', 'pa{1,2}nch', 'ch{1,2}ah|ch{1,2}eh?', 'saat', 'aath', 'nau', 'das'];
+const THIS = '(?:(?:is[ek]o?|isse|ise|yeh?|recipe)(?: ko)? )?';
+const DO_IT = '(?:(?:kar|bana) ?(?:do|de|dena)|karo|banao|chahiye)';
+const RESIZE_HI = new RegExp(`^${THIS}(\\d+|${HINDI_NUMBERS.join('|')}) (?:log|logo|logon|bando|bandon|people) (?:ke|k) (?:liye|lie)(?: ${DO_IT})?$`);
+const TIMES_HI = new RegExp(`^${THIS}(half|aa?dha|double|dugna|triple) ${DO_IT}$`);
+
 /** The servings a plain "make it for three" or "double it" asks for. Null for anything more, which needs the AI. */
 export function servingsAsked(text: string, now: number): number | null {
-  const t = text.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please|can you|could you)\s+/, '').replace(/\s+please$/, '');
-  const times = TIMES[t.match(/^(halve|double|triple)(?: (?:it|this|(?:the|this) recipe))?$/)?.[1] ?? ''];
-  const m = t.match(RESIZE);
+  const t = text.trim().toLowerCase().replace(/[.!?]+$/, '').replace(/^(?:please|can you|could you)\s+/, '').replace(/\s+please$/, '').replace(/^(?:bhai|yaar|ab)\s+/, '').replace(/\s+(?:bhai|yaar)$/, '');
+  const times = TIMES[t.match(/^(halve|double|triple)(?: (?:it|this|(?:the|this) recipe))?$/)?.[1] ?? ''] ?? { h: 0.5, a: 0.5, d: 2, t: 3 }[t.match(TIMES_HI)?.[1]?.[0] ?? ''];
+  const m = t.match(RESIZE) ?? t.match(RESIZE_HI);
   const said = m?.[1] ?? m?.[2] ?? '';
-  const n = times ? now * times : NUMBERS.indexOf(said) + 1 || Number(said);
+  const n = times ? now * times : NUMBERS.indexOf(said) + 1 || HINDI_NUMBERS.findIndex((w) => new RegExp(`^(?:${w})$`).test(said)) + 1 || Number(said);
   return n >= 1 && n <= 200 ? n : null;
 }
 
