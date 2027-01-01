@@ -182,7 +182,7 @@ function Message({ message: m, chat, blank, sheetId, onSend }: { message: ChatMe
       {(c || m.retry) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {c?.pending && m === chat.newest && <KeepOrDiscard chat={chat} />}
-          {c?.pending && m === chat.newest && m.next && <Button variant="outline" className="h-11" disabled={chat.busy} onClick={() => onSend(m.next!.text)}>{m.next.label}</Button>}
+          {c && (c.pending || chat.canUndo(m)) && m === chat.newest && m.next && <Button variant="outline" className="h-11" disabled={chat.busy} onClick={() => onSend(m.next!.text)}>{m.next.label}</Button>}
           {c && <Button variant="outline" className="h-11 xl:hidden" asChild><a href={`#${sheetId}`}><ArrowDown aria-hidden /> See the recipe</a></Button>}
           {c && chat.canUndo(m) && <Button variant="outline" className="h-11" onClick={() => chat.undo(m)}><Undo2 aria-hidden /> Undo</Button>}
           {m.retry && <Button variant="outline" className="h-11" disabled={chat.busy} onClick={() => onSend(m.retry!)}>Try again</Button>}

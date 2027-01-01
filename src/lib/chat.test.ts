@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { changesBetween, isLink, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from './chat';
+import { changesBetween, isLink, lacksFlame, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from './chat';
 import { parseTidy } from './tidy';
 
 const DAL = { title: 'Dal', servings: 4, cookMinutes: 30, riddle: 'Stir it slow,\nwatch it go.', ingredients: ['1 cup dal', 'salt to taste'], steps: ['Rinse.', 'Simmer 30 min.'] };
@@ -114,4 +114,12 @@ test('socialPost knows the site and drops what tracks the sharer', () => {
   expect(socialPost('https://m.facebook.com/watch/?v=42&mibextid=xyz#x')).toEqual({ site: 'Facebook', url: 'https://m.facebook.com/watch/?v=42' });
   expect(socialPost('https://fb.watch/abc/')?.site).toBe('Facebook');
   for (const other of ['https://youtu.be/dQw4w9WgXcQ', 'https://notinstagram.com/p/1', 'https://instagram.com.evil.example/p/1', 'dal', '', 'https://']) expect(socialPost(other)).toBeNull();
+});
+
+test('lacksFlame: most stove steps name no flame', () => {
+  const live = ['Heat oil: Heat 1 tbsp oil on medium-high flame for 1 minute.', 'Sauté onion: Cook for 3 minutes.', 'Add rice: Stir-fry for 5 minutes.', 'Serve hot.'];
+  expect(lacksFlame(live)).toBe(true);
+  expect(lacksFlame([live[0]!, 'Fry on high flame for 2 minutes.', live[2]!])).toBe(false);
+  expect(lacksFlame(['Add 2 cups cooked rice.', 'Chill overnight.'])).toBe(false);
+  expect(lacksFlame(['Cook in the oven for 20 minutes.', 'Simmer over low heat.', 'Boil at 100 °C.'])).toBe(false);
 });

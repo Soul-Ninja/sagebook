@@ -132,6 +132,15 @@ export function servingsAsked(text: string, now: number): number | null {
 export const stepsWithAmounts = (steps: string[]): number[] =>
   steps.flatMap((s, i) => ([...s.matchAll(/[\d½¼¾⅓⅔]\s*([a-z]+)/gi)].some((m) => toUnit(m[1]!)) ? i + 1 : []));
 
+const ON_STOVE = /(?<!\p{L})(?:(?:stir|deep|shallow)[- ]?)?(?:fry|frying|saut[eé](?:ing)?|cook|boil|simmer|sear|toast|heat|scramble|caramelise|caramelize)(?!\p{L})/iu;
+const FLAME = /\b(?:low|medium|high|gentle)\b[\w\s-]{0,20}\b(?:flame|heat)\b|°|\b(?:oven|microwave|cooker|air fryer|flame off|off the heat)\b/i;
+
+/** Most of the steps on the stove leave out the flame level. */
+export function lacksFlame(steps: string[]): boolean {
+  const stove = steps.filter((s) => ON_STOVE.test(s));
+  return stove.filter((s) => !FLAME.test(s)).length > stove.length / 2;
+}
+
 const ERRORS: Record<SageError | 'unreachable', string> = {
   bad_request: "The Sage couldn't read that. Try writing it another way.",
   too_long: 'That is too long for the Sage. Send just the part that matters.',

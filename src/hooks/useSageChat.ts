@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STARTERS } from '@/data/starters';
 import type { Substitute } from '@/data/substitutes';
-import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from '@/lib/chat';
+import { changesBetween, isLink, lacksFlame, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from '@/lib/chat';
 import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, scaledAmounts, toTidied, type EditorDraft } from '@/lib/editor';
 import { askCookbook, cookbookQuestion, type CookbookAnswer } from '@/lib/cookbook-search';
 import { withoutScaled } from '@/lib/steps';
@@ -138,7 +138,8 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       setRemaining(r.remaining);
       const { reply, recipe } = parseChat(r.answer);
       const change = recipe ? apply((d) => applyChat(d, recipe)) : undefined;
-      if (reply || change) say({ who: 'sage', text: reply || 'Done.', change });
+      const next = change?.first && lacksFlame(recipe!.steps) ? ADD_FLAME : undefined;
+      if (reply || change) say({ who: 'sage', text: reply || 'Done.', change, next });
       else say({ who: 'sage', text: sageErrorMessage('ai_failed'), retry: text });
     } else failed(r.error, text);
     rest();
@@ -292,6 +293,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
   };
 }
 
+const ADD_FLAME = { label: 'Add flame levels', text: 'Add the flame level (low, medium, medium-high or high) to every step that cooks on the stove. Change nothing else.' };
 const GUESSED = 'Lines marked "guessed" have an amount that wasn\'t given, so check those.';
 const NO_MORE_FILES = "That's all the videos and photos I can look at for you today. Paste the recipe as text, or come back tomorrow.";
 

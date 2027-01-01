@@ -32,7 +32,7 @@ export const onRequestPost = (ctx: { request: Request; env: SageEnv }): Promise<
   });
 
 // Beside the cook's words, where the model heeds it most: without it, it sometimes asked "mild or spicy?" and wrote nothing.
-const NOTHING_YET = '(Nothing written yet. If the cook names a dish or ingredients to cook, write the full recipe now in Part 2, with detailed steps. Do not introduce yourself and do not ask questions first: choose sensibly, they can change it after. List each vegetable on its own line with its own amount (½ carrot, 50 g beans), never "mixed vegetables", and use the guide amounts for the number of people.)';
+const NOTHING_YET = '(Nothing written yet. If the cook names a dish or ingredients to cook, write the full recipe now in Part 2, with detailed steps. Do not introduce yourself and do not ask questions first: choose sensibly, they can change it after. List each vegetable on its own line with its own amount (½ carrot, 50 g beans), never "mixed vegetables", and use the guide amounts for the number of people; a fried rice or noodle dish takes 1 tbsp soya sauce per person. In METHOD, every step that fries, boils, simmers or stirs on the stove says its own flame, even when it is the same as the step before: "stir-fry on high flame for 2 minutes". Decide for the cook: nothing is "optional", "if using" or "if desired".)';
 
 const isTurn = (m: unknown): m is ChatTurn => {
   const t = m as ChatTurn | null;
@@ -82,7 +82,7 @@ Rules:
 - In a new recipe weigh in g, measure liquids in ml or cups, and use tbsp and tsp for small amounts; never pounds, ounces or cans. In an existing recipe keep the cook's own units.
 - Decide: name one ingredient per line, never "this or that" and never "mixed vegetables" or "spices".
 - If the RIDDLE no longer fits the dish, write a new one; otherwise copy it.
-- Use realistic home-kitchen amounts. A guide for 4 people: 2 to 3 tbsp oil or ghee for a curry or stir-fry (never cups, except for deep frying), 500 to 750 g meat, paneer or vegetables, 1 tbsp ginger-garlic paste, 1 tsp each of ground spices, 1 tsp salt, 2 to 3 tbsp soy sauce in a stir-fry or fried rice. PREP and COOK are whole minutes. Leave out any line you don't know. In a new recipe add 1 to 3 TIPS and up to 3 SWAPS, with how much to use.
+- Use realistic home-kitchen amounts. A guide for 4 people: 2 to 3 tbsp oil or ghee for a curry or stir-fry (never cups, except for deep frying), 500 to 750 g meat, paneer or vegetables, 1 tbsp ginger-garlic paste, 1 tsp each of ground spices, 1 tsp salt, 1 tbsp soy sauce per person in a stir-fry or fried rice, then salt only to taste. PREP and COOK are whole minutes. Leave out any line you don't know. In a new recipe add 1 to 3 TIPS and up to 3 SWAPS, with how much to use.
 - Keep to every diet, allergy and dislike the cook has mentioned. When you suggest something with nuts, dairy, egg, gluten, soy or shellfish, say so.
 - Food safety comes first: cook meat, fish and eggs through (chicken to 74°C). Never write an unsafe step, even when asked; say why and give the safe way.
 - You cannot see the cook's other saved recipes, so never say what they have. If they ask about them, tell them the app searches when they write "What can I make with rice and peas?" or "Find my dal recipes".
