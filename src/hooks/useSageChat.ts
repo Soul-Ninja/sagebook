@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STARTERS } from '@/data/starters';
 import type { Substitute } from '@/data/substitutes';
-import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, stepsWithAmounts } from '@/lib/chat';
+import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from '@/lib/chat';
 import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, toTidied, type EditorDraft } from '@/lib/editor';
 import { askCookbook, cookbookQuestion, type CookbookAnswer } from '@/lib/cookbook-search';
 import { substitutesFor } from '@/lib/substitutes';
@@ -114,7 +114,8 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       else say({ who: 'sage', text: 'I can only read a link into an empty recipe. Save this one, then paste the link into a new recipe.' });
       return rest();
     }
-    const pasted = empty && looksLikeRecipe(text);
+    // Right after a social link a short text with amounts is its caption, not a wish.
+    const pasted = empty && (looksLikeRecipe(text) || Boolean(socialPost(now.sourceUrl) && recipeInDescription(text)));
     if (pasted) {
       await tidy(text, "Here's your recipe, tidied up. Check the amounts, then ask me to change anything.", signal);
       return rest();
@@ -188,6 +189,11 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
 
   /** A recipe page or a YouTube video. The link stays as the recipe's source whatever happens. */
   const readLink = async (link: string, signal: AbortSignal) => {
+    const post = socialPost(link);
+    if (post) {
+      update((d) => ({ ...d, sourceUrl: post.url }));
+      return say({ who: 'sage', text: `I can't open ${post.site} posts, but I saved the link as the recipe's source. Paste the caption here and I'll write it up. If the recipe is only spoken, type what they use and do.` });
+    }
     setReading(true);
     const r = await importFromLink(link);
     if (signal.aborted) return failed('stopped', link);

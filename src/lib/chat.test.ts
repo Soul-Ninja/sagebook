@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { changesBetween, isLink, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, stepsWithAmounts } from './chat';
+import { changesBetween, isLink, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from './chat';
 import { parseTidy } from './tidy';
 
 const DAL = { title: 'Dal', servings: 4, cookMinutes: 30, riddle: 'Stir it slow,\nwatch it go.', ingredients: ['1 cup dal', 'salt to taste'], steps: ['Rinse.', 'Simmer 30 min.'] };
@@ -103,4 +103,12 @@ test.each([
 test('a made-up number of servings is owned up to', () => {
   expect(servingsNote(undefined, '4')).toBe(" It doesn't say how many it serves, so I put 4.");
   expect(servingsNote(6, '6')).toBe('');
+});
+
+test('socialPost knows the site and drops what tracks the sharer', () => {
+  expect(socialPost(' https://www.instagram.com/reel/Cx1_a/?igsh=abc123== ')).toEqual({ site: 'Instagram', url: 'https://www.instagram.com/reel/Cx1_a/' });
+  expect(socialPost('https://vm.tiktok.com/ZM1/?_t=8x&_r=1')).toEqual({ site: 'TikTok', url: 'https://vm.tiktok.com/ZM1/' });
+  expect(socialPost('https://m.facebook.com/watch/?v=42&mibextid=xyz#x')).toEqual({ site: 'Facebook', url: 'https://m.facebook.com/watch/?v=42' });
+  expect(socialPost('https://fb.watch/abc/')?.site).toBe('Facebook');
+  for (const other of ['https://youtu.be/dQw4w9WgXcQ', 'https://notinstagram.com/p/1', 'https://instagram.com.evil.example/p/1', 'dal', '', 'https://']) expect(socialPost(other)).toBeNull();
 });

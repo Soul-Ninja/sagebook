@@ -48,6 +48,21 @@ export function looksLikeRecipe(text: string): boolean {
 /** The whole message is one web link. */
 export const isLink = (text: string) => /^https?:\/\/\S+$/i.test(text.trim());
 
+const SOCIAL: [RegExp, string][] = [[/(?:^|\.)(?:instagram\.com|instagr\.am)$/, 'Instagram'], [/(?:^|\.)(?:facebook\.com|fb\.com|fb\.watch)$/, 'Facebook'], [/(?:^|\.)tiktok\.com$/, 'TikTok']];
+/** What Facebook needs to find a post; everything else after the "?" tracks who shared the link. */
+const POST_PARAMS = ['v', 'story_fbid', 'fbid', 'id'];
+
+/** A post on a site that shows its captions only to people signed in, and its link without tracking. Null for any other link. */
+export function socialPost(link: string): { site: string; url: string } | null {
+  if (!isLink(link) || !URL.canParse(link.trim())) return null;
+  const u = new URL(link.trim());
+  const site = SOCIAL.find(([host]) => host.test(u.hostname))?.[1];
+  if (!site) return null;
+  for (const k of [...u.searchParams.keys()]) if (site !== 'Facebook' || !POST_PARAMS.includes(k)) u.searchParams.delete(k);
+  u.hash = '';
+  return { site, url: u.href };
+}
+
 const AMOUNT = /(?:\d|[½¼¾⅓⅔])\s*(?:(?:g|gms?|grams?|kg|ml|l|litres?|liters?|cups?|tbsps?|tsps?|tablespoons?|teaspoons?|cloves?|pinch(?:es)?|oz|lbs?|pcs?|pieces?|small|medium|large|inch)\b|ग्राम|किलो|कप|चम्मच|मिली)/i;
 const HEADING = /\bingredients?\b|सामग्री/i;
 
