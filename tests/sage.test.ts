@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { DAILY_CAP, MAX_TEXT, onRequestPost } from '../functions/api/sage/tidy';
-import { MODELS, START_MS, verifyIdToken, type SageEnv } from '../functions/lib/sage';
+import { LISTEN_CAP, MAX_SOUND, onRequestPost as onListen } from '../functions/api/sage/listen';
+import { MAX_PICTURES, onRequestPost as onLook } from '../functions/api/sage/look';
+import { onRequestPost as onYouTube, WATCHERS } from '../functions/api/sage/youtube';
+import { MODELS, START_MS, VIDEO_CAP, verifyIdToken, type SageEnv } from '../functions/lib/sage';
 import { DAILY_CAP as ASK_CAP, MAX_CHARS, OFF_TOPIC, onRequestPost as onAsk } from '../functions/api/sage/ask';
 
 const PROJECT = 'demo-sagebook';
@@ -226,4 +229,65 @@ describe('ask', () => {
     ['a very long note about the cook', { recipe: '', messages: [cook('x')], about: 'x'.repeat(301) }, 413],
     ['too much text', { recipe: 'x'.repeat(MAX_CHARS), messages: [cook('x')] }, 413],
   ])('refuses %s', async (_name, body, status) => expect((await ask(body)).status).toBe(status));
+});
+
+describe('videos and photos', () => {
+  beforeEach(() => vi.useFakeTimers({ now: NOW, toFake: ['Date'] }));
+  afterEach(() => vi.unstubAllGlobals());
+  const PICTURE = 'data:image/jpeg;base64,AAAA';
+  const sound = (size: number, type = 'audio/wav') =>
+    new Request('https://x/api/sage/listen', { method: 'POST', headers: { 'content-type': type, 'content-length': String(size), authorization: `Bearer ${emulatorToken()}` }, body: new Uint8Array(4) });
+
+  test('listen streams the sound through and returns the words', async () => {
+    const run = vi.fn(async () => ({ text: ' do tamatar ' }));
+    const e = env({ AI: { run } });
+    const res = await onListen({ request: sound(4), env: e });
+    expect(await res.json()).toEqual({ ok: true, text: 'do tamatar' });
+    expect(run).toHaveBeenCalledWith(expect.stringContaining('whisper'), expect.objectContaining({ audio: { body: expect.any(ReadableStream), contentType: 'audio/wav' } }));
+    for (let i = 1; i < LISTEN_CAP.member; i++) await onListen({ request: sound(4), env: e });
+    expect((await onListen({ request: sound(4), env: e })).status).toBe(429);
+  });
+
+  test('listen refuses other files, long sounds and strangers', async () => {
+    expect((await onListen({ request: sound(4, 'video/mp4'), env: env() })).status).toBe(400);
+    expect((await onListen({ request: sound(MAX_SOUND + 1), env: env() })).status).toBe(413);
+    expect((await onListen({ request: new Request('https://x', { method: 'POST', body: 'x' }), env: env() })).status).toBe(401);
+  });
+
+  test('look gives the model the pictures and the words', async () => {
+    const e = env();
+    expect((await onLook({ request: post({ pictures: [PICTURE, PICTURE], heard: '200 g macaroni' }), env: e })).status).toBe(200);
+    const { messages } = vi.mocked(e.AI!.run).mock.calls[0]![1] as { messages: { content: { type: string; text?: string }[] }[] };
+    expect(messages[1]!.content.map((c) => c.type)).toEqual(['text', 'image_url', 'image_url']);
+    expect(messages[1]!.content[0]!.text).toContain('200 g macaroni');
+  });
+
+  test.each([
+    ['no pictures', { pictures: [] }, 400],
+    ['a web address instead of a picture', { pictures: ['https://evil.example/x.jpg'] }, 400],
+    ['too many', { pictures: Array(MAX_PICTURES + 1).fill(PICTURE) }, 413],
+    ['too large', { pictures: [PICTURE + 'A'.repeat(1_600_000)] }, 413],
+  ])('look refuses %s', async (_name, body, status) => {
+    expect((await onLook({ request: post(body), env: env() })).status).toBe(status);
+  });
+
+  test('youtube sends Gemini the link, tries the second model, and shares its daily cap with look', async () => {
+    const calls = vi.fn(async (_url: string, init: RequestInit) => (String(init.body).includes(WATCHERS[0]) ? new Response('', { status: 429 }) : new Response(sse('TITLE: Dal'))));
+    vi.stubGlobal('fetch', calls);
+    const e = env({ GEMINI_API_KEY: 'k' });
+    const res = await onYouTube({ request: post({ id: 'dQw4w9WgXcQ' }), env: e });
+    expect(res.headers.get('x-sage-model')).toBe(WATCHERS[1]);
+    expect(JSON.parse(String(calls.mock.calls[0]![1].body))).toMatchObject({ store: false, input: [{ type: 'video', uri: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }, {}] });
+    for (let i = 1; i < VIDEO_CAP.member; i++) await onLook({ request: post({ pictures: [PICTURE] }), env: e });
+    expect((await onYouTube({ request: post({ id: 'dQw4w9WgXcQ' }), env: e })).status).toBe(429);
+  });
+
+  test('youtube is off without a key and where Google allows only its paid plan, and takes nothing but a video id', async () => {
+    const e = env({ GEMINI_API_KEY: 'k' });
+    expect((await onYouTube({ request: post({ id: 'dQw4w9WgXcQ' }), env: env() })).status).toBe(503);
+    const german = post({ id: 'dQw4w9WgXcQ' });
+    german.headers.set('cf-ipcountry', 'DE');
+    expect((await onYouTube({ request: german, env: e })).status).toBe(503);
+    expect((await onYouTube({ request: post({ id: 'https://x.example' }), env: e })).status).toBe(400);
+  });
 });

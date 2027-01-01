@@ -44,6 +44,8 @@ test('tokenOf reads both stream shapes, numbers, and ignores the rest', () => {
   expect(tokenOf('data: {"response":" hi"}')).toBe(' hi');
   expect(tokenOf('data: {"response":2}')).toBe('2');
   expect(tokenOf('data: {"choices":[{"delta":{"content":"yo"}}]}')).toBe('yo');
+  expect(tokenOf('data: {"index":1,"delta":{"text":"1 cup","type":"text"},"event_type":"step.delta"}')).toBe('1 cup');
+  expect(tokenOf('data: {"index":0,"delta":{"signature":"x","type":"thought_signature"}}')).toBe('');
   expect(tokenOf('data: {"response":null}')).toBe('');
   expect(tokenOf('data: [DONE]')).toBe('');
   expect(tokenOf(': ping')).toBe('');

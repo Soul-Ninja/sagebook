@@ -8,7 +8,8 @@ import { substitutesFor } from '@/lib/substitutes';
 import type { TidiedRecipe } from '@/lib/tidy';
 import { importFromLink } from '@/services/importer';
 import { getPrefs } from '@/services/prefs';
-import { askSage, tidyRecipe } from '@/services/sage';
+import { MAX_SECONDS, readMedia } from '@/services/media';
+import { askSage, listen, writeRecipe } from '@/services/sage';
 import type { Recipe } from '@/types/recipe';
 
 export interface ChatMessage {
@@ -45,7 +46,8 @@ export const isEmpty = (r: TidiedRecipe) => !r.ingredients.length && !r.steps.le
 export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft) => EditorDraft) => void, recipes: Recipe[] | null) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
-  const [reading, setReading] = useState(false);
+  /** What is being opened, heard or watched; '' = nothing. */
+  const [reading, setReading] = useState('');
   const [saying, setSaying] = useState('');
   const [proposal, setProposal] = useState<EditorDraft | null>(null);
   /** The newest change that reached the draft, for Undo. */
@@ -173,7 +175,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
 
   const rest = () => {
     setBusy(false);
-    setReading(false);
+    setReading('');
     setSaying('');
     setLive(null);
   };
@@ -182,7 +184,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
 
   /** Recipe text from somewhere else, rewritten without adding anything. */
   const tidy = async (text: string, reply: string, signal: AbortSignal) => {
-    const r = await tidyRecipe(text, setLive, signal);
+    const r = await writeRecipe('tidy', { text }, setLive, signal);
     if (r.ok) say({ who: 'sage', text: reply + servingsNote(r.recipe.servings, latest.current.baseServings), change: apply((d) => applyChat(d, r.recipe)) });
     else failed(r.error, text);
   };
@@ -192,9 +194,9 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     const post = socialPost(link);
     if (post) {
       update((d) => ({ ...d, sourceUrl: post.url }));
-      return say({ who: 'sage', text: `I can't open ${post.site} posts, but I saved the link as the recipe's source. Paste the caption here and I'll write it up. If the recipe is only spoken, type what they use and do.` });
+      return say({ who: 'sage', text: `I can't open ${post.site} posts, but I saved the link as the recipe's source. Paste the caption here and I'll write it up. If the recipe is only in the video, save it to your device and use Add file.` });
     }
-    setReading(true);
+    setReading('Opening the link');
     const r = await importFromLink(link);
     if (signal.aborted) return failed('stopped', link);
     if (!r.ok) {
@@ -205,11 +207,47 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     if (r.recipe) return say({ who: 'sage', text: `Here it is, as the page has it. Check the amounts, then ask me to change anything.${servingsNote(r.recipe.servings, latest.current.baseServings)}`, change });
     const text = recipeInDescription(r.video?.description ?? '');
     if (!text) {
-      const why = r.video?.description === undefined ? "I couldn't read its description" : "its description doesn't have the recipe";
+      setReading('Watching the video');
+      const seen = r.video ? await writeRecipe('youtube', { id: r.video.youtubeId }, setLive, signal) : null;
+      setLive(null);
+      if (seen?.ok) return say({ who: 'sage', text: `I watched the video${r.video?.author ? ` by ${r.video.author}` : ''} and wrote this down. ${GUESSED}${servingsNote(seen.recipe.servings, latest.current.baseServings)}`, change: apply((d) => applyChat(d, seen.recipe)) });
+      if (seen?.error === 'stopped') return say({ who: 'sage', text: 'Stopped. The video is added, but not its recipe.', change });
+      const why = seen?.error === 'limit' ? "I've watched all the videos I can for you today" : r.video?.description === undefined ? "I couldn't read its description" : "its description doesn't have the recipe";
       return say({ who: 'sage', text: `I added the video, but ${why}. Paste the recipe here, or tell me what's in it, and I'll write it up.`, change });
     }
-    setReading(false);
+    setReading('');
     await tidy(`${r.video?.title ?? ''}\n\n${text}`.trim(), `I added the video and wrote up the recipe from its description${r.video?.author ? `, by ${r.video.author}` : ''}. Check it against the video.`, signal);
+  };
+
+  /** A video or photo from the cook's device. Only on an empty page: it writes a whole recipe. */
+  const sendFile = async (file: File) => {
+    if (busy) return;
+    const video = !file.type.startsWith('image/');
+    say({ who: 'cook', text: `${video ? 'Video' : 'Photo'}: ${file.name}` });
+    setBusy(true);
+    stop.current = new AbortController();
+    const { signal } = stop.current;
+    const done = (text: string, change?: ChatMessage['change']) => {
+      say({ who: 'sage', text, change });
+      rest();
+    };
+    setReading(video ? 'Opening the video' : 'Opening the photo');
+    const media = await readMedia(file);
+    if (signal.aborted) return done('Stopped. Nothing was changed.');
+    if (media === 'too_big') return done(`That video is too big. Use one of up to ${MAX_SECONDS / 60} minutes and 200 MB.`);
+    if (media === 'unreadable') return done("I couldn't open that file. Try an MP4 video, or a JPG or PNG picture.");
+    let heard = '';
+    if (media.sound) {
+      setReading('Listening');
+      const r = await listen(media.sound, signal);
+      if (r.ok) heard = r.text; // without the words the pictures still help
+      else if (r.error === 'limit') return done(NO_MORE_FILES);
+    }
+    setReading(video ? 'Watching the video' : 'Reading the photo');
+    const r = signal.aborted ? { ok: false as const, error: 'stopped' as const } : await writeRecipe('look', { pictures: media.pictures, heard }, setLive, signal);
+    if (!r.ok) return done(r.error === 'stopped' ? 'Stopped. Nothing was changed.' : r.error === 'limit' ? NO_MORE_FILES : r.error === 'ai_failed' ? "I couldn't find a recipe in that. Try another file, or tell me what's in it." : sageErrorMessage(r.error));
+    const how = !video ? 'I read your photo and wrote this down.' : heard ? 'I watched and listened to your video and wrote this down.' : 'I heard no words in your video, so this comes from its pictures alone.';
+    done(`${how} ${GUESSED}${servingsNote(r.recipe.servings, latest.current.baseServings)}`, apply((d) => applyChat(d, r.recipe)));
   };
 
   /** Closes the open proposal's messages. A note marks them as turned down. */
@@ -230,6 +268,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     live,
     remaining,
     send,
+    sendFile,
     stop: () => stop.current?.abort(),
     /** The changed recipe, waiting for the cook's Keep or Discard. */
     proposal,
@@ -250,5 +289,8 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     },
   };
 }
+
+const GUESSED = 'Lines marked "guessed" have an amount that wasn\'t given, so check those.';
+const NO_MORE_FILES = "That's all the videos and photos I can look at for you today. Paste the recipe as text, or come back tomorrow.";
 
 const contentOf = (m: ChatMessage) => (m.swaps ? `${m.text} ${m.swaps.swaps.map((s) => `${s.use} (${s.how})`).join('; ')}` : m.text);

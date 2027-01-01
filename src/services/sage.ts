@@ -7,19 +7,27 @@ type Failed = { ok: false; error: SageError | 'unreachable' | 'stopped' };
 
 /** Longer than the server takes to give up on both models, so its own reason wins. */
 const SILENCE_MS = 25_000;
+/** A model says nothing while it watches. */
+const WATCHING_MS = 120_000;
+type Writer = 'tidy' | 'look' | 'youtube';
+
+const credentials = async (): Promise<Record<string, string>> => {
+  const token = await auth.currentUser?.getIdToken();
+  return token ? { authorization: `Bearer ${token}` } : {};
+};
 
 /**
  * Posts to a Sage endpoint and reads its answer as it is written; `onText` gets all of it so far.
  * Offline, a dropped connection or a long silence → unreachable; `stop` aborted by the cook → stopped.
  */
-async function ask(path: 'tidy' | 'ask', body: object, onText: (answer: string) => void, stop?: AbortSignal): Promise<{ ok: true; answer: string; remaining: number } | Failed> {
+async function ask(path: Writer | 'ask', body: object, onText: (answer: string) => void, stop?: AbortSignal): Promise<{ ok: true; answer: string; remaining: number } | Failed> {
   const quiet = new AbortController();
-  let timer = setTimeout(() => quiet.abort(), SILENCE_MS);
+  const patience = path === 'look' || path === 'youtube' ? WATCHING_MS : SILENCE_MS;
+  let timer = setTimeout(() => quiet.abort(), patience);
   try {
-    const token = await auth.currentUser?.getIdToken();
     const res = await fetch(`/api/sage/${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: { 'content-type': 'application/json', ...(await credentials()) },
       body: JSON.stringify(body),
       signal: stop ? AbortSignal.any([stop, quiet.signal]) : quiet.signal,
     });
@@ -32,10 +40,11 @@ async function ask(path: 'tidy' | 'ask', body: object, onText: (answer: string) 
     for (;;) {
       const { done, value } = await reader.read();
       clearTimeout(timer);
-      timer = setTimeout(() => quiet.abort(), SILENCE_MS);
+      timer = setTimeout(() => quiet.abort(), patience);
       pending += done ? '\n' : decoder.decode(value, { stream: true });
       const lines = pending.split('\n');
       pending = lines.pop()!;
+      if (lines.some((l) => l.startsWith('data:') && l.includes('"event_type":"error"'))) return { ok: false, error: 'ai_failed' }; // Gemini broke off: half a recipe must not pass for a whole one
       const added = lines.map(tokenOf).join('');
       answer += added;
       if (done) return answer.trim() ? { ok: true, answer, remaining: Number(res.headers.get('x-sage-remaining')) } : { ok: false, error: 'ai_failed' };
@@ -48,9 +57,9 @@ async function ask(path: 'tidy' | 'ask', body: object, onText: (answer: string) 
   }
 }
 
-/** Tidies pasted recipe text (functions/api/sage/tidy.ts). `onProgress` gets the recipe as it is written. */
-export async function tidyRecipe(text: string, onProgress: (r: TidiedRecipe) => void = () => {}, stop?: AbortSignal): Promise<{ ok: true; recipe: TidiedRecipe; remaining: number } | Failed> {
-  const r = await ask('tidy', { text }, (answer) => {
+/** A recipe from pasted text, from pictures, or from a YouTube video (functions/api/sage/). `onProgress` gets it as it is written. */
+export async function writeRecipe(from: Writer, body: object, onProgress: (r: TidiedRecipe) => void = () => {}, stop?: AbortSignal): Promise<{ ok: true; recipe: TidiedRecipe; remaining: number } | Failed> {
+  const r = await ask(from, body, (answer) => {
     const recipe = parseTidy(answer);
     if (recipe) onProgress(recipe);
   }, stop);
@@ -61,3 +70,13 @@ export async function tidyRecipe(text: string, onProgress: (r: TidiedRecipe) => 
 
 /** Asks about, or for a change to, the recipe (functions/api/sage/ask.ts). Read the answer with parseChat. */
 export const askSage = (recipe: string, messages: ChatTurn[], about: string, onText: (answer: string) => void, stop?: AbortSignal) => ask('ask', { recipe, messages, ...(about && { about }) }, onText, stop);
+
+/** What is said in a WAV file (functions/api/sage/listen.ts). */
+export async function listen(sound: Blob, stop: AbortSignal): Promise<{ ok: true; text: string } | Failed> {
+  try {
+    const res = await fetch('/api/sage/listen', { method: 'POST', headers: { 'content-type': 'audio/wav', ...(await credentials()) }, body: sound, signal: AbortSignal.any([stop, AbortSignal.timeout(WATCHING_MS)]) });
+    return (await res.json()) as { ok: true; text: string } | Failed;
+  } catch {
+    return { ok: false, error: stop.aborted ? 'stopped' : 'unreachable' };
+  }
+}

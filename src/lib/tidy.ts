@@ -10,12 +10,12 @@ export interface TidiedRecipe extends ImportedRecipe {
   swaps?: string[];
 }
 
-/** The text inside one server-sent-events line. Workers AI models answer in one of two shapes. */
+/** The text inside one server-sent-events line. Workers AI models answer in one of two shapes, Gemini in a third. */
 export function tokenOf(line: string): string {
   if (!line.startsWith('data:')) return '';
   try {
-    const d = JSON.parse(line.slice(5)) as { response?: unknown; choices?: { delta?: { content?: unknown } }[] };
-    const t = d.choices?.[0]?.delta?.content ?? d.response;
+    const d = JSON.parse(line.slice(5)) as { response?: unknown; choices?: { delta?: { content?: unknown } }[]; delta?: { type?: string; text?: unknown } };
+    const t = d.choices?.[0]?.delta?.content ?? d.response ?? (d.delta?.type === 'text' ? d.delta.text : '');
     return typeof t === 'string' || typeof t === 'number' ? String(t) : ''; // a lone "2" can arrive as a number
   } catch {
     return ''; // "[DONE]"

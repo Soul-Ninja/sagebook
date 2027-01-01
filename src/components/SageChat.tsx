@@ -18,6 +18,7 @@ const STARTERS = ['Dal for 4, not too spicy', 'Banana bread without egg', 'What 
 export function SageChat({ chat, ingredients, servings, blank, centred = false, sheetId }: { chat: ReturnType<typeof useSageChat>; ingredients: string[]; servings?: number; blank: boolean; /** Alone in the middle of an empty page. */ centred?: boolean; sheetId: string }) {
   const online = useOnline();
   const [text, setText] = useState('');
+  const file = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLOListElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const { messages, busy, saying, live } = chat;
@@ -45,7 +46,7 @@ export function SageChat({ chat, ingredients, servings, blank, centred = false, 
       <h2 id="sage-chat" className={cn('display flex items-center gap-3 text-sun', centred ? 'justify-center text-4xl sm:text-5xl' : 'text-3xl')}><SageDots icon="spark" className={centred ? 'size-9 sm:size-11' : 'size-8'} />{blank ? 'Tell the Sage' : 'Ask the Sage'}</h2>
 
       {messages.length === 0 && (
-        <p className={cn('mt-2 text-base', centred && 'text-center text-lg')}>{blank ? 'Name a dish, or paste a recipe or link.' : 'Ask anything, or say what to change.'}</p>
+        <p className={cn('mt-2 text-base', centred && 'text-center text-lg')}>{blank ? 'Name a dish, paste a recipe or link, or add a video.' : 'Ask anything, or say what to change.'}</p>
       )}
 
       <ol ref={log} role="log" aria-label="Your talk with the Sage" aria-busy={busy} tabIndex={messages.length ? 0 : undefined} className="space-y-5 overflow-y-auto overscroll-contain [scrollbar-color:var(--sun)_transparent] [scrollbar-width:thin] not-empty:mt-4 xl:pr-3 xl:max-h-[calc(100dvh-30rem)] xl:min-h-0">
@@ -54,7 +55,7 @@ export function SageChat({ chat, ingredients, servings, blank, centred = false, 
           <li className="max-w-[60ch] text-base">
             {saying && <p className="whitespace-pre-line">{saying}</p>}
             <div className={cn(saying && 'mt-3')}>
-              {live ? <SageWorking doing="write">Writing the recipe</SageWorking> : saying ? null : chat.reading ? <SageWorking doing="link">Opening the link</SageWorking> : <SageWorking doing="think">Thinking</SageWorking>}
+              {live ? <SageWorking doing="write">Writing the recipe</SageWorking> : saying ? null : chat.reading ? <SageWorking doing="link">{chat.reading}</SageWorking> : <SageWorking doing="think">Thinking</SageWorking>}
             </div>
           </li>
         )}
@@ -82,7 +83,16 @@ export function SageChat({ chat, ingredients, servings, blank, centred = false, 
             className="max-h-60 resize-none border-0 bg-transparent px-4 pt-3 text-lg outline-none focus-visible:translate-y-0 focus-visible:shadow-none"
           />
           <div className="flex items-center justify-end gap-3 p-2">
-            <span aria-hidden className="mr-auto pl-2 text-sm text-muted-foreground pointer-coarse:hidden">Enter to send</span>
+            {blank && (
+              <>
+                <input ref={file} type="file" accept="video/*,image/*" className="hidden" onChange={(e) => {
+                  const picked = e.target.files?.[0];
+                  e.target.value = ''; // the same file can be picked again
+                  if (picked) void chat.sendFile(picked);
+                }} />
+                <Button type="button" variant="outline" className="mr-auto h-12 px-4" disabled={busy || !online} onClick={() => file.current?.click()}><SageDots icon="plus" className="size-5!" /> Add file</Button>
+              </>
+            )}
             {busy
               ? <Button type="button" size="icon" className="size-12 shrink-0" aria-label="Stop the Sage" onClick={chat.stop}><Square aria-hidden className="size-4 fill-current" /></Button>
               : <Button type="submit" size="icon" className="size-12 shrink-0" aria-label="Send" disabled={!text.trim()}><SageDots icon="up" className="size-6!" /></Button>}
@@ -92,9 +102,9 @@ export function SageChat({ chat, ingredients, servings, blank, centred = false, 
       </form>
 
       {!busy && !text && (
-        <ul aria-label="Suggestions" className={cn('mt-4 flex flex-wrap gap-2', centred && 'justify-center')}>
+        <ul aria-label="Suggestions" className={cn('mt-3 -mx-4 flex gap-2 overflow-x-auto px-4 pb-1.5 [scrollbar-width:none] sm:mx-0 sm:mt-4 sm:flex-wrap sm:overflow-visible sm:p-0', centred && 'sm:justify-center')}>
           {suggestions.map((s) => (
-            <li key={s}><Button type="button" variant="outline" className="h-auto min-h-11 px-3 py-2 text-left text-sm whitespace-normal" onClick={() => send(s)}>{s}</Button></li>
+            <li key={s} className="shrink-0 sm:shrink"><Button type="button" variant="outline" className="h-11 px-3 text-sm sm:h-auto sm:min-h-11 sm:py-2 sm:text-left sm:whitespace-normal" onClick={() => send(s)}>{s}</Button></li>
           ))}
         </ul>
       )}

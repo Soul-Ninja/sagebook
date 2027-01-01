@@ -36,7 +36,9 @@ export default defineConfig({
         const kv = { get: async (k: string) => store.get(k) ?? null, put: async (k: string, v: string) => void store.set(k, v) };
         const fakeAi = {
           run: async (_model: string, input: Record<string, unknown>) => {
-            const text = String((input.messages as { content: string }[]).at(-1)?.content ?? '');
+            if (input.audio) return { text: '(sample) 200 g macaroni, 2 tomatoes, boil and toss.' };
+            const content = (input.messages as { content: string | { text?: string }[] }[]).at(-1)?.content ?? '';
+            const text = typeof content === 'string' ? content : `Sample from ${content.length - 1} pictures\n200 g macaroni\n2 tomatoes, guessed\nBoil and toss.\n${content[0]?.text?.split(':\n')[1] ?? ''}`;
             const [, recipe, said = ''] = text.match(/^CURRENT RECIPE:\n([\s\S]*)\n\nTHE COOK SAYS:\n([\s\S]*?)(?:\n\nALWAYS TRUE [\s\S]*)?$/) ?? [];
             const rows = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
             const answer = recipe !== undefined
@@ -62,7 +64,7 @@ export default defineConfig({
             });
           },
         };
-        for (const name of ['tidy', 'ask']) server.middlewares.use(`/api/sage/${name}`, async (req, res, next) => {
+        for (const name of ['tidy', 'ask', 'listen', 'look', 'youtube']) server.middlewares.use(`/api/sage/${name}`, async (req, res, next) => {
           try {
             const fn = (await server.ssrLoadModule(`/functions/api/sage/${name}.ts`)) as typeof import('./functions/api/sage/tidy');
             const chunks: Buffer[] = [];
