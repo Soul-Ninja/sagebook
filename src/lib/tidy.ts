@@ -39,6 +39,7 @@ export function parseTidy(answer: string): TidiedRecipe | null {
   for (const raw of answer.split('\n')) {
     const line = clean(raw.replace(/^\s*#+\s*/, ''), 2000);
     if (!line) continue;
+    if (r.steps.length && /^(?:recipe\W*$|title\s*:)/i.test(line)) break; // the model sometimes writes it all a second time (seen live)
     const [, label, rest = ''] = line.match(/^(title|recipe|serves|servings|prep|cook|riddle|ingredients|method|steps|instructions|equipment|tips?|swaps?|substitutions)\s*:\s*(.*)$/i) ?? [];
     const key = label?.toLowerCase();
     if (key === 'ingredients') list = 'ingredients';

@@ -67,3 +67,9 @@ test('tips from the text are kept, filler is not', () => {
   for (const filler of [' None', '\n- None.', '\n- a tip from the text', '\n- N/A', '']) expect(tips(filler)).toBeUndefined();
   expect(tips('\n- None of the egg should brown.')).toHaveLength(1);
 });
+
+test('a recipe written twice is read once', () => {
+  const once = `${ANSWER}\nSWAPS:\n- oil: ghee`;
+  expect(parseTidy(`${once}\n\nRECIPE\n${once}`)).toEqual(parseTidy(once));
+  expect(parseTidy(`${once}\n${once.slice(0, 60)}`)).toEqual(parseTidy(once));
+});
