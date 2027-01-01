@@ -48,6 +48,16 @@ export function formatQty(qty: number, unit: string | null): { value: number; te
   return snap(qty, QUARTERS); // counts, oz, lb, unknown units, no unit
 }
 
+const METRIC = '(?:[°%]|(?:kg|kilos?|kilograms?|g|gms?|grams?|ml|l|lit(?:er|re)s?|cm|mm|degrees?)\\b)';
+const DECIMAL = new RegExp(`(?<![\\d.])(\\d*)(\\.\\d+)(?![\\d.]|(?:\\s*(?:-|–|to)\\s*[\\d.]+)?\\s*${METRIC})`, 'gi');
+
+/** "0.5 tsp" → "½ tsp" in written text. Metric amounts ("1.5 kg") and odd decimals stay. */
+export const kitchenFractions = (text: string): string =>
+  text.replace(DECIMAL, (all, whole: string, part: string) => {
+    const glyph = KITCHEN.find(([v, g]) => g && Math.abs(v - Number(part)) < 0.007)?.[1];
+    return glyph ? `${Number(whole) || ''}${glyph}` : all;
+  });
+
 /** "1½ cups", "340 g", "2 cloves", "3 eggs" → "3"; null qty → "to taste". */
 export function formatAmount(qty: number | null, unit: string | null): string {
   if (qty === null) return 'to taste';

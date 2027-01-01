@@ -1,5 +1,6 @@
 import { BookmarkPlus, ChefHat, ChevronDown, Info, Minus, MoreVertical, Play, Plus, Timer as TimerIcon } from 'lucide-react';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { StepText } from '@/components/StepText';
 import { Drips, fitWords, Lettering } from '@/components/Lettering';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
@@ -36,6 +37,7 @@ import { usePost } from '@/hooks/useWorld';
 import { useScalerView } from '@/hooks/useScalerView';
 import { clockText } from '@/lib/editor';
 import { factorText, MAX_SERVINGS, MIN_SERVINGS, MODE_INFO, recipeTasteTags, TASTE_LABELS, TASTE_STEPS, type ScaledRow } from '@/lib/scaling';
+import { scaleStep } from '@/lib/steps';
 import { ingredientThreads, type StepRef } from '@/lib/threads';
 import { stickerFor } from '@/lib/stickers';
 import { cn } from '@/lib/utils';
@@ -282,7 +284,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
           <section aria-labelledby="method-heading">
             <h2 id="method-heading" className="display mb-8 text-6xl">Method</h2>
             <div className="space-y-9">
-              <RecipeBlocks recipe={recipe} highlight={selected ? { steps: selectedSteps, name: names.get(selected) ?? '' } : undefined} />
+              <RecipeBlocks recipe={recipe} rows={[...view.scaled.byId.values()]} highlight={selected ? { steps: selectedSteps, name: names.get(selected) ?? '' } : undefined} />
             </div>
           </section>
         </div>
@@ -489,8 +491,8 @@ function IngredientLine({ row, factor, steps, selected, onSelect }: { row: Scale
   );
 }
 
-/** Steps, videos, notes and taste tips in recipe order. `highlight` marks the steps one ingredient is used in. */
-export function RecipeBlocks({ recipe, highlight }: { recipe: Recipe; highlight?: { steps: Set<string>; name: string } }) {
+/** Steps, videos, notes and taste tips in recipe order; `rows` = the scaled ingredients, for the amounts steps name. `highlight` marks the steps one ingredient is used in. */
+export function RecipeBlocks({ recipe, rows = [], highlight }: { recipe: Recipe; rows?: ScaledRow[]; highlight?: { steps: Set<string>; name: string } }) {
   let stepNo = 0;
   return (
     <>
@@ -506,7 +508,7 @@ export function RecipeBlocks({ recipe, highlight }: { recipe: Recipe; highlight?
                   <span data-step-pin={b.id} aria-hidden className={cn('pin-head ml-4', !lit && 'opacity-0')} />
                 </h3>
                 {lit && <span className="changed mb-1.5 w-fit text-sm font-bold">{highlight!.name.split(',')[0]}</span>}
-                <p className="max-w-[62ch] text-lg leading-relaxed whitespace-pre-wrap">{b.text}</p>
+                <p className="max-w-[62ch] text-lg leading-relaxed whitespace-pre-wrap"><StepText text={scaleStep(b.text, rows)} /></p>
                 {b.timerSeconds && <p className="on-ink mt-3 inline-flex w-fit items-center gap-1.5 rounded-md px-2.5 py-1 text-sm font-bold text-sun!"><TimerIcon aria-hidden className="size-4 stroke-[2.8]" /> {clockText(b.timerSeconds)} timer</p>}
               </div>
             );

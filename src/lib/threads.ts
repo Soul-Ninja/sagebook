@@ -1,5 +1,6 @@
-import { lookupCanonical, normalizeName } from '@/engine/canonical';
+import { containsPhrase, normalizeName } from '@/engine/canonical';
 import type { Ingredient, Recipe } from '@/types/recipe';
+import { namesOf } from './steps';
 
 /** Step number (1-based, steps only) and id. */
 export interface StepRef {
@@ -8,14 +9,6 @@ export interface StepRef {
 }
 
 const words = (text: string) => normalizeName(text.replace(/,/g, ' '));
-
-function mentions(stepWords: string[], phrase: string[]): boolean {
-  if (!phrase.length) return false;
-  for (let i = 0; i + phrase.length <= stepWords.length; i++) {
-    if (phrase.every((w, j) => stepWords[i + j] === w)) return true;
-  }
-  return false;
-}
 
 /**
  * Which steps use each ingredient: the ones linked to it in the editor, plus any step whose text
@@ -31,11 +24,10 @@ export function ingredientThreads(recipe: Pick<Recipe, 'blocks'>): Map<string, S
   }
   const threads = new Map<string, StepRef[]>();
   for (const ing of ingredients) {
-    const full = normalizeName(ing.name);
-    const phrases = [full, full.slice(-1), ...(lookupCanonical(ing.name)?.aliases.map(normalizeName) ?? [])];
+    const phrases = namesOf(ing.name);
     threads.set(
       ing.id,
-      steps.filter((s) => s.ids.has(ing.id) || phrases.some((p) => mentions(s.words, p))).map(({ id, number }) => ({ id, number })),
+      steps.filter((s) => s.ids.has(ing.id) || phrases.some((p) => containsPhrase(s.words, p))).map(({ id, number }) => ({ id, number })),
     );
   }
   return threads;

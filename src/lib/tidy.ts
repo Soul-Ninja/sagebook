@@ -1,5 +1,6 @@
 // Reads the Sage's streamed answer (functions/api/sage/tidy.ts) in the browser, so the Function only passes bytes along.
 import type { ImportedRecipe } from '../../functions/api/import';
+import { kitchenFractions } from '@/engine/format';
 import { minutesIn } from './duration';
 
 export interface TidiedRecipe extends ImportedRecipe {
@@ -60,16 +61,16 @@ export function parseTidy(answer: string): TidiedRecipe | null {
       const n = whole(/^\d+$/.test(rest) ? Number(rest) : minutesIn(rest), 10_080);
       if (n) r[`${key}Minutes`] = n;
     } else if (list === 'ingredients' && r.ingredients.length < 100) {
-      const item = line.replace(BULLET, '').slice(0, 300);
+      const item = kitchenFractions(line.replace(BULLET, '')).slice(0, 300);
       if (item) r.ingredients.push(item);
     } else if (list === 'steps' && r.steps.length < 60) {
       const step = line.replace(/^(?:[-•*]\s*)?(?:(?:step\s*)?\d+\s*[.):](?:\s+|$))?/i, '');
-      if (step) r.steps.push(step);
+      if (step) r.steps.push(kitchenFractions(step));
     } else if (list === 'riddle') r.riddle = [r.riddle, line].filter(Boolean).join('\n').slice(0, 280);
     else if (list === 'equipment') r.equipment = [r.equipment, line.replace(BULLET, '')].filter(Boolean).join(', ').slice(0, 500);
     else if ((list === 'tips' || list === 'swaps') && (r[list]?.length ?? 0) < 10) {
       const item = line.replace(BULLET, '');
-      if (item && !FILLER.test(item)) r[list] = [...(r[list] ?? []), item];
+      if (item && !FILLER.test(item)) r[list] = [...(r[list] ?? []), kitchenFractions(item)];
     } else if (!list && !r.title && !/^(?:recipe|part 2)\W*$/i.test(line)) r.title = line.replace(/^[^a-z:]+:\s*(?=\S)/, '').slice(0, 200); // a bare name above the lists, or "FRIED RICE: Fried rice"
   }
   // Servings have their own line; in the name they go wrong as soon as the recipe is scaled.

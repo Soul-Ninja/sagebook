@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { STARTERS } from '@/data/starters';
 import type { Substitute } from '@/data/substitutes';
 import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts } from '@/lib/chat';
-import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, toTidied, type EditorDraft } from '@/lib/editor';
+import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, scaledAmounts, toTidied, type EditorDraft } from '@/lib/editor';
 import { askCookbook, cookbookQuestion, type CookbookAnswer } from '@/lib/cookbook-search';
+import { withoutScaled } from '@/lib/steps';
 import { substitutesFor } from '@/lib/substitutes';
 import type { TidiedRecipe } from '@/lib/tidy';
 import { importFromLink } from '@/services/importer';
@@ -162,9 +163,10 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     const from = Number(now.baseServings);
     if (from === servings) return say({ who: 'sage', text: `It already serves ${servings}.` });
     const change = apply((d) => scaleDraft(d, servings));
-    const steps = stepsWithAmounts(toTidied(now).steps);
+    const rows = scaledAmounts(now, servings);
+    const steps = stepsWithAmounts(toTidied(now).steps.map((s) => withoutScaled(s, rows)));
     const gentle = servings > from && allEditorIngredients(now).some((i) => i.scaleMode === 'dampened' && i.qty !== null);
-    const inSteps = steps.length ? ` ${steps.length === 1 ? 'Step' : 'Steps'} ${steps.join(', ')} still ${steps.length === 1 ? 'names' : 'name'} the old amounts.` : '';
+    const inSteps = steps.length ? ` ${steps.length === 1 ? 'Step' : 'Steps'} ${steps.join(', ')} may still ${steps.length === 1 ? 'name an old amount' : 'name old amounts'}.` : '';
     say({
       who: 'sage',
       text: `Here it is for ${servings}.${gentle ? ' Salt and spices grow more slowly than the rest, so it won’t be over-seasoned.' : ''} Cooking times can shift a little, so go by how it looks.${inSteps}`,

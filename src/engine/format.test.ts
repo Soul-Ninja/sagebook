@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatAmount, formatQty } from './format';
+import { formatAmount, formatQty, kitchenFractions } from './format';
 
 describe('spoons and cups snap to readable fractions', () => {
   test.each([
@@ -80,3 +80,12 @@ describe('edge cases', () => {
     expect(formatAmount(0.97, 'clove')).toBe('1 clove');
   });
 });
+
+test.each([
+  ['0.5 tsp grated ginger', '½ tsp grated ginger'],
+  ['1.25 cups rice, 0.33 cup oil and .75 tsp salt.', '1¼ cups rice, ⅓ cup oil and ¾ tsp salt.'],
+  ['1.5 onions', '1½ onions'],
+  ['0.5 to 1 tsp chilli', '½ to 1 tsp chilli'],
+  ['1.5 kg chicken, 2.5-3 l water, 0.5 cm slices, 1.5g yeast', '1.5 kg chicken, 2.5-3 l water, 0.5 cm slices, 1.5g yeast'],
+  ['0.4 cup, 10.5% fat', '0.4 cup, 10.5% fat'],
+])('kitchenFractions: %s', (from, to) => expect(kitchenFractions(from)).toBe(to));

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { StepText } from '@/components/StepText';
 import { lineDiff } from '@/lib/chat';
 import { estimateMinutes } from '@/lib/duration';
 import type { TidiedRecipe } from '@/lib/tidy';
@@ -48,7 +50,7 @@ export function RecipeSheet({ recipe, live, was }: { recipe: TidiedRecipe; live:
         {steps.map((x, i) => (
           <li key={i} className={cn('grid grid-cols-[2rem_minmax(0,1fr)] text-base', x.old && 'opacity-50')}>
             <span aria-hidden className="display text-2xl leading-none">{x.kind === 'out' ? '' : ++n}</span>
-            <span className="max-w-[60ch]"><Text line={x} /></span>
+            <span className="max-w-[60ch]"><Text line={x}><StepText text={x.text} /></Text></span>
           </li>
         ))}
       </ol>
@@ -71,8 +73,8 @@ const List = ({ lines }: { lines: Line[] }) => (
   </ul>
 );
 
-function Text({ line: { text, kind } }: { line: Line }) {
-  if (kind === 'out') return <del className="text-muted-foreground"><span className="sr-only">Goes: </span>{text}</del>;
-  if (kind === 'in') return <ins className="changed no-underline"><span className="sr-only">New: </span>{text}</ins>;
-  return text;
+function Text({ line: { text, kind }, children = text }: { line: Line; children?: ReactNode }) {
+  if (kind === 'out') return <del className="text-muted-foreground"><span className="sr-only">Goes: </span>{children}</del>;
+  if (kind === 'in') return <ins className="changed no-underline"><span className="sr-only">New: </span>{children}</ins>;
+  return children;
 }

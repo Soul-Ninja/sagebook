@@ -1,6 +1,7 @@
 import { ArrowLeft, Check, X, ChevronLeft, ChevronRight, Minus, MoreVertical, Plus, SunMedium } from 'lucide-react';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { StepText } from '@/components/StepText';
 import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
 import { Sticker } from '@/components/Sticker';
@@ -19,6 +20,7 @@ import { useAlertPermission, useTimers } from '@/hooks/useTimers';
 import { usePrefs } from '@/hooks/usePrefs';
 import { useWakeLock } from '@/hooks/useWakeLock';
 import { useCookable, usePost } from '@/hooks/useWorld';
+import { scaleStep } from '@/lib/steps';
 import { clockText } from '@/lib/editor';
 import { cn } from '@/lib/utils';
 import { WORLD_OPEN } from '@/lib/world';
@@ -227,6 +229,7 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
   const [overview, setOverview] = useState(false);
   const step = s.steps[s.step]!;
   const done = s.progress.done.includes(step.id);
+  const rows = [...byId.values()];
 
   if (overview) {
     return (
@@ -236,7 +239,7 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
             <li key={st.id}>
               <button type="button" onClick={() => { s.goTo(i); setOverview(false); }} className={cn('w-full rounded-lg border-[2.5px] bg-card p-4 text-left', i === s.step ? 'border-sun' : 'border-border')}>
                 <span className="display text-2xl text-sun">Step {i + 1}{s.progress.done.includes(st.id) ? ' · done' : ''}</span>
-                <span className="line-clamp-2 block text-base">{st.text}</span>
+                <span className="line-clamp-2 block text-base"><StepText text={scaleStep(st.text, rows)} /></span>
               </button>
             </li>
           ))}
@@ -264,7 +267,7 @@ function Steps({ recipe, session: s, byId }: { recipe: Recipe; session: ReturnTy
         <h2 key={s.step} className="display text-[3.5em] text-sun" aria-live="polite">Step {s.step + 1} <span className="text-[0.4em] text-muted-foreground">/ {s.steps.length}{done ? ' · done' : ''}</span></h2>
         <Button variant="ghost" className="-mr-2 h-11 underline underline-offset-4" onClick={() => setOverview(true)}>All steps</Button>
       </div>
-      <p className="mt-4 text-[1.5em] leading-snug font-semibold whitespace-pre-wrap">{step.text}</p>
+      <p className="mt-4 text-[1.5em] leading-snug font-semibold whitespace-pre-wrap"><StepText text={scaleStep(step.text, rows)} /></p>
 
       {!!step.ingredientIds?.length && (
         <ul className="note mt-6 space-y-2.5 p-4 text-lg">

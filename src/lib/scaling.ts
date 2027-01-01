@@ -36,6 +36,7 @@ export function recipeTasteTags(r: Pick<Recipe, 'blocks'>): TasteTag[] {
 
 export interface ScaledRow {
   ingredient: Ingredient;
+  qty: number | null; // the amount now, unrounded
   amount: string; // "1¾ tsp", "to taste"
   base: string; // the recipe's own amount, for "Why 1¾ tsp?"
   changed: boolean;
@@ -43,7 +44,8 @@ export interface ScaledRow {
 }
 
 export function scaleIngredient(i: Ingredient, f: number, taste: ScalingProfile): ScaledRow {
-  const amount = formatAmount(scaleQty(i, f, taste), i.unit);
+  const qty = scaleQty(i, f, taste);
+  const amount = formatAmount(qty, i.unit);
   const base = formatAmount(i.qty, i.unit);
   let roundedFrom: string | undefined;
   if (i.scaleMode === 'discrete' && i.qty !== null) {
@@ -51,7 +53,7 @@ export function scaleIngredient(i: Ingredient, f: number, taste: ScalingProfile)
     const { value, text } = formatQty(raw, null);
     if (raw > 0 && !Number.isInteger(value)) roundedFrom = text;
   }
-  return { ingredient: i, amount, base, changed: amount !== base, ...(roundedFrom && { roundedFrom }) };
+  return { ingredient: i, qty, amount, base, changed: amount !== base, ...(roundedFrom && { roundedFrom }) };
 }
 
 export function scaleRecipe(recipe: Recipe, servings: number, taste: ScalingProfile) {

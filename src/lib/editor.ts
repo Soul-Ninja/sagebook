@@ -1,13 +1,14 @@
 // Block editor model (docs/UI-PLAN.md §3): a plain draft object plus pure operations on it.
 // Components render the draft and call these; useRecipeEditor persists it as a device-local draft.
 import { ingredientDefaults } from '@/engine/canonical';
-import { formatAmount } from '@/engine/format';
+import { formatAmount, kitchenFractions } from '@/engine/format';
 import { scaleFactor, scaleQty } from '@/engine/scaler';
 import { parseIngredientLine, UNITS } from '@/engine/units';
 import { recipeDraftSchema } from '@/schemas/recipe';
 import type { Block, Ingredient, Recipe, RecipeDraft, ScaleMode, TasteTag } from '@/types/recipe';
 import type { ImportError, ImportResult } from '../../functions/api/import';
 import { timerIn } from './duration';
+import { scaleStep, type ScaledAmount } from './steps';
 import { ingredientThreads } from './threads';
 import type { TidiedRecipe } from './tidy';
 
@@ -366,18 +367,23 @@ function withNotes(blocks: EditorBlock[], r: TidiedRecipe): EditorBlock[] {
 }
 
 /**
- * The whole draft for another number of people, by the app's own scaler; words in the steps stay.
+ * The whole draft for another number of people, by the app's own scaler, with the amounts the steps name.
  * shortcut: amounts are stored as they read ("1¾ tsp"), so scaling back and forth can drift a little.
  */
 export function scaleDraft(d: EditorDraft, servings: number): EditorDraft {
   const f = scaleFactor(Number(d.baseServings), servings);
+  const rows = scaledAmounts(d, servings);
   const scaled = (i: EditorIngredient): EditorIngredient => {
     if (i.qty === null) return i;
     const line = `${formatAmount(scaleQty(i, f), i.unit)} ${i.name}`;
     return { ...i, line, qty: parseIngredientLine(line).qty };
   };
-  return { ...d, baseServings: String(servings), blocks: d.blocks.map((b) => (b.type === 'ingredient_group' ? { ...b, ingredients: b.ingredients.map(scaled) } : b)) };
+  return { ...d, baseServings: String(servings), blocks: d.blocks.map((b) => (b.type === 'ingredient_group' ? { ...b, ingredients: b.ingredients.map(scaled) } : b.type === 'step' ? { ...b, text: scaleStep(b.text, rows) } : b)) };
 }
+
+/** Each ingredient's amount for another number of people. */
+export const scaledAmounts = (d: EditorDraft, servings: number): ScaledAmount[] =>
+  allEditorIngredients(d).map((i) => ({ ingredient: i, qty: scaleQty(i, scaleFactor(Number(d.baseServings), servings)) }));
 
 /**
  * The Sage's rewritten recipe into the draft, touching only what changed: groups, scaling choices, links and timers of
@@ -459,7 +465,7 @@ export function applyImport(d: EditorDraft, r: Extract<ImportResult, { ok: true 
     blocks.push({ type: 'video_clip', id: uid(), url: `https://youtu.be/${r.video.youtubeId}`, start, end: '' });
   }
   const lines = rec?.ingredients.length ? rec.ingredients : [''];
-  blocks.push({ type: 'ingredient_group', id: uid(), name: 'Ingredients', ingredients: lines.map((l) => ingredientFromLine(l)) });
+  blocks.push({ type: 'ingredient_group', id: uid(), name: 'Ingredients', ingredients: lines.map((l) => ingredientFromLine(kitchenFractions(l))) });
   for (const text of rec?.steps.length ? rec.steps : ['']) blocks.push({ type: 'step', id: uid(), text, ingredientIds: [] });
   const str = (n: number | undefined, fallback: string) => (n === undefined ? fallback : String(n));
   return {

@@ -16,14 +16,14 @@ METHOD:
 test('reads every part of the answer', () => {
   expect(parseTidy(ANSWER)).toEqual({
     title: 'Chicken masala', servings: 2, prepMinutes: 15, cookMinutes: 45, riddle: 'Stir it slow.',
-    ingredients: ['500 g chicken', '1.5 tbsp oil'],
-    steps: ['Wash the chicken.', 'Add 1.5 cups water: cover.'],
+    ingredients: ['500 g chicken', '1½ tbsp oil'],
+    steps: ['Wash the chicken.', 'Add 1½ cups water: cover.'],
   });
 });
 
 test('a half-written answer gives the recipe so far', () => {
   expect(parseTidy('TITLE: Chick')).toBeNull();
-  expect(parseTidy(ANSWER.slice(0, ANSWER.indexOf(' oil')))).toMatchObject({ title: 'Chicken masala', ingredients: ['500 g chicken', '1.5 tbsp'], steps: [] });
+  expect(parseTidy(ANSWER.slice(0, ANSWER.indexOf(' oil')))).toMatchObject({ title: 'Chicken masala', ingredients: ['500 g chicken', '1½ tbsp'], steps: [] });
   expect(parseTidy(ANSWER.slice(0, ANSWER.indexOf(' Add 1.5')))!.steps).toEqual(['Wash the chicken.']);
 });
 
