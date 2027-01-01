@@ -526,6 +526,40 @@ describe('profiles and posts (Phase 5)', () => {
     await assertFails(db().doc('reports/r1_bob').set(report()));
   });
 
+  test('replies: a confirmed cook with a name, ten each, deleted by its writer or the recipe’s cook', async () => {
+    await seedProfile();
+    await publish(google('alice'));
+    const reply = (over: Record<string, unknown> = {}) => ({ authorId: 'bob', text: 'Used jaggery.', createdAt: serverTime(), ...over });
+    const at = (uid: string, id: string) => google(uid).doc(`posts/r1/replies/${id}`);
+    await assertFails(at('bob', 'bob_0').set(reply())); // no cook profile yet
+    await admin('profiles/bob', { displayName: 'Bob', createdAt: past });
+    await assertSucceeds(at('bob', 'bob_0').set(reply()));
+    await assertSucceeds(at('bob', 'bob_9').set(reply({ to: 'bob_0', text: 'x'.repeat(500) })));
+    await assertFails(at('bob', 'bob_0').set(reply({ text: 'changed' }))); // never edited
+    for (const id of ['bob_10', 'bob_x', 'bob', 'carol_1', 'xbob_1', 'bob_1_1']) await assertFails(at('bob', id).set(reply()));
+    for (const over of [{ text: '' }, { text: 'x'.repeat(501) }, { authorId: 'carol' }, { createdAt: past }, { likes: 9 }, { to: 'a/b' }]) await assertFails(at('bob', 'bob_1').set(reply(over)));
+    await assertFails(db('bob').doc('posts/r1/replies/bob_1').set(reply())); // guest
+    await assertFails(unconfirmed('bob').doc('posts/r1/replies/bob_1').set(reply()));
+    await assertSucceeds(db().collection('posts/r1/replies').orderBy('createdAt', 'desc').limit(100).get());
+    await assertFails(at('carol', 'bob_0').delete());
+    await assertSucceeds(at('bob', 'bob_0').delete());
+    await assertSucceeds(at('alice', 'bob_9').delete());
+    await admin('blocked/bob', { at: past });
+    await assertFails(at('bob', 'bob_2').set(reply()));
+    await env.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('blocked/bob').delete());
+    await hide();
+    await assertFails(at('bob', 'bob_2').set(reply()));
+  });
+
+  test('reports can be about one reply, beside one about the recipe', async () => {
+    await seedProfile();
+    await publish(google('alice'));
+    const report = (over: Record<string, unknown> = {}) => ({ postId: 'r1', replyId: 'bob_0', reporterId: 'carol', reason: 'spam', note: '', createdAt: serverTime(), ...over });
+    await assertSucceeds(db('carol').doc('reports/r1_bob_0_carol').set(report()));
+    await assertFails(db('carol').doc('reports/r1_carol').set(report()));
+    await assertFails(db('carol').doc('reports/r1_bob_1_carol').set(report()));
+  });
+
   test('a shared copy must carry its credit', async () => {
     await seedProfile();
     const forkedFrom = { recipeId: 'orig', authorId: 'zoe' };

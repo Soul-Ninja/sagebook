@@ -1,6 +1,10 @@
 // Client-side validation only: never import from functions/ (10 ms CPU ceiling).
 // Types in src/types/recipe.ts stay the source of truth; each `z.ZodType<T>` annotation makes tsc fail if a schema drifts from its type.
 import { z } from 'zod';
+import {
+  REPLY_MAX,
+  type Reply,
+} from '../types/recipe';
 import type {
   Block,
   CookEvent,
@@ -171,6 +175,8 @@ export const postSchema: z.ZodType<Post> = recipeFields
     hidden: z.boolean(),
   })
   .superRefine(stepRefsResolve);
+
+export const replySchema: z.ZodType<Reply> = z.object({ id, authorId: id, text: text(REPLY_MAX), to: id.optional(), createdAt: timestampSchema });
 
 export const cookEventSchema: z.ZodType<CookEvent> = z.object({
   id,

@@ -1,4 +1,5 @@
 // How this device shows and cooks: theme, text size, sounds. Kept in localStorage, never synced.
+import type { RecipeOrder } from '@/lib/home';
 import { KEYS, readLocal, subscribeLocal, writeLocal } from '@/services/device';
 
 export type Theme = 'system' | 'light' | 'dark';
@@ -12,17 +13,35 @@ export interface Prefs {
   keepAwake: boolean; // Cooking Mode holds the screen on
   sound: boolean; // finished timers beep
   vibrate: boolean;
+  /** What a finished timer sounds like. */
+  tone: 'beep' | 'bell' | 'ring';
+  bigSteps: boolean; // Cooking Mode starts with larger text
+  /** The page Sagebook opens on. */
+  start: '/' | '/world' | '/new' | '/cook';
+  order: RecipeOrder;
+  starters: boolean; // the Sagebook kitchen's recipes under the cook's own
   /** Servings a recipe opens at the first time; 0 = as written. */
   servings: number;
   /** Diet, allergies, dislikes: sent with every question to the Sage. */
   aboutCook: string;
 }
 
-export const DEFAULTS: Prefs = { theme: 'system', largeText: false, calm: false, smallSidebar: false, keepAwake: true, sound: true, vibrate: true, servings: 0, aboutCook: '' };
+export const DEFAULTS: Prefs = { theme: 'system', largeText: false, calm: false, smallSidebar: false, keepAwake: true, sound: true, vibrate: true, tone: 'beep', bigSteps: false, start: '/', order: 'recent', starters: true, servings: 0, aboutCook: '' };
 export const ABOUT_MAX = 300;
 
 export const getPrefs = (): Prefs => ({ ...DEFAULTS, ...readLocal<Partial<Prefs>>(KEYS.prefs, {}) });
 export const setPrefs = (patch: Partial<Prefs>) => writeLocal(KEYS.prefs, { ...readLocal<Partial<Prefs>>(KEYS.prefs, {}), ...patch });
+
+/** Back to how Sagebook comes; what the cook wrote about themself stays. */
+export const resetPrefs = () => writeLocal(KEYS.prefs, { aboutCook: getPrefs().aboutCook });
+
+/** Opening the bare address goes to the page the cook chose; going Home later in the same tab doesn't. */
+export function openStartPage(): void {
+  const first = !sessionStorage.getItem('sagebook.opened');
+  sessionStorage.setItem('sagebook.opened', '1');
+  const { start } = getPrefs();
+  if (first && start !== '/' && location.pathname === '/' && !location.search) history.replaceState(null, '', start);
+}
 
 const deviceDark = () => matchMedia('(prefers-color-scheme: dark)');
 export const isDark = (theme: Theme = getPrefs().theme) => (theme === 'system' ? deviceDark().matches : theme === 'dark');

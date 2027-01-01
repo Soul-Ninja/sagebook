@@ -39,6 +39,7 @@ Fill in `.env.local` with your Firebase web app config and Cloudinary preset (ne
 3. Set the Functions **compatibility date** in the Pages project settings to the deploy date (there is no Wrangler config file); review Cloudflare's compatibility-date changes before moving it forward.
 4. **The Sage (Phase 4A, optional):** under the project's **Settings → Bindings** add (a) **Workers AI** with variable name `AI`, and (b) a **KV namespace** with variable name `SAGE_KV` (create one first under **Storage & Databases → KV**, e.g. `sagebook-sage`). Both are free-tier and need no card or API key. Redeploy after adding them. Without them `/api/sage/tidy` answers `not_configured` and the editor says the Sage isn't switched on.
 5. **YouTube descriptions (optional, free, no card):** in [Google Cloud Console](https://console.cloud.google.com/) pick a project (the Firebase one works), enable **YouTube Data API v3** under *APIs & Services → Library*, then *Credentials → Create credentials → API key*. Under *API restrictions* limit the key to YouTube Data API v3; leave *Application restrictions* on None, because Cloudflare's servers have no fixed address. In Cloudflare Pages add it as `YOUTUBE_API_KEY`, type **Secret**, and redeploy. Without it a YouTube link still adds the video and its title.
+   - **Watching videos (optional, free, no card):** create a key in [Google AI Studio](https://aistudio.google.com/apikey) in a project **without billing**, so it can never cost anything; keep it out of the Firebase project. Add it in Cloudflare Pages as `GEMINI_API_KEY`, type **Secret**, and redeploy.
 6. **Do not** add a `public/404.html` file — Cloudflare Pages automatically serves `index.html` for unknown routes (SPA deep-link fallback) only when no `404.html` exists at the root.
 
 ### Opening the World (Phase 5 launch checklist, in this order)
@@ -50,7 +51,7 @@ Fill in `.env.local` with your Firebase web app config and Cloudinary preset (ne
 ### Moderating the World
 1. Firebase console → Project settings → Service accounts → **Generate new private key**. This key can read and change everything in the database: never commit, send or upload it.
 2. Save it as `.sagebook/admin-key.json` in your user folder (or point `SAGEBOOK_ADMIN_KEY` at it).
-3. `npm run moderate` lists open reports; `npm run moderate help` lists the commands (`hide`, `unhide`, `dismiss`, `block`, `unblock`). To try it on the emulator, set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`.
+3. `npm run moderate` lists open reports; `npm run moderate help` lists the commands (`hide`, `unhide`, `dismiss`, `remove` for one reply, `block`, `unblock`). To try it on the emulator, set `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`.
 
 ### Cloudinary
 1. Create an **unsigned upload preset** with fixed dimensions/compression settings so uploads don't rely on on-the-fly URL transformations.

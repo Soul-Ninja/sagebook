@@ -2,10 +2,11 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
 import { watchInstall } from '@/services/install';
-import { watchPrefs } from '@/services/prefs';
+import { openStartPage, watchPrefs } from '@/services/prefs';
 import './index.css';
 
 watchPrefs();
+openStartPage();
 watchInstall();
 
 // Firebase throws at import without config, which would leave a blank page; explain instead.

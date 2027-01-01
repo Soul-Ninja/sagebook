@@ -1,9 +1,9 @@
-import { MoreVertical, Plus, Search } from 'lucide-react';
+import { ArrowLeft, MoreVertical, Plus, Search } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Drips, Lettering } from '@/components/Lettering';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
-import { RecipeCard } from '@/components/RecipeCard';
+import { groundOf, RecipeCard } from '@/components/RecipeCard';
 import { Sticker } from '@/components/Sticker';
 import { feedCloths, STARTERS } from '@/data/starters';
 import {
@@ -29,11 +29,15 @@ import { useUser } from '@/hooks/useAuth';
 import { useRecipes } from '@/hooks/useCookbook';
 import { useCookbooks } from '@/hooks/useCookbooks';
 import { navigate, useRoute } from '@/hooks/useRoute';
-import { emptyKind, visibleRecipes } from '@/lib/home';
+import { usePrefs } from '@/hooks/usePrefs';
+import { emptyKind, liveRecipes, visibleRecipes } from '@/lib/home';
 import type { StickerName } from '@/lib/stickers';
 import { cn } from '@/lib/utils';
 import { createCookbook, deleteCookbook, renameCookbook } from '@/services/recipes';
-import type { Cookbook } from '@/types/recipe';
+import type { Cookbook, Recipe } from '@/types/recipe';
+
+/** Offered when making a cookbook, so nobody starts from a blank name. */
+const IDEAS = ['Breakfast', 'Everyday', 'Sweets', 'Snacks', 'Drinks', 'Festive'];
 
 const CHIP = 'tag inline-flex min-h-11 shrink-0 items-center px-4 font-bold data-[on=true]:text-background';
 const WALL = 'grid gap-x-7 gap-y-11 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-16';
@@ -53,6 +57,37 @@ function Blank({ sticker, title, children }: { sticker: StickerName; title: stri
   );
 }
 
+/** The cook's cookbooks as books on a shelf. Every recipe is in exactly one; the page below shows them all together. */
+function Shelf({ cookbooks, recipes, defaultId }: { cookbooks: Cookbook[]; recipes: Recipe[]; defaultId: string }) {
+  const live = liveRecipes(recipes);
+  const cloths = feedCloths(cookbooks);
+  const BOOK = 'relative flex h-36 w-full flex-col overflow-clip rounded-lg border-[3px] py-3.5 pr-3 pl-8 text-left';
+  return (
+    <section aria-labelledby="shelf" className="mb-12">
+      <h2 id="shelf" className="display text-4xl sm:text-5xl">Cookbooks</h2>
+      <p className="mt-1.5 text-lg text-muted-foreground">Your recipes, in groups. All of them together are below.</p>
+      <ul className="-mx-4 mt-4 flex snap-x gap-4 overflow-x-auto px-4 pt-1 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-4 xl:grid-cols-5">
+        {cookbooks.map((c, i) => {
+          const n = live.filter((r) => r.cookbookId === c.id).length;
+          return (
+            <li key={c.id} className="w-40 shrink-0 snap-start scroll-ml-4 sm:w-auto">
+              <Link href={`/?cookbook=${encodeURIComponent(c.id)}`} title={c.title} data-cloth={cloths[i]} className={cn(BOOK, 'poster border-ink shadow-[4px_4px_0_var(--card-drop)] transition-[translate] duration-150 hover:-translate-y-1 before:absolute before:inset-y-0 before:left-0 before:w-4.5 before:border-r-[3px] before:border-current before:bg-current/15', groundOf(cloths[i]!))}>
+                <span className="display line-clamp-3 text-[1.625rem] wrap-anywhere">{c.title}</span>
+                <span className="mt-auto text-sm font-bold">{n} {n === 1 ? 'recipe' : 'recipes'}{c.id === defaultId && cookbooks.length > 1 && <span className="block font-medium">New ones go here</span>}</span>
+              </Link>
+            </li>
+          );
+        })}
+        <li className="w-40 shrink-0 snap-start scroll-ml-4 sm:w-auto">
+          <Link href="/?newbook" className={cn(BOOK, 'items-center justify-center gap-2 border-dashed border-border pl-3 text-center font-bold transition-colors duration-150 hover:bg-secondary')}>
+            <Plus aria-hidden className="size-7 stroke-[3]" />New cookbook
+          </Link>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 export default function CookbookHome() {
   const user = useUser();
   const { search } = useRoute();
@@ -63,14 +98,16 @@ export default function CookbookHome() {
   const [query, setQuery] = useState('');
   const [quick, setQuick] = useState(false);
   const [makeAhead, setMakeAhead] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [{ order, starters: withStarters }] = usePrefs();
+  const creating = search.has('newbook'); // in the address, so the sidebar's + can open it
+  const stopCreating = () => navigate('/', { replace: true });
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const filters = { query, cookbookId, quick, makeAhead };
-  const visible = visibleRecipes(recipes, filters);
+  const visible = visibleRecipes(recipes, filters, order);
   // The Sagebook kitchen's starter recipes follow the cook's own, under the same search and filters.
-  const starters = cookbookId ? [] : visibleRecipes(STARTERS, filters);
+  const starters = cookbookId || !withStarters ? [] : visibleRecipes(STARTERS, filters);
   const cloths = feedCloths(visible);
   const starterCloths = feedCloths(starters);
   const scope = cookbooks.find((c) => c.id === cookbookId);
@@ -80,13 +117,11 @@ export default function CookbookHome() {
   const scopeHasRecipes = recipes.some((r) => r.cookbookId === cookbookId);
   const deleteBlocked = scopeHasRecipes ? 'Move its recipes to another cookbook first.' : cookbooks.length <= 1 ? "You can't delete your only cookbook." : null;
 
-  const onCreate = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const title = String(new FormData(e.currentTarget).get('title') ?? '').trim();
+  const create = async (title: string) => {
     if (!title) return;
     try {
-      toastCommit(await createCookbook(user.uid, title), `Created cookbook "${title}"`);
-      setCreating(false);
+      toastCommit(await createCookbook(user.uid, title), `Made the cookbook "${title}"`);
+      stopCreating();
     } catch {
       toastError(`Couldn't create "${title}". Try again.`);
     }
@@ -134,7 +169,7 @@ export default function CookbookHome() {
           <h1 tabIndex={-1} className={cn('display relative outline-none', heading.length <= 12 ? 'max-w-[6ch] text-[clamp(4rem,22vw,8rem)] lg:text-[clamp(7rem,13vw,12rem)]' : firstVisit ? 'max-w-[10ch] text-[clamp(3.75rem,18vw,7rem)] lg:text-[clamp(5.5rem,9.5vw,9rem)]' : 'max-w-[14ch] text-[clamp(3.25rem,14vw,6rem)] lg:text-[clamp(4rem,8vw,7rem)]')}>
             <Lettering cut={heading.length <= 26} text={heading} />
           </h1>
-          {firstVisit && <p className="relative mt-9 max-w-md text-xl leading-snug font-semibold">Your cookbook is empty. Add a recipe once, then scale it for any crowd and cook it hands‑free.</p>}
+          {firstVisit && <p className="relative mt-9 max-w-md text-xl leading-snug font-semibold">No recipes yet. Add one once, then scale it for any crowd and cook it hands‑free.</p>}
 
           <div className="relative mt-7 flex flex-wrap items-stretch gap-3">
             <div className="relative min-w-0 flex-1 basis-64 sm:max-w-xl">
@@ -190,33 +225,32 @@ export default function CookbookHome() {
         </section>
       )}
 
-      <div className="mb-10 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-6">
-        <nav aria-label="Cookbooks" className="-mx-4 flex gap-3 overflow-x-auto [scrollbar-width:none] px-5 py-1 sm:-mx-8 sm:px-9 lg:hidden">
-          <Link href="/" aria-current={!cookbookId ? 'page' : undefined} data-on={!cookbookId} className={CHIP}>All</Link>
-          {cookbooks.map((c) => (
-            <Link key={c.id} href={`/?cookbook=${encodeURIComponent(c.id)}`} aria-current={c.id === cookbookId ? 'page' : undefined} data-on={c.id === cookbookId} className={cn(CHIP, 'max-w-[16rem]')} title={c.title}>
-              <span className="truncate">{c.title}</span>
-            </Link>
-          ))}
-          {!creating && <button type="button" className={cn(CHIP, 'gap-1')} onClick={() => setCreating(true)}><Plus aria-hidden className="size-4 stroke-[3]" />New cookbook</button>}
-        </nav>
-        <div role="group" aria-label="Filters" className="flex flex-wrap gap-3 px-1">
+      {creating && (
+        <section aria-labelledby="new-cookbook-title" className="sheet sheet-lift mb-10 p-5 sm:p-7">
+          <h2 id="new-cookbook-title" className="display text-4xl">New cookbook</h2>
+          <p className="mt-2 text-lg">A cookbook groups recipes that belong together. Name your own, or tap one:</p>
+          <ul className="mt-4 flex flex-wrap gap-3">
+            {IDEAS.filter((t) => !cookbooks.some((c) => c.title.trim().toLowerCase() === t.toLowerCase())).map((t) => (
+              <li key={t}><button type="button" className={CHIP} onClick={() => void create(t)}>{t}</button></li>
+            ))}
+          </ul>
+          <form onSubmit={(e) => { e.preventDefault(); void create(String(new FormData(e.currentTarget).get('title') ?? '').trim()); }} className="mt-5 flex flex-wrap gap-3">
+            <label className="sr-only" htmlFor="new-cookbook">Cookbook name</label>
+            <Input id="new-cookbook" name="title" placeholder="Cookbook name" maxLength={120} required autoFocus className="h-12 min-w-0 flex-1 basis-48" />
+            <Button type="submit" className="h-12">Make cookbook</Button>
+            <Button type="button" variant="ghost" className="h-12" onClick={stopCreating}>Cancel</Button>
+          </form>
+        </section>
+      )}
+
+      {!cookbookId && !firstVisit && !creating && <Shelf cookbooks={cookbooks} recipes={recipes} defaultId={`${user.uid}-default`} />}
+
+      <div className="mb-10 flex flex-wrap items-center gap-3 px-1">
+        {cookbookId && <Link href="/" className={cn(CHIP, 'gap-1.5')}><ArrowLeft aria-hidden className="size-4.5 stroke-[3]" />All recipes</Link>}
+        <div role="group" aria-label="Filters" className="flex flex-wrap gap-3">
           <button type="button" aria-pressed={quick} data-on={quick} className={CHIP} onClick={() => setQuick(!quick)}>≤ 30 min</button>
           <button type="button" aria-pressed={makeAhead} data-on={makeAhead} className={CHIP} onClick={() => setMakeAhead(!makeAhead)}>Make-ahead</button>
         </div>
-        {!creating && (
-          <Button variant="ghost" className="ml-auto hidden h-11 lg:inline-flex" onClick={() => setCreating(true)}>
-            <Plus aria-hidden className="stroke-[3]" />New cookbook
-          </Button>
-        )}
-        {creating && (
-          <form onSubmit={onCreate} className="flex w-full flex-wrap gap-3">
-            <label className="sr-only" htmlFor="new-cookbook">New cookbook name</label>
-            <Input id="new-cookbook" name="title" placeholder="Cookbook name" maxLength={120} required autoFocus className="h-12 min-w-0 flex-1 basis-36" />
-            <Button type="submit" className="h-12">Create cookbook</Button>
-            <Button type="button" variant="ghost" className="h-12" onClick={() => setCreating(false)}>Cancel</Button>
-          </form>
-        )}
       </div>
 
       {status === 'error' && (
@@ -261,7 +295,7 @@ export default function CookbookHome() {
         <section aria-labelledby="kitchen-heading" className={cn('bleed on-ink -mb-24 pt-16 pb-28 lg:pt-24', firstVisit ? 'mt-0' : 'mt-24')}>
           <div className="mb-10 lg:mb-14">
             <h2 id="kitchen-heading" className="display text-[clamp(3.5rem,15vw,6rem)] lg:text-[clamp(5rem,8.5vw,8rem)]"><Lettering text="From the Sagebook kitchen" /></h2>
-            <p className="mt-5 max-w-xl text-lg text-muted-foreground">Original recipes to start from. Open one to scale it, or save it to your cookbook and make it yours.</p>
+            <p className="mt-5 max-w-xl text-lg text-muted-foreground">Original recipes to start from. Open one to scale it, or save it to your recipes and make it yours.</p>
           </div>
           <ul className={WALL}>
             {starters.map((r, i) => (

@@ -113,7 +113,7 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   return (
     <div className={cooking ? 'min-h-dvh' : 'flex min-h-dvh flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none lg:pl-(--side)'}>
       {!cooking && (
-        <Sidebar {...status} cookbooks={cookbooks} activeCookbookId={route.search.get('cookbook')} />
+        <Sidebar {...status} user={user} cookbooks={cookbooks} activeCookbookId={route.search.get('cookbook')} />
       )}
       {!cooking && (
         <header className="on-ink sticky top-0 z-30 flex h-14 items-center px-4 sm:px-8 lg:hidden">

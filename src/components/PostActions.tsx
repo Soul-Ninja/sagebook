@@ -1,5 +1,6 @@
-import { BookmarkCheck, BookmarkPlus, ChevronDown, Heart } from 'lucide-react';
-import { useState } from 'react';
+import { BookmarkCheck, BookmarkPlus, ChevronDown, Heart, MessageCircle, Share2 } from 'lucide-react';
+import { useState, type CSSProperties } from 'react';
+import { toast } from 'sonner';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
 import { ReportDialog } from '@/components/ReportDialog';
@@ -43,7 +44,7 @@ export function SaveCopyButton({ post, cookbooks, className }: { post: Post; coo
       </Button>
     );
   }
-  const face = <><BookmarkPlus aria-hidden className="size-5!" />{saving ? 'Saving…' : 'Save to my cookbook'}</>;
+  const face = <><BookmarkPlus aria-hidden className="size-5!" />{saving ? 'Saving…' : 'Save to my recipes'}</>;
   const disabled = saving || status === 'loading' || cookbooks.length === 0;
   if (cookbooks.length <= 1) {
     return <Button variant="outline" className={className} disabled={disabled} aria-busy={saving} onClick={() => onSave(cookbooks[0]!)}>{face}</Button>;
@@ -61,37 +62,62 @@ export function SaveCopyButton({ post, cookbooks, className }: { post: Post; coo
   );
 }
 
-/** Heart, counts and Report. Authors see the counts only; a guest who taps the heart is told how to like. */
-export function LikeBar({ post }: { post: Post }) {
-  const user = useUser();
-  const { liked, likes, saves } = usePostCounts(post.id, user.uid);
-  const [guestNote, setGuestNote] = useState(false);
-  const isAuthor = post.authorId === user.uid;
+const ACTION = 'relative z-10 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-lg font-bold outline-offset-[-2px] transition-colors duration-150 hover:bg-foreground hover:text-background';
 
-  const onToggle = () => {
-    if (!isMember(user)) return setGuestNote(true);
+/**
+ * Like, reply and share, with their counts; on the wall and on the recipe itself. Takes the colours of the poster it is on.
+ * shortcut: four small reads for every poster that loads; keep the counts on the post once Spark's 50,000 a day get close.
+ */
+export function PostBar({ post, onLeave, full = false, className }: { post: Post; onLeave?: () => void; /** On the recipe itself: also how many saved it, and Report. */ full?: boolean; className?: string }) {
+  const user = useUser();
+  const { liked, likes, saves, replies } = usePostCounts(post.id, user.uid);
+  const [bursts, setBursts] = useState(0);
+  const isAuthor = post.authorId === user.uid;
+  const here = `/world/${encodeURIComponent(post.id)}`;
+
+  const onLike = () => {
+    if (!isMember(user)) {
+      onLeave?.();
+      return void toast(user.isAnonymous ? 'Liking needs an account.' : 'Confirm your email to like recipes.', { action: { label: user.isAnonymous ? 'Sign in' : 'My account', onClick: () => navigate(user.isAnonymous ? `/signin?next=${here}` : '/settings#account') } });
+    }
+    if (!liked) setBursts((n) => n + 1);
     // The heart answers at once from the local write, and goes back by itself if the server refuses it.
     setLiked(post.id, user.uid, !liked).catch(() => toastError(liked ? "Couldn't remove your like. Try again." : "Couldn't like this recipe. Try again."));
   };
 
   return (
-    <div className="mt-4">
-      <div className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1">
-        {isAuthor ? (
-          likes !== null && <span className="inline-flex items-center gap-2 font-semibold"><Heart aria-hidden className="size-5" />{people(likes, 'like', 'likes')}</span>
-        ) : (
-          <button type="button" aria-pressed={liked} onClick={onToggle} className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 font-bold underline-offset-4 hover:underline">
+    <div className={cn('flex flex-wrap items-center gap-x-1', className)}>
+      {isAuthor ? (
+        <span className="inline-flex min-h-12 items-center gap-2 px-2.5 text-lg font-bold"><Heart aria-hidden className="size-6 stroke-[2.6]" />{likes ?? 0}<span className="sr-only"> {likes === 1 ? 'like' : 'likes'}</span></span>
+      ) : (
+        <button type="button" aria-pressed={liked} aria-label={`Like ${post.title}`} onClick={onLike} className={ACTION}>
+          <span className="relative">
             <Heart aria-hidden className={cn('size-6 stroke-[2.6] transition-[scale] duration-200 ease-[cubic-bezier(0.2,1.8,0.4,1)]', liked && 'scale-115 fill-current')} />
-            {liked ? 'Liked' : 'Like'}
-            {likes !== null && likes > 0 && <span className="font-normal" aria-live="polite">{people(likes, 'like', 'likes')}</span>}
-          </button>
-        )}
-        {saves !== null && saves > 0 && <span>Saved by {people(saves, 'cook', 'cooks')}</span>}
-        {!isAuthor && <ReportDialog post={post} />}
-      </div>
-      {guestNote && <p role="status" className="text-sm">{user.isAnonymous ? <>Liking needs an account. <Link href={`/signin?next=/world/${encodeURIComponent(post.id)}`} className="inline-flex min-h-11 items-center underline">Sign in or create one</Link></> : <>Confirm your email to like recipes. <Link href="/settings" className="inline-flex min-h-11 items-center underline">Go to your account</Link></>}</p>}
+            {bursts > 0 && <span key={bursts} aria-hidden className="burst">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ '--i': i } as CSSProperties} />)}</span>}
+          </span>
+          <span aria-live="polite">{likes || ''}{likes ? <span className="sr-only"> {likes === 1 ? 'like' : 'likes'}</span> : 'Like'}</span>
+        </button>
+      )}
+      <Link href={`${here}#replies`} onClick={onLeave} className={ACTION}>
+        <MessageCircle aria-hidden className="size-6 stroke-[2.6]" />{replies || ''}{replies ? <span className="sr-only"> {replies === 1 ? 'reply' : 'replies'}</span> : 'Reply'}<span className="sr-only"> to {post.title}</span>
+      </Link>
+      <button type="button" aria-label={`Share ${post.title}`} onClick={() => void share(post)} className={ACTION}><Share2 aria-hidden className="size-5.5 stroke-[2.6]" /><span className={full ? undefined : 'max-xl:sr-only'}>Share</span></button>
+      {full && saves !== null && saves > 0 && <span className="px-2.5">Saved by {people(saves, 'cook', 'cooks')}</span>}
+      {full && !isAuthor && <span className="px-2.5"><ReportDialog post={post} /></span>}
     </div>
   );
+}
+
+/** The device's own share sheet where there is one, or else the link on the clipboard. */
+async function share(post: Post) {
+  const url = `${location.origin}/world/${encodeURIComponent(post.id)}`;
+  try {
+    if (navigator.share) return await navigator.share({ title: post.title, text: `${post.title} by ${post.authorName}`, url });
+    await navigator.clipboard.writeText(url);
+    toast('Link copied. Paste it anywhere.');
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError') toastError("Couldn't share the link. Copy it from the address bar.");
+  }
 }
 
 /** "Based on …" for a recipe saved from another cook. Shown on the copy, and on it again if it is shared. */

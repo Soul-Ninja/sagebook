@@ -587,17 +587,17 @@ The signature component. A recipe without a photo gets a 4:3 poster, never a pla
 - **Checkbox and radio:** 24px, filled with ink when chosen. **Switch:** 48 by 28px, filled with the primary colour when on. **Slider:** a yellow thumb with an ink edge.
 
 ### Navigation
-- **Desktop rail:** black, with the logo, five destinations at 1.125rem bold, cookbooks under a yellow heading, and running timers at the foot. The active item is a sun tag; others turn yellow and slide 4px on hover.
+- **Desktop rail:** black, in three parts. Top: the logo with the shrink button beside it, a rule, then the destinations at 1.0625rem bold (Recipes, World, Add recipe, Cook, Settings). Middle, scrolling by itself: a quiet "Cookbooks" label with a plus, and each cookbook with its number of recipes. Foot: running timers, for guests one yellow-edged card about keeping recipes safe, and the account row (picture, name, menu). The active item is a sun tag; the active cookbook is yellow on a lighter black.
 - **Phone tabs:** black with a 3px sun top edge and an icon over a label. The active icon sits on a tilted sun sticker popping out of the bar, and its label is yellow.
 - **Footer:** one quiet sun row: the name in small cut lettering and the few links the navigation lacks. The editor, share and World pages leave it out. The large footer (invitation, link columns, giant name) is saved for the landing page: commit `ed92cd6`, `src/components/shell/Footer.tsx`.
 - **Sage icon** (Add recipe): our own drawing, a leaf of sage with a spark at its tip.
 - **World icon:** our own drawing, a globe with a bite taken out of it, on lucide's grid and stroke.
-- **Sidebar sizes:** 16rem with labels, or a 5.25rem strip of icons (cookbooks become letter tiles, timers their countdown). The button at its foot switches; the choice is kept on the device (`--side`, `smallSidebar`). Every icon keeps its name for screen readers and as a tooltip.
+- **Sidebar sizes:** 16rem with labels, or a 5.25rem strip of icons (cookbooks become letter tiles, timers their countdown, the account its picture). The button sits beside the logo, or under the mark in the strip; the choice is kept on the device (`--side`, `smallSidebar`). Every icon keeps its name for screen readers and as a tooltip.
 
 ### The Sage's Panel
 A black panel with a 3px sun border, 6px corners and a triangular speech tail at the lower left, open to the panel. It holds the servings scaler and the recipe tidy-up. A proposed change shows on the recipe sheet as one list, old lines struck through in muted text and new ones under the highlighter, with Keep and Discard above it. Its heading is yellow display type; it states one worked example in yellow, then the reason in muted text. The per-ingredient "why" popover uses the same black and yellow.
 
-**The Sage's display** is a 7 by 7 grid of lights (`SageDots`): a spark beside its heading that glimmers now and then, a pencil on "Write it by hand", an arrow on Send. While it works, the unlit lights show too and the pattern says what it is doing: rings spreading (thinking), a sweep (opening a link), lines filling (writing the recipe), with a light running through the words. No glow and no gradient text. Its box holds the words and the Send button together, with suggestions under it. On an empty page the panel stands alone in the middle, centred, with one short line of intro and "Write it by hand" below; the recipe sheet joins it when there is something on it.
+**The Sage's display** is a 7 by 7 grid of lights (`SageDots`): a spark beside its heading that glimmers now and then, a pencil on "Write it by hand", an arrow on Send, a plus on Add file (only while the page is empty). While it works, the unlit lights show too and the pattern says what it is doing: rings spreading (thinking), a sweep (opening a link), lines filling (writing the recipe), with a light running through the words. No glow and no gradient text. Its box holds the words and the Send button together, with suggestions under it (one sideways row on phones). On an empty page the panel stands alone in the middle, centred, with one short line of intro and "Write it by hand" below; the recipe sheet joins it when there is something on it.
 
 ### The Tile Kitchen
 On Add and Edit recipe a carrot, a fish, a chilli and a drumstick made of small lettered tiles (½, ¼, g, °) swim round the work, behind every panel (`TileKitchen`, shapes in `src/lib/swim.ts`). Tiles stay on their grid and light up as the body passes; each takes the colours of the ground it is over, so a carrot changes as it leaves the paint. All four swim while the page is empty or the Sage is busy, when they also speed up; otherwise only the one by the title stays. A question sends out a ring of tiles. Phones get the one by the title. With reduced motion or Less movement they hold still.
@@ -608,6 +608,12 @@ The same swimmers keep the sign-in card company, and speed up while it signs you
 - **World, desktop:** an ink title field, taller than the others, with a globe of the same lettered tiles rising behind its lower edge and turning (`TileGlobe`, map in `src/lib/globe.ts`): yellow land, dots for sea. Below it a wall of posters, two across from 1024px and three from 1280px; the newest takes two places. The last place is the reader's own, a dashed "Your turn" that fills whatever is left of the row, so a wall of one recipe is still a full wall.
 - **World, phone:** one recipe a screen, as before, and "Your turn" as the last one. No title field, so no globe.
 - **Sign-in:** one centred sheet hung over the drips, with Sign in and Create account as its two black and yellow tabs. Google first, then email. Google's mark keeps its own colours, as its rules ask; it is the only other hue in the app.
+
+- **Likes, replies, share** (`PostBar`): one row on every World poster and under a shared recipe's title, in the poster's own colours; the one under the pointer inverts. A like throws off ten small tiles. The word shows until there is a number.
+- **Replies** (`Replies`): a black field closing the recipe, with yellow lettering. Answers hang from a yellow thread. The cook who made the recipe carries a yellow "Made this recipe".
+
+### Cookbooks
+"Recipes" is everything the cook has; a cookbook is a group inside it, and every recipe is in exactly one. On All recipes they stand on a shelf as books: a poster ground with a darker spine, the name, the count, and "New ones go here" on the default one. A dashed book makes a new one and offers names (Breakfast, Sweets, Festive). The shelf slides sideways on phones.
 
 ### Ingredients and Threads
 - **Changed amount:** a yellow highlighter mark with the old amount struck through beside it. A small bordered chip names any non-linear scale mode.

@@ -1,6 +1,6 @@
 // Kitchen World (Phase 5): what a published recipe shows to strangers. Pure; writes are in services/world.ts.
 import { starterCopy } from '@/data/starters';
-import type { Post, PublishLimit, Recipe, RecipeDraft, RecipeSource } from '@/types/recipe';
+import type { Post, PublishLimit, Recipe, RecipeDraft, RecipeSource, Reply } from '@/types/recipe';
 
 /** Public address on the Terms and Privacy pages. */
 export const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL ?? '';
@@ -65,4 +65,34 @@ export function adaptedFrom(source: RecipeSource): { site: string; url: string }
   } catch {
     return null;
   }
+}
+
+/** Newest-first replies as conversations, newest first. An answer whose start is gone, or not loaded, stands by itself. */
+export function threadsOf(replies: Reply[]): { reply: Reply; answers: Reply[] }[] {
+  const byId = new Map(replies.map((r) => [r.id, r]));
+  const startOf = (r: Reply): Reply => {
+    const seen = new Set<string>();
+    for (let up = r.to && byId.get(r.to); up && !seen.has(r.id); up = r.to && byId.get(r.to)) {
+      seen.add(r.id); // strangers write these: two that answer each other must not loop
+      r = up;
+    }
+    return r;
+  };
+  const threads = new Map<string, { reply: Reply; answers: Reply[] }>();
+  for (const r of replies) if (startOf(r) === r) threads.set(r.id, { reply: r, answers: [] });
+  for (const r of replies.toReversed()) {
+    if (threads.has(r.id)) continue;
+    const start = threads.get(startOf(r).id);
+    if (start) start.answers.push(r);
+    else threads.set(r.id, { reply: r, answers: [] });
+  }
+  return [...threads.values()];
+}
+
+const AGES: [seconds: number, unit: Intl.RelativeTimeFormatUnit][] = [[31_536_000, 'year'], [2_592_000, 'month'], [604_800, 'week'], [86_400, 'day'], [3600, 'hour'], [60, 'minute']];
+/** "3 hours ago". */
+export function ago(seconds: number, now = Date.now()): string {
+  const age = now / 1000 - seconds;
+  const [size, unit] = AGES.find(([s]) => age >= s) ?? [];
+  return size && unit ? new Intl.RelativeTimeFormat('en', { numeric: 'auto' }).format(-Math.floor(age / size), unit) : 'just now';
 }

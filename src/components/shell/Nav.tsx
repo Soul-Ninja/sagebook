@@ -1,9 +1,17 @@
-import { BookOpen, ChefHat, PanelLeftClose, PanelLeftOpen, Settings, UserRound } from 'lucide-react';
+import { BookOpen, ChefHat, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Plus, Settings, UserRound } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import { SageIcon, WorldIcon } from '@/components/shell/icons';
 import { Logo, LogoMark } from '@/components/shell/Logo';
 import { usePrefs } from '@/hooks/usePrefs';
 import { Link } from '@/components/Link';
+import { CookAvatar } from '@/components/CookProfile';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useRecipes } from '@/hooks/useCookbook';
+import { useProfile } from '@/hooks/useProfile';
+import { liveRecipes } from '@/lib/home';
+import { thumbUrl } from '@/lib/world';
+import type { User } from 'firebase/auth';
 import { TimersTray } from '@/components/shell/Timers';
 import type { RouteName } from '@/hooks/useRoute';
 import { cn } from '@/lib/utils';
@@ -18,7 +26,7 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/', label: 'Cookbook', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
+  { href: '/', label: 'Recipes', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
   ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: WorldIcon, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
   { href: '/new', label: 'Add recipe', icon: SageIcon, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
@@ -87,28 +95,31 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
   );
 }
 
-/** ≥ 1024 px: destinations, then cookbooks as links, then the running-timers tray. Shrinks to a strip of icons and back. */
-export function Sidebar({
-  route,
-  timerCount,
-  claimNudge,
-  guest,
-  cookbooks,
-  activeCookbookId,
-}: NavStatus & { cookbooks: Cookbook[]; activeCookbookId: string | null }) {
+/**
+ * ≥ 1024 px, three parts: name and destinations stay at the top, cookbooks scroll in the middle, timers and the cook's
+ * account stay at the foot. Shrinks to a strip of icons and back.
+ */
+export function Sidebar({ user, route, timerCount, claimNudge, guest, cookbooks, activeCookbookId }: NavStatus & { user: User; cookbooks: Cookbook[]; activeCookbookId: string | null }) {
   const [{ smallSidebar: small }, setPrefs] = usePrefs();
+  const { recipes } = useRecipes(user.uid);
+  const live = liveRecipes(recipes);
   const Panel = small ? PanelLeftOpen : PanelLeftClose;
+  const toggle = small ? 'Open the sidebar' : 'Shrink the sidebar';
   return (
-    <aside id="sidebar" className={cn('on-ink fixed inset-y-0 left-0 z-40 hidden w-(--side) flex-col gap-7 overflow-x-hidden overflow-y-auto py-5 whitespace-nowrap transition-[width] duration-200 ease-out [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin] motion-reduce:transition-none lg:flex', small ? 'px-3' : 'px-5')}>
-      <p className={cn('pt-3 pb-1 text-[2.25rem] leading-none', small ? 'flex justify-center' : 'px-1')}>
-        <Link href="/" className="inline-block rounded-md transition-[rotate] duration-200 hover:-rotate-2">
+    <aside id="sidebar" className={cn('on-ink fixed inset-y-0 left-0 z-40 hidden w-(--side) flex-col overflow-x-hidden whitespace-nowrap transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex', small ? 'px-3' : 'px-4')}>
+      <div className={cn('flex shrink-0 items-center border-b-[3px] border-line', small ? 'flex-col gap-1 pt-4 pb-3' : 'justify-between gap-2 py-4 pl-1')}>
+        <Link href="/" className="inline-block rounded-md text-[2rem] leading-none transition-[rotate] duration-200 hover:-rotate-2">
           {small ? <><LogoMark className="size-11" /><span className="sr-only">Sagebook</span></> : <Logo />}
         </Link>
-      </p>
-      <nav aria-label="Main">
-        <ul className="flex flex-col gap-1.5">
+        <button type="button" onClick={() => setPrefs({ smallSidebar: !small })} aria-expanded={!small} aria-controls="sidebar" aria-label={toggle} title={toggle} className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground outline-offset-[-4px] transition-colors duration-150 hover:bg-secondary hover:text-sun">
+          <Panel aria-hidden className="size-5.5" strokeWidth={2.2} />
+        </button>
+      </div>
+
+      <nav aria-label="Main" className="shrink-0 pt-4">
+        <ul className="flex flex-col gap-1">
           {NAV.map((item) => {
-            const active = item.routes.includes(route);
+            const active = item.routes.includes(route) && !(route === 'home' && activeCookbookId);
             return (
               <li key={item.href}>
                 <Link
@@ -116,13 +127,14 @@ export function Sidebar({
                   title={small ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative flex min-h-12 items-center text-lg font-bold',
+                    'relative flex min-h-11.5 items-center text-[1.0625rem] font-bold',
                     small ? 'justify-center' : 'gap-3 px-4',
                     active ? 'tag text-ink [--tag-edge:var(--sun)] [--tag:var(--sun)]' : cn('transition-[translate,color] duration-150 hover:text-sun', !small && 'hover:translate-x-1'),
                   )}
                 >
                   <item.icon aria-hidden className={small ? 'size-6' : 'size-5.5'} strokeWidth={active ? 2.8 : 2.2} />
                   <span className={small ? 'sr-only' : 'flex-1'}>{item.label}</span>
+                  {item.href === '/' && !small && live.length > 0 && <Count n={live.length} className={active ? 'text-ink' : undefined} />}
                   <span className={small ? 'absolute top-0.5 right-1' : 'contents'}><Marker item={item} timerCount={timerCount} claimNudge={claimNudge} /></span>
                 </Link>
               </li>
@@ -131,54 +143,80 @@ export function Sidebar({
         </ul>
       </nav>
 
-      {cookbooks.length > 0 && (
-        <nav aria-labelledby="sidebar-cookbooks">
-          <h2 id="sidebar-cookbooks" className={cn('display border-t-[3px] border-line text-2xl text-sun', small ? 'pt-4 text-[0px]' : 'px-3 pt-5 pb-2')}>
-            Cookbooks
-          </h2>
-          <ul className={cn('flex flex-col gap-1', small && 'items-center gap-2')}>
-            {cookbooks.map((c) => {
-              const active = route === 'home' && activeCookbookId === c.id;
-              return (
-                <li key={c.id} className="max-w-full">
-                  <Link
-                    href={`/?cookbook=${encodeURIComponent(c.id)}`}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'min-h-11 rounded-md border-2',
-                      small ? 'display flex w-11 items-center justify-center pt-1 text-2xl' : 'block truncate px-3 py-2 font-semibold',
-                      active ? 'border-sun text-sun' : small ? 'border-border hover:border-sun hover:text-sun' : 'border-transparent hover:border-border',
-                    )}
-                    title={c.title}
-                  >
-                    {small ? <><span aria-hidden>{[...c.title.trim()][0]}</span><span className="sr-only">{c.title}</span></> : c.title}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      )}
+      <nav aria-labelledby="sidebar-cookbooks" className="mt-5 flex min-h-0 flex-1 flex-col">
+        <div className={cn('flex shrink-0 items-center justify-between', small ? 'border-t-[3px] border-line pt-3' : 'pl-4')}>
+          <h2 id="sidebar-cookbooks" className={small ? 'sr-only' : 'text-base font-semibold text-muted-foreground'}>Cookbooks</h2>
+          {!small && <Link href="/?newbook" aria-label="New cookbook" title="New cookbook" className="flex size-11 items-center justify-center rounded-lg outline-offset-[-4px] transition-colors duration-150 hover:bg-secondary hover:text-sun"><Plus aria-hidden className="size-5" strokeWidth={2.6} /></Link>}
+        </div>
+        <ul className={cn('flex min-h-0 flex-col gap-0.5 overflow-y-auto pb-3 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]', small && 'items-center gap-2')}>
+          {cookbooks.map((c) => {
+            const active = route === 'home' && activeCookbookId === c.id;
+            const count = live.filter((r) => r.cookbookId === c.id).length;
+            return (
+              <li key={c.id} className="max-w-full shrink-0">
+                <Link
+                  href={`/?cookbook=${encodeURIComponent(c.id)}`}
+                  aria-current={active ? 'page' : undefined}
+                  title={c.title}
+                  className={cn(
+                    'flex min-h-11 items-center rounded-md outline-offset-[-3px]',
+                    small ? 'display w-11 justify-center border-2 pt-1 text-2xl' : 'gap-3 px-4 font-semibold',
+                    active ? 'border-sun bg-secondary text-sun' : 'border-border transition-colors duration-150 hover:bg-secondary hover:text-sun',
+                  )}
+                >
+                  {small ? <><span aria-hidden>{[...c.title.trim()][0]}</span><span className="sr-only">{c.title}</span></> : <><span className="min-w-0 flex-1 truncate">{c.title}</span><Count n={count} /></>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
 
-      <div className="mt-auto flex flex-col gap-5">
+      <div className={cn('flex shrink-0 flex-col pb-3', small ? 'gap-3' : 'gap-4')}>
         <TimersTray small={small} />
-        {guest && (
-          <Link href="/signin" title={small ? 'Sign in' : undefined} className={cn('slab flex min-h-12 items-center rounded-lg bg-sun text-lg font-bold text-ink', small ? 'justify-center' : 'gap-3 px-4')}>
-            <UserRound aria-hidden className={small ? 'size-6' : 'size-5.5'} strokeWidth={2.6} /><span className={small ? 'sr-only' : undefined}>Sign in</span>
-          </Link>
+        {guest && !small && (
+          <div className="rounded-lg border-[2.5px] border-sun bg-card p-4 whitespace-normal">
+            <p className="display text-2xl text-sun">Keep your recipes safe</p>
+            <p className="mt-1.5 text-[0.9375rem] leading-snug text-muted-foreground">They're only on this device for now.</p>
+            <Button asChild className="mt-3 h-11 w-full"><Link href="/signin?new">Create account</Link></Button>
+          </div>
         )}
-        <button
-          type="button"
-          onClick={() => setPrefs({ smallSidebar: !small })}
-          aria-expanded={!small}
-          aria-controls="sidebar"
-          title={small ? 'Open the sidebar' : undefined}
-          className={cn('flex min-h-12 cursor-pointer items-center border-t-[3px] border-line pt-3 text-lg font-bold outline-offset-[-4px] transition-colors duration-150 hover:text-sun', small ? 'justify-center' : 'gap-3 px-4')}
-        >
-          <Panel aria-hidden className={small ? 'size-6' : 'size-5.5'} strokeWidth={2.2} />
-          <span className={small ? 'sr-only' : undefined}>{small ? 'Open the sidebar' : 'Shrink sidebar'}</span>
-        </button>
+        <div className="border-t-[3px] border-line pt-3">{guest ? <GuestRow small={small} /> : <AccountMenu user={user} small={small} />}</div>
       </div>
     </aside>
+  );
+}
+
+const Count = ({ n, className }: { n: number; className?: string }) => <span className={cn('tabular text-sm font-bold text-muted-foreground', className)}>{n}<span className="sr-only"> {n === 1 ? 'recipe' : 'recipes'}</span></span>;
+
+const ACCOUNT_ROW = 'flex min-h-13 w-full cursor-pointer items-center rounded-lg text-left outline-offset-[-3px] transition-colors duration-150 hover:bg-secondary';
+const rowSpace = (small: boolean) => (small ? 'justify-center' : 'gap-3 px-2');
+
+const GuestRow = ({ small }: { small: boolean }) => (
+  <Link href="/signin" title={small ? 'Sign in' : undefined} className={cn(ACCOUNT_ROW, rowSpace(small))}>
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg border-[2.5px] border-border"><UserRound aria-hidden className="size-5" strokeWidth={2.6} /></span>
+    <span className={small ? 'sr-only' : 'min-w-0 flex-1'}><span className="block font-bold">Sign in</span><span className="block text-sm text-muted-foreground">You're a guest</span></span>
+  </Link>
+);
+
+/** Who is signed in, and what belongs to them. */
+function AccountMenu({ user, small }: { user: User; small: boolean }) {
+  const { profile } = useProfile(user.uid);
+  const name = profile?.displayName ?? user.displayName ?? user.email?.split('@')[0] ?? 'Your account';
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={cn(ACCOUNT_ROW, 'aria-expanded:bg-secondary', rowSpace(small))} title={small ? name : undefined}>
+        <CookAvatar name={name} photoUrl={profile?.photoUrl && thumbUrl(profile.photoUrl, 200)} className="size-10" />
+        <span className={small ? 'sr-only' : 'min-w-0 flex-1'}><span className="block truncate font-bold">{name}</span><span className="block truncate text-sm text-muted-foreground">{profile ? 'Cook profile' : 'Your account'}</span></span>
+        {!small && <ChevronsUpDown aria-hidden className="size-5 shrink-0 text-muted-foreground" />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" className="min-w-56">
+        {WORLD_OPEN && profile && <DropdownMenuItem asChild><Link href={`/u/${encodeURIComponent(user.uid)}`}>See my cook page</Link></DropdownMenuItem>}
+        {WORLD_OPEN && <DropdownMenuItem asChild><Link href="/settings#profile">{profile ? 'Edit my cook profile' : 'Make a cook profile'}</Link></DropdownMenuItem>}
+        <DropdownMenuItem asChild><Link href="/deleted">Deleted recipes</Link></DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild><Link href="/settings#account">Account and sign out</Link></DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

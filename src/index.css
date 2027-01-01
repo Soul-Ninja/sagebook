@@ -335,6 +335,12 @@ html[data-theme='dark'] .band > .drips { color: var(--sun); }
 .sticker-cut [data-shade] { display: none; }
 .poster-link:hover .sticker { rotate: -9deg; scale: 1.07; }
 
+/* A like throws off a handful of tiles. */
+.burst { position: absolute; inset: 50% auto auto 50%; }
+.burst i { position: absolute; width: 7px; height: 7px; margin: -3.5px; background: currentColor; opacity: 0; animation: burst 520ms cubic-bezier(0.15, 0.9, 0.3, 1); rotate: calc(var(--i) * 36deg); }
+.burst i:nth-child(odd) { width: 5px; height: 5px; animation-duration: 640ms; }
+@keyframes burst { from { translate: 0 0; transform: translateY(-10px); opacity: 1; } 60% { opacity: 1; } to { transform: translateY(-34px) scale(0.3); opacity: 0; } }
+
 /* Paint drips run a little further as their edge scrolls up the screen. */
 .drips { transform-origin: top; }
 @supports (animation-timeline: view()) {
@@ -471,7 +477,7 @@ html[data-theme='dark'] .band > .drips { color: var(--sun); }
 
 @media (prefers-reduced-motion: reduce) {
   .thread-path { animation: none; stroke-dashoffset: 0; }
-  .lettering-cut, .changed { animation: none; }
+  .lettering-cut, .changed, .burst i { animation: none; }
   .poster-card, .sticker, .slab, .tag { transition: none; }
   .poster-link:hover .poster-card, .slab:hover, .tag:hover { translate: none; }
   .poster-link:hover .sticker { rotate: none; scale: none; }

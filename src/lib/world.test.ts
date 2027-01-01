@@ -2,7 +2,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { STARTERS, starterCopy } from '@/data/starters';
 import { postSchema } from '@/schemas/recipe';
 import { recipeDraftSchema } from '@/schemas/recipe';
-import { adaptedFrom, forkCopy, nextPublish, postSnapshot, thumbUrl } from './world';
+import type { Reply } from '@/types/recipe';
+import { adaptedFrom, ago, forkCopy, nextPublish, postSnapshot, threadsOf, thumbUrl } from './world';
 
 describe('postSnapshot', () => {
   const recipe = { ...starterCopy(STARTERS[0]!, 'r1', 'u1', 'secret-cookbook'), forkedFrom: { recipeId: 'x', authorId: 'y' } };
@@ -85,5 +86,23 @@ describe('WORLD_OPEN', () => {
     expect(await openWith({ VITE_WORLD_OPEN: 'true', VITE_CONTACT_EMAIL: '' })).toBe(false);
     expect(await openWith({ VITE_WORLD_OPEN: 'false', VITE_CONTACT_EMAIL: 'hi@example.com' })).toBe(false);
     expect(await openWith({ VITE_WORLD_OPEN: 'true', VITE_CONTACT_EMAIL: 'hi@example.com' })).toBe(true);
+  });
+});
+
+describe('replies', () => {
+  const reply = (id: string, seconds: number, to?: string): Reply => ({ id, authorId: 'a', text: id, createdAt: { seconds, nanoseconds: 0 } as Reply['createdAt'], ...(to && { to }) });
+  const shape = (...newestFirst: Reply[]) => threadsOf(newestFirst).map((t) => [t.reply.id, ...t.answers.map((a) => a.id)]);
+
+  test('conversations newest first, answers oldest first, an answer to an answer in the same one', () => {
+    expect(shape(reply('d', 4, 'c'), reply('c', 3, 'a'), reply('b', 2), reply('a', 1))).toEqual([['b'], ['a', 'c', 'd']]);
+  });
+  test('an answer to a deleted reply still shows, and a made-up circle does not hang', () => {
+    expect(shape(reply('b', 2, 'gone'))).toEqual([['b']]);
+    expect(shape(reply('b', 2, 'a'), reply('a', 1, 'b')).flat().sort()).toEqual(['a', 'b']);
+    expect(shape(reply('a', 1, 'a'))).toEqual([['a']]);
+  });
+  test('ago', () => {
+    const now = 1_000_000_000_000;
+    expect([5, 60, 7300, 86_400, 2_000_000].map((s) => ago(now / 1000 - s, now))).toEqual(['just now', '1 minute ago', '2 hours ago', 'yesterday', '3 weeks ago']);
   });
 });

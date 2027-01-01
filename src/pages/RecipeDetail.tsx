@@ -4,7 +4,8 @@ import { Drips, fitWords, Lettering } from '@/components/Lettering';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
-import { ForkCredit, LikeBar, SaveCopyButton } from '@/components/PostActions';
+import { ForkCredit, PostBar, SaveCopyButton } from '@/components/PostActions';
+import { Replies } from '@/components/Replies';
 import { groundOf, MetaLine } from '@/components/RecipeCard';
 import { WorldIcon } from '@/components/shell/icons';
 import { LogoMark } from '@/components/shell/Logo';
@@ -83,7 +84,7 @@ function NotFound() {
   return (
     <>
       <PageTitle sticker="core">Recipe not found</PageTitle>
-      <Button asChild className="h-12 justify-self-start px-6"><Link href="/">Go to your cookbook</Link></Button>
+      <Button asChild className="h-12 justify-self-start px-6"><Link href="/">Go to your recipes</Link></Button>
     </>
   );
 }
@@ -191,7 +192,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
   );
   const action = starter ? (
     <Button className="h-14 w-full px-8 text-lg sm:w-auto" disabled={saving} onClick={onSaveStarter}>
-      <BookmarkPlus aria-hidden className="size-5!" />{saving ? 'Saving…' : 'Save to my cookbook'}
+      <BookmarkPlus aria-hidden className="size-5!" />{saving ? 'Saving…' : 'Save to my recipes'}
     </Button>
   ) : !recipe.deleted ? (
     <Button asChild className="h-14 w-full px-8 text-lg sm:w-auto">
@@ -216,7 +217,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
             {origin && <p className="mt-2">Adapted from <a href={origin.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline wrap-anywhere">{origin.site}</a></p>}
             {recipe.forkedFrom && <ForkCredit from={recipe.forkedFrom} className="mt-2" />}
             {post && <Byline post={post} className="mt-3 max-w-full" />}
-            {post && isAuthor && <p className="mt-1"><Link href={href} className="inline-flex min-h-11 items-center font-semibold underline">This is yours. Open it in your cookbook</Link></p>}
+            {post && isAuthor && <p className="mt-1"><Link href={href} className="inline-flex min-h-11 items-center font-semibold underline">This is yours. Open it in your recipes</Link></p>}
             {recipe.published && WORLD_OPEN && (
               <p className="mt-1">
                 <Link href={`/world/${encodeURIComponent(recipe.id)}`} className="inline-flex min-h-11 items-center gap-1.5 font-bold hover:underline"><WorldIcon aria-hidden className="size-5" />Shared with the world</Link>
@@ -229,7 +230,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
                 {post && !isAuthor && <SaveCopyButton post={post} cookbooks={cookbooks} className="h-14 w-full px-6 text-lg sm:w-auto" />}
               </div>
             )}
-            {post && <LikeBar post={post} />}
+            {post && <PostBar post={post} full className="mt-5 -ml-2.5" />}
             {starter && <p className="mt-4 text-muted-foreground">Saving makes your own copy to edit and cook hands‑free.</p>}
           </div>
           {poster
@@ -286,6 +287,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
           </section>
         </div>
       </ThreadBoard>
+      {post && !post.hidden && <Replies post={post} />}
     </article>
   );
 }

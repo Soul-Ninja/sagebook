@@ -71,3 +71,12 @@ test('totalMinutes adds up the steps when no time is stated; unknown is not quic
   expect(totalMinutes(recipe('Dal', { prepMinutes: 5, cookMinutes: 20 }))).toEqual({ minutes: 25, about: false });
   expect(visibleRecipes([chai, plain], { ...NO_FILTERS, quick: true })).toEqual([chai]);
 });
+
+test('recipes in the order the cook chose; no known time goes last', () => {
+  const at = (title: string, seconds: number, cookMinutes: number) => recipe(title, { updatedAt: { seconds, nanoseconds: 0 } as Recipe['updatedAt'], prepMinutes: 0, cookMinutes });
+  const all = [at('Chai', 1, 5), at('Aloo', 3, 0), at('Biryani', 2, 90)];
+  const order = (by?: Parameters<typeof visibleRecipes>[2]) => visibleRecipes(all, NO_FILTERS, by).map((r) => r.title);
+  expect(order()).toEqual(['Aloo', 'Biryani', 'Chai']);
+  expect(order('az')).toEqual(['Aloo', 'Biryani', 'Chai']);
+  expect(order('quickest')).toEqual(['Chai', 'Biryani', 'Aloo']);
+});

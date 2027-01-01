@@ -89,10 +89,10 @@ describe('askCookbook', () => {
   });
 
   test('says so when nothing fits, and falls back to the starters', () => {
-    expect(ask('what can I make with cheese?', [soup], { id: soup.id, ingredients: [] }).text).toBe('Nothing else in your cookbook with cheese yet.');
-    expect(ask('what can I make with tofu?')).toEqual({ text: 'Nothing in your cookbook with tofu yet.', found: [], write: 'Write a recipe with tofu.' });
+    expect(ask('what can I make with cheese?', [soup], { id: soup.id, ingredients: [] }).text).toBe('Nothing else in your recipes with cheese yet.');
+    expect(ask('what can I make with tofu?')).toEqual({ text: 'Nothing in your recipes with tofu yet.', found: [], write: 'Write a recipe with tofu.' });
     const r = askCookbook(cookbookQuestion('what can I make with lentils?')!, [], STARTERS, nothing);
-    expect(r.text).toBe('Nothing in your cookbook with lentils yet, but the Sagebook kitchen has:');
+    expect(r.text).toBe('Nothing in your recipes with lentils yet, but the Sagebook kitchen has:');
     expect(r.found[0]!.recipe.title).toBe('Everyday Tadka Dal');
     const saved = { ...STARTERS.find((s) => s.title === 'Everyday Tadka Dal')!, id: 'mine' };
     const again = askCookbook({ kind: 'similar' }, [saved], STARTERS, { id: 'mine', ingredients: [{ name: 'red lentils' }] });

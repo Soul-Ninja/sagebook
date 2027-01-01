@@ -4,7 +4,7 @@ import { collection, deleteDoc, deleteField, doc, getDoc, getDocFromServer, getD
 import { forkCopy, nextPublish, postSnapshot } from '@/lib/world';
 import { db } from '@/services/firebase';
 import { commit, newRecipeId, saveRecipe, type CommitResult } from '@/services/recipes';
-import type { Post, Profile, ProfileDraft, PublishLimit, Recipe, ReportReason } from '@/types/recipe';
+import { REPLIES_EACH, type Post, type Profile, type ProfileDraft, type PublishLimit, type Recipe, type ReportReason } from '@/types/recipe';
 
 /**
  * Publishes the recipe exactly as saved, under the cook's profile. 'limit' = none left today; 'blocked' = a
@@ -36,8 +36,20 @@ export async function publishRecipe(recipe: Recipe, profile: Profile): Promise<C
 }
 
 /** One report per person per recipe: a second one replaces the first. */
-export const sendReport = (postId: string, uid: string, reason: ReportReason, note: string) =>
-  commit(setDoc(doc(db, 'reports', `${postId}_${uid}`), { postId, reporterId: uid, reason, note, createdAt: serverTimestamp() }));
+export const sendReport = (postId: string, uid: string, reason: ReportReason, note: string, replyId?: string) =>
+  commit(setDoc(doc(db, 'reports', [postId, ...(replyId ? [replyId] : []), uid].join('_')), { postId, ...(replyId && { replyId }), reporterId: uid, reason, note, createdAt: serverTimestamp() }));
+
+/** Adds the cook's reply; false when they have used all of theirs on this recipe. The id carries its number, which is how the rules count. */
+export async function addReply(postId: string, uid: string, text: string, to?: string): Promise<boolean> {
+  const replies = collection(db, 'posts', postId, 'replies');
+  const mine = new Set((await getDocs(query(replies, where('authorId', '==', uid)))).docs.map((d) => d.id));
+  const id = Array.from({ length: REPLIES_EACH }, (_, n) => `${uid}_${n}`).find((i) => !mine.has(i));
+  if (!id) return false;
+  await setDoc(doc(replies, id), { authorId: uid, text, ...(to && { to }), createdAt: serverTimestamp() });
+  return true;
+}
+
+export const deleteReply = (postId: string, replyId: string) => deleteDoc(doc(db, 'posts', postId, 'replies', replyId));
 
 /** Saves a private copy, then counts the save. The count is a courtesy: if it fails, the copy is still theirs. */
 export async function saveCopy(post: Post, uid: string, cookbookId: string) {

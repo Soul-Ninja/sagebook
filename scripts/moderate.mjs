@@ -13,7 +13,8 @@ const HELP = `Usage: npm run moderate [command]
   hide <recipeId>      Take a recipe out of the World; it can't be shared again
   unhide <recipeId>    Put it back
   dismiss <recipeId>   Delete a recipe's reports (nothing wrong with it)
-  block <cookId>       Hide everything a cook shared, their page, and stop them sharing
+  remove <recipeId> <replyId>   Delete one reply, and the reports on it
+  block <cookId>       Hide everything a cook shared, their page and replies, and stop them sharing or replying
   unblock <cookId>     Undo that (recipes you hid one by one stay hidden)`;
 
 /** Notes and names are typed by strangers: strip control characters so they can't drive the terminal. */
@@ -22,6 +23,8 @@ export const clean = (s) => String(s ?? '').replace(/[\p{Cc}\p{Cf}]+/gu, ' ').tr
 /** Firestore REST fields → plain values (only the types these documents use). */
 export const plain = (doc) =>
   Object.fromEntries(Object.entries(doc.fields ?? {}).map(([k, v]) => [k, v.stringValue ?? v.booleanValue ?? v.timestampValue ?? null]));
+
+const isId = (v) => /^[^/\s]{1,140}$/.test(v ?? '');
 
 /** Reports grouped per recipe, most reported first. */
 export function groupReports(reports) {
@@ -59,10 +62,10 @@ async function connect() {
   return { origin: 'https://firestore.googleapis.com', project: key.project_id, token: await accessToken(key) };
 }
 
-async function main([command = 'list', id]) {
-  const known = ['list', 'all', 'hide', 'unhide', 'dismiss', 'block', 'unblock'];
+async function main([command = 'list', id, replyId]) {
+  const known = ['list', 'all', 'hide', 'unhide', 'dismiss', 'remove', 'block', 'unblock'];
   const needsId = known.indexOf(command) >= 2;
-  if (!known.includes(command) || (needsId && !/^[^/\s]{1,128}$/.test(id ?? ''))) {
+  if (!known.includes(command) || (needsId && !isId(id)) || (command === 'remove' && !isId(replyId))) {
     console.log(HELP);
     process.exitCode = command === 'help' ? 0 : 1;
     return;
@@ -98,9 +101,14 @@ async function main([command = 'list', id]) {
       shown += 1;
       console.log(`\n${post ? `"${clean(post.title)}" by ${clean(post.authorName)}${post.hidden ? ' [hidden]' : ''}` : '(no longer shared)'}`);
       console.log(`  recipe ${clean(postId)}${post ? `   cook ${clean(post.authorId)}` : ''}`);
-      for (const r of list) console.log(`  - ${clean(r.reason)}${r.note ? `: ${clean(r.note)}` : ''}  (${clean(r.createdAt).slice(0, 10)})`);
+      for (const r of list) {
+        console.log(`  - ${clean(r.reason)}${r.note ? `: ${clean(r.note)}` : ''}  (${clean(r.createdAt).slice(0, 10)})`);
+        if (!r.replyId) continue;
+        const reply = await get(`posts/${encodeURIComponent(postId)}/replies`, r.replyId);
+        console.log(`      about the reply ${reply ? `"${clean(plain(reply).text)}"` : '(already gone)'}\n      reply ${clean(r.replyId)}   cook ${clean(r.replyId).slice(0, -2)}`);
+      }
     }
-    console.log(shown ? '\nNext: npm run moderate hide <recipe>, dismiss <recipe>, or block <cook>' : 'No open reports.');
+    console.log(shown ? '\nNext: npm run moderate hide <recipe>, dismiss <recipe>, remove <recipe> <reply>, or block <cook>' : 'No open reports.');
     return;
   }
 
@@ -117,9 +125,15 @@ async function main([command = 'list', id]) {
     const reports = await find('reports', 'postId', id);
     await commit(reports.map((r) => ({ delete: r.name })));
     console.log(`Deleted ${reports.length} report(s) on ${says}.`);
+  } else if (command === 'remove') {
+    const reports = (await find('reports', 'postId', id)).filter((r) => plain(r).replyId === replyId);
+    await commit([{ delete: name(`posts/${id}/replies`, replyId) }, ...reports.map((r) => ({ delete: r.name }))]);
+    console.log(`Deleted the reply and ${reports.length} report(s) on it.`);
   } else {
     const posts = await find('posts', 'authorId', id);
     if (command === 'block') {
+      // Ten ids per recipe are all a cook can have; deleting one that isn't there is no error.
+      await commit((await find('posts')).flatMap((p) => Array.from({ length: 10 }, (_, n) => ({ delete: `${p.name}/replies/${id}_${n}` }))));
       await commit([block(id), ...posts.map((p) => setHidden(p.name, true))]);
       console.log(`Blocked cook ${id} and hid ${posts.length} recipe(s).`);
     } else {

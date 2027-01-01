@@ -1,9 +1,10 @@
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { CookAvatar } from '@/components/CookProfile';
 import { Drips, fitWords, Lettering } from '@/components/Lettering';
 import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
+import { PostBar } from '@/components/PostActions';
 import { groundOf, MetaLine, RecipeCard } from '@/components/RecipeCard';
 import { SageDots } from '@/components/SageDots';
 import { Sticker } from '@/components/Sticker';
@@ -84,9 +85,9 @@ function WorldPage({ post, cloth, eager, lead }: { post: Post; cloth: Cloth; eag
         <div className={cn('relative', photo ? 'mt-5' : 'mt-auto')}>
           <MetaLine recipe={postAsRecipe(post)} className="text-lg" />
           {origin && <p className="mt-1 text-sm font-semibold">Adapted from {origin.site}</p>}
-          <div className="mt-3 flex items-center justify-between gap-4">
+          <div className={cn('mt-3 flex flex-wrap items-center justify-between gap-x-4', !lead && 'lg:flex-col lg:items-stretch')}>
             <Byline post={post} onOpen={() => rememberPost(post.id)} />
-            <span aria-hidden className="slab flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><ArrowRight className="size-6 stroke-[3] transition-transform group-hover:translate-x-1" /></span>
+            <PostBar post={post} onLeave={() => rememberPost(post.id)} className="-mx-2.5" />
           </div>
         </div>
       </div>
@@ -159,7 +160,7 @@ function EmptyWorld() {
       <Sticker name="whisk" className="w-28 sm:w-36" />
       <h2 className="display mt-5 text-5xl sm:text-6xl">No shared recipes yet</h2>
       <p className="mt-3 max-w-md text-lg">Open one of your recipes and choose "Share with the world" from its menu.</p>
-      <Button asChild className="mt-6 h-12 px-6"><Link href="/">Go to your cookbook</Link></Button>
+      <Button asChild className="mt-6 h-12 px-6"><Link href="/">Go to your recipes</Link></Button>
     </section>
   );
 }

@@ -127,7 +127,7 @@ export function askCookbook(q: CookbookQuestion, recipes: Recipe[], starters: Re
   const what = q.kind === 'find' ? [q.quick && 'quick', q.asked].filter(Boolean).join(' ') : '';
   const about = q.kind === 'ingredients' ? `with ${list(q.names)}` : q.kind === 'similar' ? 'like this one' : `for “${what}”`;
   const count = own.length > SHOWN ? ` ${own.length} fit; here are the closest ${SHOWN}.` : '';
-  const none = `Nothing ${recipes.some((r) => r.id === current.id) ? 'else ' : ''}in your cookbook ${about}`;
+  const none = `Nothing ${recipes.some((r) => r.id === current.id) ? 'else ' : ''}in your recipes ${about}`;
   const text = own.length
     ? `From your cookbook, ${about}:${count}`
     : found.length

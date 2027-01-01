@@ -106,7 +106,13 @@ rules_version = '2';
 //   createdAt: timestamp (== request.time)
 //   Both are read with count(), so nobody can inflate a number beyond one per account.
 //
+// posts/{recipeId}/replies/{uid}_{0-9}   at most ten per cook on one recipe: the number is in the id
+//   authorId: string (a confirmed account with a cook profile, not blocked); text: string (1–500)
+//   to?: id of the reply it answers; createdAt: timestamp (== request.time). Never edited.
+//   Names and pictures are read from profiles/{authorId}. Deleted by its writer or the recipe's cook.
+//
 // reports/{postId}_{uid}            one per person per recipe; written, never read, by clients
+// reports/{postId}_{replyId}_{uid}  the same for one reply; then replyId: string is set
 //   postId, reporterId: string; reason: 'spam'|'not_food'|'offensive'|'copied'|'other'
 //   note: string (≤ 500); createdAt: timestamp (== request.time)
 //
@@ -413,6 +419,23 @@ service cloud.firestore {
         allow read: if true;
         allow create, update: if isMark(uid);
       }
+      match /replies/{replyId} {
+        allow read: if true;
+        allow create: if hasAccount()
+          && hasExactly(request.resource.data, ['authorId', 'text', 'createdAt'], ['to'])
+          && request.resource.data.authorId == request.auth.uid
+          && replyId.size() == request.auth.uid.size() + 2
+          && replyId.matches('.*_[0-9]$')
+          && replyId[0:request.auth.uid.size()] == request.auth.uid
+          && isText(request.resource.data.text, 1, 500)
+          && (!('to' in request.resource.data) || isId(request.resource.data.to))
+          && request.resource.data.createdAt == request.time
+          && get(/databases/$(database)/documents/posts/$(recipeId)).data.hidden == false
+          && exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+          && !exists(blockedPath(request.auth.uid));
+        allow delete: if isOwner(resource.data.authorId)
+          || isOwner(get(/databases/$(database)/documents/posts/$(recipeId)).data.authorId);
+      }
     }
 
     // ---------------------------------------------------------------
@@ -421,10 +444,12 @@ service cloud.firestore {
     match /reports/{reportId} {
       // update too: reporting the same recipe again replaces the first report.
       allow create, update: if isAuthenticated()
-        && hasExactly(request.resource.data, ['postId', 'reporterId', 'reason', 'note', 'createdAt'], [])
+        && hasExactly(request.resource.data, ['postId', 'reporterId', 'reason', 'note', 'createdAt'], ['replyId'])
         && request.resource.data.reporterId == request.auth.uid
         && isId(request.resource.data.postId)
-        && reportId == request.resource.data.postId + '_' + request.auth.uid
+        && (!('replyId' in request.resource.data) || isId(request.resource.data.replyId))
+        && reportId == request.resource.data.postId
+          + ('replyId' in request.resource.data ? '_' + request.resource.data.replyId : '') + '_' + request.auth.uid
         && request.resource.data.reason in ['spam', 'not_food', 'offensive', 'copied', 'other']
         && isText(request.resource.data.note, 0, 500)
         && request.resource.data.createdAt == request.time

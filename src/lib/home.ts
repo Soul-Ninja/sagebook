@@ -30,8 +30,15 @@ function searchText(r: Recipe): string {
   return [r.title, ...names].join(' ').toLowerCase();
 }
 
+export type RecipeOrder = 'recent' | 'az' | 'quickest';
+const ORDERS: Record<RecipeOrder, (a: Recipe, b: Recipe) => number> = {
+  recent: (a, b) => (b.updatedAt?.seconds ?? 0) - (a.updatedAt?.seconds ?? 0), // last edited first
+  az: (a, b) => a.title.localeCompare(b.title),
+  quickest: (a, b) => (totalMinutes(a).minutes || Infinity) - (totalMinutes(b).minutes || Infinity) || a.title.localeCompare(b.title), // unknown last
+};
+
 /** Live recipes matching every filter; every search word must appear in the title or an ingredient name. */
-export function visibleRecipes(recipes: Recipe[], f: HomeFilters): Recipe[] {
+export function visibleRecipes(recipes: Recipe[], f: HomeFilters, order: RecipeOrder = 'recent'): Recipe[] {
   const words = f.query.toLowerCase().split(/\s+/).filter(Boolean);
   return liveRecipes(recipes)
     .filter(
@@ -41,7 +48,7 @@ export function visibleRecipes(recipes: Recipe[], f: HomeFilters): Recipe[] {
         (!f.makeAhead || r.holdsWell) &&
         (!words.length || words.every((w) => searchText(r).includes(w))),
     )
-    .sort((a, b) => (b.updatedAt?.seconds ?? 0) - (a.updatedAt?.seconds ?? 0)); // recently edited first
+    .sort(ORDERS[order]);
 }
 
 /**

@@ -1,10 +1,10 @@
 import { collection, doc, getCountFromServer, getDocs, limit, onSnapshot, orderBy, query, startAfter, where, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useRecipe } from '@/hooks/useCookbook';
-import { postAsRecipe, WORLD_OPEN } from '@/lib/world';
-import { postSchema } from '@/schemas/recipe';
+import { postAsRecipe, threadsOf, WORLD_OPEN } from '@/lib/world';
+import { postSchema, replySchema } from '@/schemas/recipe';
 import { db } from '@/services/firebase';
-import type { Post, Recipe } from '@/types/recipe';
+import type { Post, Recipe, Reply } from '@/types/recipe';
 
 export const PAGE_SIZE = 10; // Firestore reads per page; Spark allows 50k a day
 
@@ -110,13 +110,14 @@ export function usePost(id: string): PostState {
 }
 
 /**
- * Whether this cook likes a post, and how many like and saved it (null until known, e.g. offline).
+ * Whether this cook likes a post, and how many like, saved and replied to it (null until known, e.g. offline).
  * The counts are read once per visit; the cook's own like is added live, so the number follows the heart.
  */
-export function usePostCounts(postId: string, uid: string): { liked: boolean; likes: number | null; saves: number | null } {
+export function usePostCounts(postId: string, uid: string): { liked: boolean; likes: number | null; saves: number | null; replies: number | null } {
   const [liked, setLiked] = useState(false);
   const [othersLike, setOthersLike] = useState<number | null>(null);
   const [saves, setSaves] = useState<number | null>(null);
+  const [replies, setReplies] = useState<number | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -132,13 +133,27 @@ export function usePostCounts(postId: string, uid: string): { liked: boolean; li
       void count(likesOf, (n) => setOthersLike(Math.max(0, n - mine)));
     }, () => {});
     void count(collection(db, 'posts', postId, 'saves'), setSaves);
+    void count(collection(db, 'posts', postId, 'replies'), setReplies);
     return () => {
       live = false;
       unsubscribe();
     };
   }, [postId, uid]);
 
-  return { liked, likes: othersLike === null ? null : othersLike + (liked ? 1 : 0), saves };
+  return { liked, likes: othersLike === null ? null : othersLike + (liked ? 1 : 0), saves, replies };
+}
+
+const REPLIES_SHOWN = 100;
+/** A post's replies, live: conversations newest first, the answers inside one oldest first. */
+// shortcut: the newest 100; add pages once a recipe gets more than that.
+export function useReplies(postId: string): { threads: { reply: Reply; answers: Reply[] }[]; status: 'loading' | 'ready' | 'error' } {
+  const [state, setState] = useState<{ replies: Reply[]; status: 'loading' | 'ready' | 'error' }>({ replies: [], status: 'loading' });
+  useEffect(() => onSnapshot(
+    query(collection(db, 'posts', postId, 'replies'), orderBy('createdAt', 'desc'), limit(REPLIES_SHOWN)),
+    (snap) => setState({ status: 'ready', replies: snap.docs.flatMap((d) => replySchema.safeParse({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id }).data ?? []) }),
+    () => setState((s) => ({ ...s, status: 'error' })),
+  ), [postId]);
+  return { threads: threadsOf(state.replies), status: state.status };
 }
 
 /** What Cooking Mode can cook: the cook's own recipe, or else somebody's shared one. */

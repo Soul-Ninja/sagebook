@@ -1,5 +1,6 @@
 import { useLocal } from '@/hooks/useLocal';
 import { KEYS } from '@/services/device';
+import { getPrefs } from '@/services/prefs';
 import type { Recipe, StepBlock } from '@/types/recipe';
 
 export interface CookProgress {
@@ -14,7 +15,7 @@ const START: CookProgress = { checked: [], done: [], step: 0, larger: false };
 
 /** Cooking Mode progress for one recipe, persisted on this device so leaving and returning resumes. */
 export function useCookingSession(recipe: Recipe) {
-  const [p, setP] = useLocal<CookProgress>(KEYS.cook(recipe.id), START);
+  const [p, setP] = useLocal<CookProgress>(KEYS.cook(recipe.id), { ...START, larger: getPrefs().bigSteps });
   const steps = recipe.blocks.filter((b): b is StepBlock => b.type === 'step');
   const hasIngredients = recipe.blocks.some((b) => b.type === 'ingredient_group' && b.ingredients.length > 0);
   const step = Math.min(p.step, Math.max(steps.length - 1, 0)); // the recipe may have lost steps since

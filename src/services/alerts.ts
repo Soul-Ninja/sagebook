@@ -1,7 +1,7 @@
 // How a finished timer reaches the cook: in-app beep + vibration always, plus a system notification
 // when the app is in the background and alerts are allowed (docs/UI-PLAN.md §5).
 // Honest limit: no push server, so a notification only fires while this page is still running.
-import { getPrefs } from '@/services/prefs';
+import { getPrefs, type Prefs } from '@/services/prefs';
 
 export type AlertPermission = NotificationPermission | 'unsupported';
 
@@ -21,17 +21,24 @@ export function unlockAudio(): void {
   void audio.resume();
 }
 
+/** When each note starts, how high it is and how long it rings, in seconds and hertz. */
+const TONES: Record<Prefs['tone'], [start: number, hertz: number, length: number][]> = {
+  beep: [[0, 880, 0.25], [0.35, 880, 0.25], [0.7, 880, 0.25]],
+  bell: [[0, 1319, 1.2], [0.45, 1047, 1.6], [1.5, 1319, 1.2], [1.95, 1047, 1.8]],
+  ring: Array.from({ length: 24 }, (_, i) => [i * 0.07 + (i >= 12 ? 0.35 : 0), i % 2 ? 1568 : 1760, 0.09]),
+};
+
 function beep(): void {
   if (!audio) return;
-  for (const start of [0, 0.35, 0.7]) {
+  for (const [start, hertz, length] of TONES[getPrefs().tone] ?? TONES.beep) {
     const osc = audio.createOscillator();
     const gain = audio.createGain();
-    osc.frequency.value = 880;
+    osc.frequency.value = hertz;
     gain.gain.setValueAtTime(0.2, audio.currentTime + start);
-    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + start + 0.25);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + start + length);
     osc.connect(gain).connect(audio.destination);
     osc.start(audio.currentTime + start);
-    osc.stop(audio.currentTime + start + 0.25);
+    osc.stop(audio.currentTime + start + length);
   }
 }
 

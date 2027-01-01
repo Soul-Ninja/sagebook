@@ -151,6 +151,19 @@ export interface Post extends Omit<Recipe, 'cookbookId' | 'deleted' | 'published
   hidden: boolean;
 }
 
+// posts/{recipeId}/replies/{uid}_{0-9}
+export interface Reply {
+  id: string;
+  authorId: string;
+  text: string;
+  /** The reply it answers. */
+  to?: string;
+  createdAt: Timestamp;
+}
+/** Same numbers as in firestore.rules. */
+export const REPLY_MAX = 500;
+export const REPLIES_EACH = 10;
+
 // reports/{postId}_{uid}
 export type ReportReason = 'spam' | 'not_food' | 'offensive' | 'copied' | 'other';
 

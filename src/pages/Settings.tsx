@@ -26,9 +26,10 @@ import { usePrefs } from '@/hooks/usePrefs';
 import { useProfile } from '@/hooks/useProfile';
 import { useAlertPermission } from '@/hooks/useTimers';
 import { WORLD_OPEN } from '@/lib/world';
+import { toast } from 'sonner';
 import { tryAlert } from '@/services/alerts';
 import { canInstall, install, isInstalled, subscribeInstall } from '@/services/install';
-import { ABOUT_MAX, paintTheme, type Theme } from '@/services/prefs';
+import { ABOUT_MAX, paintTheme, resetPrefs, type Prefs, type Theme } from '@/services/prefs';
 
 const Section = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
   <section id={id} aria-labelledby={`${id}-title`} className="grid scroll-mt-16 gap-x-12 gap-y-4 border-b-[3px] py-11 text-lg last-of-type:border-b-0 lg:scroll-mt-2 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]">
@@ -47,6 +48,20 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint: strin
         <span id={`${id}-hint`} className="block text-base text-muted-foreground">{hint}</span>
       </label>
       <Switch id={id} aria-describedby={`${id}-hint`} checked={checked} onCheckedChange={onChange} className="mt-1" />
+    </div>
+  );
+}
+
+/** One choice out of a few, as a plain select. */
+function Choice<T extends string | number>({ label, hint, value, options, onChange }: { label: string; hint?: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  const id = useId();
+  return (
+    <div className="mb-7 max-w-md">
+      <Label htmlFor={id} className="mb-1.5 text-lg font-bold">{label}</Label>
+      <select id={id} aria-describedby={hint ? `${id}-hint` : undefined} value={value} onChange={(e) => onChange(options[e.target.selectedIndex]![0])} className="h-12 w-full max-w-xs rounded-lg border-[2.5px] border-input bg-card px-3 text-base font-semibold text-card-foreground">
+        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+      </select>
+      {hint && <p id={`${id}-hint`} className="mt-2 text-base text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -100,28 +115,39 @@ function Look() {
   );
 }
 
-const SERVINGS = [1, 2, 3, 4, 5, 6, 8, 10, 12];
+const STARTS: [Prefs['start'], string][] = [['/', 'Recipes'], ...(WORLD_OPEN ? [['/world', 'World'] satisfies [Prefs['start'], string]] : []), ['/new', 'Add recipe'], ['/cook', 'Cook']];
+const ORDERS: [Prefs['order'], string][] = [['recent', 'Last changed first'], ['az', 'A to Z'], ['quickest', 'Quickest first']];
+
+function Recipes() {
+  const [prefs, set] = usePrefs();
+  return (
+    <Section id="recipes" title="Recipes">
+      <Choice label="Open Sagebook on" value={prefs.start} options={STARTS} onChange={(start) => set({ start })} />
+      <Choice label="Order of your recipes" value={prefs.order} options={ORDERS} onChange={(order) => set({ order })} />
+      <Toggle label="Sagebook kitchen" hint="Shows our starter recipes below your own." checked={prefs.starters} onChange={(starters) => set({ starters })} />
+    </Section>
+  );
+}
+
+const SERVINGS = ([0, 1, 2, 3, 4, 5, 6, 8, 10, 12] as const).map((n) => [n, n === 0 ? 'As each recipe says' : n === 1 ? '1 person' : `${n} people`] as const);
+const TONES: [Prefs['tone'], string][] = [['beep', 'Beep'], ['bell', 'Bell'], ['ring', 'Kitchen timer']];
 
 function Cooking() {
   const [prefs, set] = usePrefs();
   const alerts = useAlertPermission();
   return (
     <Section id="cooking" title="Cooking">
-      <div className="mb-6 max-w-xs">
-        <Label htmlFor="servings" className="mb-1.5 text-lg font-bold">Usually cooking for</Label>
-        <select id="servings" aria-describedby="servings-hint" value={prefs.servings} onChange={(e) => set({ servings: Number(e.target.value) })} className="h-12 w-full rounded-lg border-[2.5px] border-input bg-card px-3 text-base font-semibold text-card-foreground">
-          <option value={0}>As each recipe says</option>
-          {SERVINGS.map((n) => <option key={n} value={n}>{n === 1 ? '1 person' : `${n} people`}</option>)}
-        </select>
-      </div>
-      <p id="servings-hint" className="-mt-3 mb-7 text-base text-muted-foreground">Recipes open scaled to this. Ones you have already scaled keep their number.</p>
-
+      <Choice label="Usually cooking for" hint="Recipes open scaled to this. Ones you have already scaled keep their number." value={prefs.servings} options={SERVINGS as readonly (readonly [number, string])[]} onChange={(servings) => set({ servings })} />
       <Toggle label="Keep the screen on" hint="While you're in Cooking Mode. Turn it off to save battery." checked={prefs.keepAwake} onChange={(keepAwake) => set({ keepAwake })} />
-      <Toggle label="Timer sound" hint="Beeps three times when a timer ends." checked={prefs.sound} onChange={(sound) => set({ sound })} />
+      <Toggle label="Large steps" hint="Starts Cooking Mode with bigger text, easier to read from across the kitchen." checked={prefs.bigSteps} onChange={(bigSteps) => set({ bigSteps })} />
+      <Toggle label="Timer sound" hint="Plays when a timer ends." checked={prefs.sound} onChange={(sound) => set({ sound })} />
       <Toggle label="Timer vibration" hint="On phones that can vibrate." checked={prefs.vibrate} onChange={(vibrate) => set({ vibrate })} />
-      <Button variant="outline" className="mt-5 h-12 px-6" onClick={tryAlert}><BellRing aria-hidden /> Hear the timer</Button>
+      <div className="mt-6 flex flex-wrap items-end gap-x-4">
+        <Choice label="Sound" value={prefs.tone} options={TONES} onChange={(tone) => { set({ tone }); tryAlert(); }} />
+        <Button variant="outline" className="mb-7 h-12 px-6" onClick={tryAlert}><BellRing aria-hidden /> Hear it</Button>
+      </div>
 
-      <h3 id="alerts" className="mt-9 font-bold">Alerts when you switch apps</h3>
+      <h3 id="alerts" className="mt-4 font-bold">Alerts when you switch apps</h3>
       {alerts.permission === 'granted' && <p>On. You'll get an alert when a timer ends while Sagebook is open in the background.</p>}
       {alerts.permission === 'denied' && <p>Blocked. Allow notifications for Sagebook in your browser settings to turn them on.</p>}
       {alerts.permission === 'unsupported' && <p>This browser can't show timer alerts. Finished timers still show and beep inside Sagebook.</p>}
@@ -135,13 +161,25 @@ function Cooking() {
   );
 }
 
+const TASTES = ['Vegetarian', 'Vegan', 'Eggless', 'Jain', 'Halal', 'No nuts', 'No dairy', 'No gluten', 'Less oil', 'Mild', 'Very spicy'];
+
 function AboutCook() {
   const [prefs, set] = usePrefs();
+  // The chips only write into the box, so what the Sage is told is always what the cook can read there.
+  const told = prefs.aboutCook.split(',').map((t) => t.trim()).filter(Boolean);
+  const has = (t: string) => told.some((x) => x.toLowerCase() === t.toLowerCase());
+  const flip = (t: string) => {
+    const next = (has(t) ? told.filter((x) => x.toLowerCase() !== t.toLowerCase()) : [...told, t]).join(', ');
+    if (next.length <= ABOUT_MAX) set({ aboutCook: next });
+  };
   return (
     <Section id="sage" title="The Sage">
       <Label htmlFor="about-cook" className="mb-1.5 text-lg font-bold">About your cooking</Label>
       <Textarea id="about-cook" rows={3} maxLength={ABOUT_MAX} aria-describedby="about-cook-hint" placeholder="e.g. vegetarian, allergic to peanuts, no very hot food" value={prefs.aboutCook} onChange={(e) => set({ aboutCook: e.target.value })} className="text-base" />
-      <p id="about-cook-hint" className="mt-2 text-base text-muted-foreground">
+      <ul aria-label="Quick choices" className="mt-4 flex flex-wrap gap-2.5">
+        {TASTES.map((t) => <li key={t}><button type="button" aria-pressed={has(t)} data-on={has(t)} onClick={() => flip(t)} className="tag inline-flex min-h-11 items-center px-4 text-base font-bold">{t}</button></li>)}
+      </ul>
+      <p id="about-cook-hint" className="mt-4 text-base text-muted-foreground">
         The Sage keeps to this in every answer. It's saved on this device as you type, and sent to Cloudflare's AI with your questions. The Sage can still get it wrong, so check for allergens yourself.
       </p>
     </Section>
@@ -183,7 +221,7 @@ export default function Settings() {
   const data = useDownloadData(user);
   const signOut = useSignOut();
   const withProfile = WORLD_OPEN && !user.isAnonymous;
-  const sections = [['account', 'Account'], ...(withProfile ? [['profile', 'Cook profile']] : []), ['look', 'Look'], ['cooking', 'Cooking'], ['sage', 'The Sage'], ['data', 'Your data'], ['install', 'Install'], ['about', 'About']];
+  const sections = [['account', 'Account'], ...(withProfile ? [['profile', 'Cook profile']] : []), ['look', 'Look'], ['recipes', 'Recipes'], ['cooking', 'Cooking'], ['sage', 'The Sage'], ['data', 'Your data'], ['install', 'Install'], ['about', 'About']];
 
   return (
     <>
@@ -229,6 +267,7 @@ export default function Settings() {
 
       {withProfile && <CookProfile uid={user.uid} />}
       <Look />
+      <Recipes />
       <Cooking />
       <AboutCook />
 
@@ -246,8 +285,10 @@ export default function Settings() {
       <Section id="about" title="About">
         <p>Sagebook, your personal cookbook. Free, with no adverts.</p>
         <p className="mt-1 text-base text-muted-foreground">This version was built on {new Date(__BUILT__).toLocaleDateString(undefined, { dateStyle: 'long' })}.</p>
+        <Button variant="outline" className="mt-4 h-12 px-6" onClick={() => { resetPrefs(); toast('Settings are back to how Sagebook comes.'); }}>Reset settings</Button>
+        <p className="mt-2 text-base text-muted-foreground">Only the choices on this page. Your recipes, account and "About your cooking" stay.</p>
         {WORLD_OPEN && (
-          <p className="mt-1 flex gap-6 font-bold">
+          <p className="mt-3 flex gap-6 font-bold">
             <Link href="/terms" className="inline-flex min-h-11 items-center underline">Terms of Use</Link>
             <Link href="/privacy" className="inline-flex min-h-11 items-center underline">Privacy</Link>
           </p>

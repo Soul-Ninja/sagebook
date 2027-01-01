@@ -75,7 +75,7 @@ export default function RecipeEditorPage({ recipeId }: { recipeId?: string }) {
     return (
       <>
         <PageTitle sticker="core">Recipe not found</PageTitle>
-        <Button asChild className="h-12 justify-self-start px-6"><Link href="/">Go to your cookbook</Link></Button>
+        <Button asChild className="h-12 justify-self-start px-6"><Link href="/">Go to your recipes</Link></Button>
       </>
     );
   }
