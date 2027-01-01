@@ -610,7 +610,7 @@ The same swimmers keep the sign-in card company, and speed up while it signs you
 - **Sign-in:** one centred sheet hung over the drips, with Sign in and Create account as its two black and yellow tabs. Google first, then email. Google's mark keeps its own colours, as its rules ask; it is the only other hue in the app.
 
 - **Likes, replies, share** (`PostBar`): one row on every World poster and under a shared recipe's title, in the poster's own colours; the one under the pointer inverts. A like throws off ten small tiles. The word shows until there is a number.
-- **Replies** (`Replies`): a black field closing the recipe, with yellow lettering. Answers hang from a yellow thread. The cook who made the recipe carries a yellow "Made this recipe".
+- **Replies** (`Replies`): a black field closing the recipe, with yellow lettering. Answers hang from a yellow thread. The cook who made the recipe carries a yellow "Made this recipe". New ones put a number on World in the menu, in the same white badge as running timers, and a row of slabs above the posters names the recipes.
 
 ### Cookbooks
 "Recipes" is everything the cook has; a cookbook is a group inside it, and every recipe is in exactly one. On All recipes they stand on a shelf as books: a poster ground with a darker spine, the name, the count, and "New ones go here" on the default one. A dashed book makes a new one and offers names (Breakfast, Sweets, Festive). The shelf slides sideways on phones.

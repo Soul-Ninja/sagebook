@@ -12,6 +12,9 @@ import { TileGlobe } from '@/components/TileGlobe';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { feedCloths, type Cloth } from '@/data/starters';
+import { useUser } from '@/hooks/useAuth';
+import { useRecipes } from '@/hooks/useCookbook';
+import { useReplyNews } from '@/hooks/useNewReplies';
 import { useOnline } from '@/hooks/useOnline';
 import { useProfile } from '@/hooks/useProfile';
 import { postAnchor, rememberPost, useFeed } from '@/hooks/useWorld';
@@ -36,6 +39,7 @@ export default function World() {
     <div className="bleed">
       {/* On phones the first recipe fills the screen; the nav already says where you are. */}
       <div className="bleed max-lg:sr-only"><PageTitle tone="ink" art={<TileGlobe />} intro="What other cooks are making.">World</PageTitle></div>
+      <NewReplies />
       <div className="bleed lg:mx-auto lg:block! lg:w-full lg:max-w-[72rem] lg:px-8 xl:px-12">
         {feed.posts.length > 0 && (
           <ul className="bleed-phone lg:grid lg:grid-cols-2 lg:gap-7 xl:grid-cols-3">
@@ -46,6 +50,30 @@ export default function World() {
         <FeedEnd feed={feed} empty={<EmptyWorld />} skeleton={<Skeleton aria-label="Loading recipes" className="mt-6 h-[70svh] lg:mt-0" />} end={null} />
       </div>
     </div>
+  );
+}
+
+/** Which of the cook's own recipes have replies they haven't seen. Opening one takes it off. */
+function NewReplies() {
+  const user = useUser();
+  const news = useReplyNews(user.uid);
+  const { recipes } = useRecipes(user.uid);
+  const found = news.flatMap((f) => recipes.filter((r) => r.id === f.id).map((r) => ({ ...f, title: r.title })));
+  if (!found.length) return null;
+  return (
+    <section aria-labelledby="new-replies" className="world-news py-7 lg:pt-0 lg:pb-10">
+      <h2 id="new-replies" className="display text-4xl">New replies</h2>
+      <ul className="mt-3 flex flex-wrap gap-3">
+        {found.map((f) => (
+          <li key={f.id} className="max-w-full">
+            <Link href={`${postHref(f.id)}#replies`} className="slab flex min-h-12 items-center gap-3 rounded-lg bg-card px-4 py-1.5 font-bold">
+              <span className="min-w-0 truncate">{f.title}</span>
+              <span className="shrink-0 rounded-full bg-sun px-2.5 py-0.5 text-sm font-extrabold text-ink">{f.count}<span className="sr-only"> {f.count === 1 ? 'new reply' : 'new replies'}</span></span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

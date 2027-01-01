@@ -9,6 +9,7 @@ import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
 import { UserProvider, useAuthState } from '@/hooks/useAuth';
 import { useCookbooks } from '@/hooks/useCookbooks';
+import { useCountReplies, useReplyNews } from '@/hooks/useNewReplies';
 import { useOnline } from '@/hooks/useOnline';
 import { useRoute } from '@/hooks/useRoute';
 import { useTimerAlerts, useTimers } from '@/hooks/useTimers';
@@ -84,7 +85,9 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   const online = useOnline();
   const { cookbooks } = useCookbooks(user.uid);
   const { timers } = useTimers();
-  const status = { route: route.name, timerCount: timers.length, claimNudge: shouldNudgeClaim(user), guest: user.isAnonymous };
+  useCountReplies(user);
+  const newReplies = useReplyNews(user.uid).reduce((n, f) => n + f.count, 0);
+  const status = { newReplies, route: route.name, timerCount: timers.length, claimNudge: shouldNudgeClaim(user), guest: user.isAnonymous };
   const cooking = route.name === 'cookSession'; // full-screen HUD: no nav, no chip
   useTimerAlerts();
 

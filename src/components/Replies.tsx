@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useUser } from '@/hooks/useAuth';
+import { markRepliesSeen } from '@/hooks/useNewReplies';
 import { useOnline } from '@/hooks/useOnline';
 import { useProfile } from '@/hooks/useProfile';
 import { useReplies } from '@/hooks/useWorld';
@@ -28,6 +29,12 @@ export function Replies({ post }: { post: Post }) {
   useEffect(() => {
     if (location.hash === '#replies') document.getElementById('replies')?.scrollIntoView();
   }, []);
+
+  const user = useUser();
+  const newest = Math.max(0, ...threads.flatMap((t) => [t.reply, ...t.answers]).map((r) => r.createdAt.seconds + r.createdAt.nanoseconds / 1e9));
+  useEffect(() => {
+    if (newest && post.authorId === user.uid) markRepliesSeen(user.uid, post.id, newest);
+  }, [newest, post.authorId, post.id, user.uid]);
 
   return (
     <section id="replies" aria-labelledby="replies-title" className="bleed on-ink mt-20 -mb-24 scroll-mt-14 pt-14 pb-24 lg:scroll-mt-0 lg:pt-20">

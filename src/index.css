@@ -515,6 +515,7 @@ body.sage-hud { background-color: var(--ink); color: var(--ivory); }
     scroll-padding-bottom: 0;
   }
   .world-page { scroll-snap-align: start; scroll-snap-stop: always; }
+  .world-news { scroll-snap-align: start; scroll-margin-top: 3.5rem; } /* or the scroll settles past it */
   /* The end notice is shorter than a page: let the scroll rest there too. */
   .world-snap main { scroll-snap-align: end; }
 }

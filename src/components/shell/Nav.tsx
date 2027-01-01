@@ -36,17 +36,19 @@ const NAV: NavItem[] = [
 export interface NavStatus {
   route: RouteName;
   timerCount: number; // badge on Cook
+  newReplies: number; // badge on World
   claimNudge: boolean; // dot on Settings
   guest: boolean;
 }
 
 /** Badge / dot for an item, with text a screen reader announces (not color or shape alone). */
-function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavStatus, 'route' | 'guest'>) {
-  if (item.href === '/cook' && timerCount > 0) {
+function Marker({ item, timerCount, newReplies, claimNudge }: { item: NavItem } & Omit<NavStatus, 'route' | 'guest'>) {
+  const [n, one, many] = item.href === '/cook' ? [timerCount, 'timer', 'timers'] : item.href === '/world' ? [newReplies, 'new reply', 'new replies'] : [0];
+  if (n > 0) {
     return (
       <span className="rounded-full border-2 border-ink bg-ivory px-1.5 text-xs leading-4 font-extrabold text-ink">
-        {timerCount}
-        <span className="sr-only"> {timerCount === 1 ? 'timer' : 'timers'}</span>
+        {n}
+        <span className="sr-only"> {n === 1 ? one : many}</span>
       </span>
     );
   }
@@ -61,7 +63,7 @@ function Marker({ item, timerCount, claimNudge }: { item: NavItem } & Omit<NavSt
 }
 
 /** < 1024 px: fixed bottom bar, icon + label, thumb zone. */
-export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
+export function BottomNav({ route, timerCount, newReplies, claimNudge }: NavStatus) {
   return (
     <nav
       aria-label="Main"
@@ -83,7 +85,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
                 {/* The active tab is a sun sticker popping out of the bar. */}
                 <span className={cn('flex items-center gap-1 rounded-lg border-2 px-2.5 py-1 transition-[translate,rotate,background-color] duration-200 motion-reduce:transition-none ease-[cubic-bezier(0.2,1.6,0.4,1)]', active ? '-translate-y-1 -rotate-4 border-ink bg-sun text-ink' : 'border-transparent')}>
                   <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.8 : 2.2} />
-                  <Marker item={item} timerCount={timerCount} claimNudge={claimNudge} />
+                  <Marker item={item} timerCount={timerCount} newReplies={newReplies} claimNudge={claimNudge} />
                 </span>
                 {item.label}
               </Link>
@@ -99,7 +101,7 @@ export function BottomNav({ route, timerCount, claimNudge }: NavStatus) {
  * ≥ 1024 px, three parts: name and destinations stay at the top, cookbooks scroll in the middle, timers and the cook's
  * account stay at the foot. Shrinks to a strip of icons and back.
  */
-export function Sidebar({ user, route, timerCount, claimNudge, guest, cookbooks, activeCookbookId }: NavStatus & { user: User; cookbooks: Cookbook[]; activeCookbookId: string | null }) {
+export function Sidebar({ user, route, timerCount, newReplies, claimNudge, guest, cookbooks, activeCookbookId }: NavStatus & { user: User; cookbooks: Cookbook[]; activeCookbookId: string | null }) {
   const [{ smallSidebar: small }, setPrefs] = usePrefs();
   const { recipes } = useRecipes(user.uid);
   const live = liveRecipes(recipes);
@@ -135,7 +137,7 @@ export function Sidebar({ user, route, timerCount, claimNudge, guest, cookbooks,
                   <item.icon aria-hidden className={small ? 'size-6' : 'size-5.5'} strokeWidth={active ? 2.8 : 2.2} />
                   <span className={small ? 'sr-only' : 'flex-1'}>{item.label}</span>
                   {item.href === '/' && !small && live.length > 0 && <Count n={live.length} className={active ? 'text-ink' : undefined} />}
-                  <span className={small ? 'absolute top-0.5 right-1' : 'contents'}><Marker item={item} timerCount={timerCount} claimNudge={claimNudge} /></span>
+                  <span className={small ? 'absolute top-0.5 right-1' : 'contents'}><Marker item={item} timerCount={timerCount} newReplies={newReplies} claimNudge={claimNudge} /></span>
                 </Link>
               </li>
             );
