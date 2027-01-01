@@ -33,10 +33,11 @@ export function parseChat(answer: string): { reply: string; recipe: TidiedRecipe
     const last = reply.slice(reply.lastIndexOf('\n') + 1).replace(/[\s*#]/g, '');
     if (last && ['RECIPE', 'Part2:', 'TITLE:', 'SERVES:', 'RIDDLE:', 'INGREDIENTS:', 'Ingredients:'].some((h) => h.startsWith(last))) reply = reply.slice(0, reply.lastIndexOf('\n') + 1);
   }
-  return {
-    reply: reply.replace(/\*\*|^#+\s*/gm, '').replace(/^\s*part 1\W+/i, '').trim(),
-    recipe: cut < 0 ? null : parseTidy(answer.slice(cut)),
-  };
+  reply = reply.replace(/\*\*|^#+\s*/gm, '').replace(/^\s*part 1\W+/i, '').trim();
+  const recipe = cut < 0 ? null : parseTidy(answer.slice(cut));
+  // "FRIED RICE FOR TWO: Simple Delight" and no title (seen live): the dish's name stood where the words belong.
+  const name = recipe && !recipe.title && reply.match(/^(\p{Lu}[\p{Lu}\s'&-]{3,}?)(?:\s+FOR\s+(?:\d+|ONE|TWO|THREE|FOUR|SIX|EIGHT))?(?::[^.!?\n]*)?$/u)?.[1];
+  return name ? { reply: '', recipe: { ...recipe, title: name[0]! + name.slice(1).toLowerCase() } } : { reply, recipe };
 }
 
 /** A pasted recipe rather than a message: it goes to the tidy-up, which never adds anything of its own. */

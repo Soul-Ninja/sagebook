@@ -17,6 +17,9 @@ test('parseChat splits the words from the recipe', () => {
   expect(parseChat(`Done, milder now.\n\nRECIPE\n${recipeText(DAL)}`)).toMatchObject({ reply: 'Done, milder now.', recipe: { title: 'Dal', steps: DAL.steps } });
   expect(parseChat(`Sure!\n**RECIPE:**\n${recipeText(DAL)}`).recipe?.ingredients).toEqual(DAL.ingredients);
   expect(parseChat(`Sure!\n${recipeText(DAL)}`)).toMatchObject({ reply: 'Sure!', recipe: { title: 'Dal' } }); // forgot the marker
+  const untitled = `SERVES: 2\nINGREDIENTS:\n- rice`;
+  expect(parseChat(`FRIED RICE FOR TWO: Simple Delight\n\n${untitled}`)).toMatchObject({ reply: '', recipe: { title: 'Fried rice' } });
+  for (const words of ['Here you go.', 'Here is your recipe:', 'Sure!', 'OK']) expect(parseChat(`${words}\n${untitled}`)).toMatchObject({ reply: words, recipe: { title: '' } });
   expect(parseChat('This recipe is lovely.\nRecipe books agree.').recipe).toBeNull();
 });
 

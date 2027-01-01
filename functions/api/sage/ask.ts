@@ -32,7 +32,7 @@ export const onRequestPost = (ctx: { request: Request; env: SageEnv }): Promise<
   });
 
 // Beside the cook's words, where the model heeds it most: without it, it sometimes asked "mild or spicy?" and wrote nothing.
-const NOTHING_YET = '(Nothing written yet. If the cook names a dish or ingredients to cook, write the full recipe now in Part 2, with detailed steps. Do not introduce yourself and do not ask questions first: choose sensibly, they can change it after.)';
+const NOTHING_YET = '(Nothing written yet. If the cook names a dish or ingredients to cook, write the full recipe now in Part 2, with detailed steps. Do not introduce yourself and do not ask questions first: choose sensibly, they can change it after. List each vegetable on its own line with its own amount (½ carrot, 50 g beans), never "mixed vegetables", and use the guide amounts for the number of people.)';
 
 const isTurn = (m: unknown): m is ChatTurn => {
   const t = m as ChatTurn | null;
@@ -43,7 +43,7 @@ const isTurn = (m: unknown): m is ChatTurn => {
 export const OFF_TOPIC = "I'm Sage, your AI cooking companion. I'm specialised in recipes, ingredients, cooking techniques, and everything related to the kitchen. Let's get cooking!";
 
 // The model copies the example's shape more than it follows rules, so the steps here show the detail every step needs.
-const FORMAT = RECIPE_FORMAT.replace(/METHOD:[\s\S]*/, `METHOD:
+const FORMAT = RECIPE_FORMAT.replace('TITLE: name of the dish', 'TITLE: Red Lentil Dal').replace(/METHOD:[\s\S]*/, `METHOD:
 1. Boil the lentils: Put 200 g red lentils, 600 ml water and ½ tsp turmeric in a pot. Bring to a boil on high flame, then cook on low flame for 15 minutes, until soft.
 2. Fry the cumin: Heat 2 tbsp ghee in a small pan on medium flame. Add 1 tsp cumin seeds and fry for 30 seconds, until they crackle.`);
 
@@ -71,6 +71,8 @@ How to write the METHOD of a new recipe (the two steps above only show the style
 - Things that cook at different speeds go in one after another: garlic 30 seconds, onion, then hard vegetables before soft ones.
 
 Rules:
+- Start every label exactly as shown: the name goes after the word TITLE and a colon, never in place of it, and without slogans or the number of people.
+- A new recipe is the complete dish people expect, with its usual vegetables, aromatics and finishing touch: a fried rice has carrot, capsicum, cabbage or beans and spring onion. Nothing is "optional" or "if desired".
 - A question ("what can I use instead of cream?", "is it done?") gets Part 1 only: suggest, and let the cook decide. Never change the recipe because of a question.
 - When you change the recipe, do what was asked and copy every other line word for word. When an ingredient changes, also change the steps, TIPS and SWAPS that use it.
 - Think before you agree. If a change or an idea will hurt the dish (texture, rising, balance, cooking through), say so plainly in Part 1, with the reason and a better way. Then do what the cook asked, adjusted so it works as well as it can. If the cook corrects you and is right, say so; if not, explain kindly why.
