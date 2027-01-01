@@ -5,7 +5,9 @@ import { Drips, fitWords, Lettering } from '@/components/Lettering';
 import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
 import { groundOf, MetaLine, RecipeCard } from '@/components/RecipeCard';
+import { SageDots } from '@/components/SageDots';
 import { Sticker } from '@/components/Sticker';
+import { TileGlobe } from '@/components/TileGlobe';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { feedCloths, type Cloth } from '@/data/starters';
@@ -19,7 +21,7 @@ import type { Post } from '@/types/recipe';
 
 const postHref = (id: string) => `/world/${encodeURIComponent(id)}`;
 
-/** /world: recipes other cooks shared. Phones: one full-screen page per recipe that snaps; desktop: a centred column. */
+/** /world: recipes other cooks shared. Phones: one full-screen page per recipe that snaps; desktop: a wall of posters, the newest one twice as wide. */
 export default function World() {
   const feed = useFeed();
   const cloths = feedCloths(feed.posts);
@@ -32,21 +34,37 @@ export default function World() {
   return (
     <div className="bleed">
       {/* On phones the first recipe fills the screen; the nav already says where you are. */}
-      <div className="bleed max-lg:sr-only"><PageTitle tone="ink" sticker="pan" intro="What other cooks are making. Scroll the wall, cook anything on it.">World</PageTitle></div>
-      <div className="bleed lg:block! lg:mx-auto lg:w-full lg:max-w-3xl">
+      <div className="bleed max-lg:sr-only"><PageTitle tone="ink" art={<TileGlobe />} intro="What other cooks are making.">World</PageTitle></div>
+      <div className="bleed lg:mx-auto lg:block! lg:w-full lg:max-w-[72rem] lg:px-8 xl:px-12">
         {feed.posts.length > 0 && (
-          <ul className="bleed-phone lg:space-y-14">
-            {feed.posts.map((p, i) => <li key={p.id} id={postAnchor(p.id)} className="world-page"><WorldPage post={p} cloth={cloths[i]!} eager={i === 0} /></li>)}
+          <ul className="bleed-phone lg:grid lg:grid-cols-2 lg:gap-7 xl:grid-cols-3">
+            {feed.posts.map((p, i) => <li key={p.id} id={postAnchor(p.id)} className="world-page lg:first:col-span-2"><WorldPage post={p} cloth={cloths[i]!} eager={i === 0} lead={i === 0} /></li>)}
+            {feed.status === 'ready' && feed.done && !feed.cached && <li className={cn('world-page lg:min-h-80!', REST_OF_ROW(feed.posts.length))}><YourTurn /></li>}
           </ul>
         )}
-        <FeedEnd feed={feed} empty={<EmptyWorld />} skeleton={<Skeleton aria-label="Loading recipes" className="mt-6 h-[70svh]" />} />
+        <FeedEnd feed={feed} empty={<EmptyWorld />} skeleton={<Skeleton aria-label="Loading recipes" className="mt-6 h-[70svh] lg:mt-0" />} end={null} />
       </div>
     </div>
   );
 }
 
+/** The lead poster takes two places, so `n` posts take n + 1; the invitation takes what is left of the last row. */
+const REST_OF_ROW = (n: number) => cn((n + 1) % 2 === 0 && 'lg:col-span-2', ['xl:col-span-3', 'xl:col-span-2', 'xl:col-span-1'][(n + 1) % 3]);
+
+/** The last place on the wall is the reader's own. */
+function YourTurn() {
+  return (
+    <section className="@container flex h-full flex-col items-center justify-center px-5 py-10 text-center lg:rounded-xl lg:border-[3px] lg:border-dashed lg:border-border lg:p-8">
+      <SageDots icon="pencil" className="size-12" />
+      <h2 className="display mt-5 text-6xl lg:text-5xl"><Lettering text="Your turn" /></h2>
+      <p className="mt-4 max-w-xs text-lg">Open one of your recipes and choose "Share with the world".</p>
+      <Button asChild className="mt-6 h-12 px-6"><Link href="/">Pick a recipe</Link></Button>
+    </section>
+  );
+}
+
 /** One recipe as a page: a whole poster with the title lettered across it, or its photo over a yellow slab of words. */
-function WorldPage({ post, cloth, eager }: { post: Post; cloth: Cloth; eager: boolean }) {
+function WorldPage({ post, cloth, eager, lead }: { post: Post; cloth: Cloth; eager: boolean; lead: boolean }) {
   const origin = adaptedFrom(post.source);
   const photo = post.photoUrl;
   const long = post.title.length > 34;
@@ -56,12 +74,12 @@ function WorldPage({ post, cloth, eager }: { post: Post; cloth: Cloth; eager: bo
       className={cn('poster poster-link group relative flex h-full min-h-[inherit] flex-col overflow-clip border-b-[3px] border-border lg:rounded-xl lg:border-[3px] lg:shadow-[8px_8px_0_var(--card-drop)]', photo ? 'on-sun' : groundOf(cloth))}
     >
       {photo && <img src={thumbUrl(photo, 900)} alt="" loading={eager ? 'eager' : 'lazy'} className="min-h-0 w-full flex-1 basis-64 border-b-[3px] border-border bg-muted object-cover" />}
-      <div className={cn('@container relative flex flex-col px-5 py-6 sm:px-10', !photo && 'flex-1 pt-9 sm:pt-12')}>
-        <h2 style={fitWords(post.title)} className={cn('display fit relative z-[2]', photo ? '[--fit:3rem] sm:[--fit:3.75rem]' : long ? '[--fit:clamp(3rem,14.5vw,5.5rem)]' : '[--fit:clamp(4.25rem,20vw,7rem)]')}>
+      <div className={cn('@container relative flex flex-col px-5 py-6 sm:px-10', !photo && 'flex-1 pt-9 sm:pt-12', !lead && 'lg:px-6 lg:pt-7')}>
+        <h2 style={fitWords(post.title)} className={cn('display fit relative z-[2]', photo ? '[--fit:3rem] sm:[--fit:3.75rem]' : long ? '[--fit:clamp(3rem,14.5vw,5.5rem)]' : '[--fit:clamp(4.25rem,20vw,7rem)]', lead ? 'lg:[--fit:5.5rem]' : 'lg:[--fit:3rem]')}>
           {/* The link stretches over the whole page; the author link sits above it. */}
           <Link href={postHref(post.id)} onClick={() => rememberPost(post.id)} className="after:absolute after:-inset-[50rem]"><Lettering text={post.title} /></Link>
         </h2>
-        {post.riddle && <p className="mt-5 line-clamp-4 max-w-md text-xl leading-snug font-medium whitespace-pre-line italic">{post.riddle}</p>}
+        {post.riddle && <p className="mt-5 line-clamp-4 max-w-md text-xl leading-snug font-medium whitespace-pre-line italic lg:text-lg">{post.riddle}</p>}
         {!photo && <Sticker name={stickerFor(postAsRecipe(post))} className="drift pointer-events-none my-3 min-h-0 w-[62%] max-w-80 flex-1 basis-40 self-end rotate-6 [--drift:0]" />}
         <div className={cn('relative', photo ? 'mt-5' : 'mt-auto')}>
           <MetaLine recipe={postAsRecipe(post)} className="text-lg" />
@@ -128,6 +146,7 @@ export function CookPage({ uid }: { uid: string }) {
       <FeedEnd
         feed={feed}
         empty={<p className="text-muted-foreground">No shared recipes right now.</p>}
+        end={<p className="text-muted-foreground">That's everything they've shared.</p>}
         skeleton={<div aria-label="Loading recipes" className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="aspect-[4/3]" />)}</div>}
       />
     </>
@@ -146,7 +165,7 @@ function EmptyWorld() {
 }
 
 /** What follows the last loaded recipe: the next page on its way, an error, or the end. */
-function FeedEnd({ feed, empty, skeleton }: { feed: ReturnType<typeof useFeed>; empty: React.ReactNode; skeleton: React.ReactNode }) {
+function FeedEnd({ feed, empty, skeleton, end }: { feed: ReturnType<typeof useFeed>; empty: React.ReactNode; skeleton: React.ReactNode; end: React.ReactNode }) {
   const online = useOnline();
   const sentinel = useRef<HTMLDivElement>(null);
   const waiting = feed.status === 'ready' && !feed.done;
@@ -165,7 +184,7 @@ function FeedEnd({ feed, empty, skeleton }: { feed: ReturnType<typeof useFeed>; 
   const none = feed.posts.length === 0;
   const refresh = <Button variant="outline" className="mt-3 h-11" onClick={() => { feed.refresh(); scrollTo(0, 0); }}>Load the latest</Button>;
   return (
-    <div ref={sentinel} className={cn(!none && 'px-1 py-12')}>
+    <div ref={sentinel} className={cn(!none && 'px-1 has-[>*]:py-12')}>
       {feed.status === 'error' ? (
         <div role="alert">
           <p>{none ? "Couldn't load shared recipes." : "Couldn't load more recipes."} Check your connection.</p>
@@ -178,9 +197,7 @@ function FeedEnd({ feed, empty, skeleton }: { feed: ReturnType<typeof useFeed>; 
           <p>{none ? 'Nothing is saved on this device yet.' : "That's everything saved on this device."}{online ? '' : ' Connect to the internet to see more.'}</p>
           {online && refresh}
         </div>
-      ) : none ? empty : (
-        <p className="display text-4xl sm:text-5xl">You've reached the end of the world for now.</p>
-      )}
+      ) : none ? empty : end}
     </div>
   );
 }

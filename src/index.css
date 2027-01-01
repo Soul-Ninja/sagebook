@@ -515,6 +515,6 @@ body.sage-hud { background-color: var(--ink); color: var(--ivory); }
 @media (min-width: 1024px) {
   .world-page {
     scroll-margin-top: 2.5rem;
-    min-height: 40rem;
+    min-height: 29rem;
   }
 }

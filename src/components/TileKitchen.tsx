@@ -1,9 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { usePrefs } from '@/hooks/usePrefs';
 import { ahead, spineOn, tilesOf, type Loop, type Swimmer, type Tone } from '@/lib/swim';
-
-const MARKS = ['½', '¼', '¾', 'g', '°', '+', '×', '%']; // what a recipe is written with
-const hash = (a: number, b: number) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 997;
+import { animateTiles, drawTile, hash, setTileFont, sizeCanvas } from '@/lib/tile-canvas';
 
 // Tile colours per ground; a tile takes the ones of the ground it is over, so a carrot changes as it leaves the paint.
 type Paint = Record<Tone, [tile: string, mark: string]>;
@@ -17,7 +15,6 @@ const CREW: { kind: Swimmer; start: number }[] = [
   { kind: 'chilli', start: 6 },
   { kind: 'drumstick', start: 0.5 },
 ];
-const FRAME_MS = 50; // tiles step rather than glide, so 20 frames a second is enough
 
 /** `free`: where the title ends. One loop by the page's title, dipping out of the paint; with room beside the work, one down each side of it and one below. */
 function loops(w: number, band: number, free: number, work: { left: number; right: number; bottom: number }): Loop[] {
@@ -51,22 +48,17 @@ export function TileKitchen({ lively, busy, sent, workId }: { lively: boolean; b
     const el = canvas.current!;
     const page = el.parentElement!;
     const ctx = el.getContext('2d')!;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const crew = CREW.map((c) => ({ ...c, a: c.start, shown: 0 }));
-    let [t, last, frame, pace, seen] = [0, 0, 0, 1, true];
+    let [t, pace] = [0, 1];
     const size = { w: 0, h: 0, band: 0, free: 0, left: 0, right: 0, bottom: 0 };
 
-    // Read the layout only when it changes: asking on every frame makes the browser lay the page out again.
     const measure = () => {
       const box = page.getBoundingClientRect();
       const work = document.getElementById(workId)!.getBoundingClientRect();
       const title = page.querySelector('header h1 > *')!.getBoundingClientRect();
       const band = page.querySelector('header')!.offsetHeight;
       Object.assign(size, { w: Math.round(box.width), h: Math.round(box.height), band, free: title.right - box.left, left: work.left - box.left, right: work.right - box.left, bottom: Math.max(work.bottom - box.top, band + 420) });
-      const scale = Math.min(devicePixelRatio || 1, 1.5); // small flat tiles: finer than this can't be seen
-      const [cw, ch] = [Math.round(size.w * scale), Math.round(size.h * scale)];
-      if (el.width !== cw || el.height !== ch) [el.width, el.height] = [cw, ch];
-      ctx.setTransform(cw / size.w, 0, 0, cw / size.w, 0, 0);
+      sizeCanvas(el, size.w, size.h);
     };
 
     const draw = (dt: number) => {
@@ -78,21 +70,8 @@ export function TileKitchen({ lively, busy, sent, workId }: { lively: boolean; b
       pace += ((s.busy ? 2.4 : 1) - pace) * Math.min(1, dt * 2);
       t += dt * pace;
 
-      const tile = (col: number, row: number, tone: Tone, fill01: number) => {
-        const [fill, mark] = (night ? AT_NIGHT : row * pitch < band ? ON_SUN : ON_IVORY)[tone];
-        const side = (pitch - 1.5) * fill01;
-        const [x, y] = [col * pitch + (pitch - side) / 2, row * pitch + (pitch - side) / 2];
-        ctx.fillStyle = fill;
-        ctx.beginPath();
-        ctx.roundRect(x, y, side, side, 1.5);
-        ctx.fill();
-        if (pitch < 10 || fill01 < 1) return;
-        ctx.fillStyle = mark;
-        ctx.fillText(MARKS[(hash(col, row) + Math.floor(t * 1.5 + hash(row, col) / 100)) % MARKS.length]!, col * pitch + pitch / 2, row * pitch + pitch / 2 + 0.5);
-      };
-      ctx.font = `700 ${pitch - 3}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      const tile = (col: number, row: number, tone: Tone, fill01: number) => drawTile(ctx, pitch, col, row, (night ? AT_NIGHT : row * pitch < band ? ON_SUN : ON_IVORY)[tone], fill01, t);
+      setTileFont(ctx, pitch);
 
       const paths = loops(w, band, free, size);
       crew.forEach((c, i) => {
@@ -120,37 +99,7 @@ export function TileKitchen({ lively, busy, sent, workId }: { lively: boolean; b
       }
     };
 
-    const still = () => calm || reduced.matches;
-    const loop = (ms: number) => {
-      frame = requestAnimationFrame(loop);
-      if (!seen || ms - last < FRAME_MS) return;
-      draw(last ? Math.min(0.1, (ms - last) / 1000) : 0);
-      last = ms;
-    };
-    const start = () => {
-      cancelAnimationFrame(frame);
-      if (still()) draw(0);
-      else frame = requestAnimationFrame(loop);
-    };
-    const redraw = () => still() && draw(0);
-    const watchSize = new ResizeObserver(() => {
-      measure();
-      redraw();
-    });
-    const watchTheme = new MutationObserver(redraw);
-    const watchView = new IntersectionObserver(([e]) => void (seen = e!.isIntersecting));
-    measure();
-    watchSize.observe(page);
-    watchSize.observe(document.getElementById(workId)!);
-    watchTheme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
-    watchView.observe(el);
-    reduced.addEventListener('change', start);
-    start();
-    return () => {
-      cancelAnimationFrame(frame);
-      for (const w of [watchSize, watchTheme, watchView]) w.disconnect();
-      reduced.removeEventListener('change', start);
-    };
+    return animateTiles(el, { watch: [page, document.getElementById(workId)!], measure, draw, calm });
   }, [calm, workId]);
 
   return <canvas ref={canvas} aria-hidden className="pointer-events-none absolute inset-0 z-10 size-full [grid-column:auto]" />;

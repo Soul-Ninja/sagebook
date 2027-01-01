@@ -526,7 +526,7 @@ Depth is printed, not lit: one flat shadow, offset down and to the right, in ink
 - **Search and phone timer** (`box-shadow: 4px 4px 0 ...`): the Home search field and the timer chip.
 - **Floating** (`box-shadow: 5px 5px 0 var(--ink)`): menus and popovers. Toasts use dark yellow.
 - **Poster** (`box-shadow: 6px 6px 0 var(--card-drop, var(--ink))`): recipe covers and lifted sheets; covers go to 10px on hover and 0 when pressed. On an ink ground a cover's shadow is sun and its border ivory.
-- **Dialog and World page** (`box-shadow: 8px 8px 0 ...`): dialogs in sun over a 70% ink scrim; World pages on desktop in ink.
+- **Dialog and World page** (`box-shadow: 8px 8px 0 ...`): dialogs in sun over a 70% ink scrim; World posters on desktop in ink.
 - **Sticker** (`filter: drop-shadow(3px 4px 0 rgb(8 8 8 / 0.9))`): follows the drawing's outline; dark yellow on ink.
 
 ### Motion
@@ -601,6 +601,13 @@ A black panel with a 3px sun border, 6px corners and a triangular speech tail at
 
 ### The Tile Kitchen
 On Add and Edit recipe a carrot, a fish, a chilli and a drumstick made of small lettered tiles (½, ¼, g, °) swim round the work, behind every panel (`TileKitchen`, shapes in `src/lib/swim.ts`). Tiles stay on their grid and light up as the body passes; each takes the colours of the ground it is over, so a carrot changes as it leaves the paint. All four swim while the page is empty or the Sage is busy, when they also speed up; otherwise only the one by the title stays. A question sends out a ring of tiles. Phones get the one by the title. With reduced motion or Less movement they hold still.
+
+The same swimmers keep the sign-in card company, and speed up while it signs you in.
+
+### World and Sign-in
+- **World, desktop:** an ink title field, taller than the others, with a globe of the same lettered tiles rising behind its lower edge and turning (`TileGlobe`, map in `src/lib/globe.ts`): yellow land, dots for sea. Below it a wall of posters, two across from 1024px and three from 1280px; the newest takes two places. The last place is the reader's own, a dashed "Your turn" that fills whatever is left of the row, so a wall of one recipe is still a full wall.
+- **World, phone:** one recipe a screen, as before, and "Your turn" as the last one. No title field, so no globe.
+- **Sign-in:** one centred sheet hung over the drips, with Sign in and Create account as its two black and yellow tabs. Google first, then email. Google's mark keeps its own colours, as its rules ask; it is the only other hue in the app.
 
 ### Ingredients and Threads
 - **Changed amount:** a yellow highlighter mark with the old amount struck through beside it. A small bordered chip names any non-linear scale mode.
