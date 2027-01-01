@@ -203,7 +203,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       return say({ who: 'sage', text: `I added the video, but ${why}. Paste the recipe here, or tell me what's in it, and I'll write it up.`, change });
     }
     setReading(false);
-    await tidy(text, `I added the video and wrote up the recipe from its description${r.video?.author ? `, by ${r.video.author}` : ''}. Check it against the video.`, signal);
+    await tidy(`${r.video?.title ?? ''}\n\n${text}`.trim(), `I added the video and wrote up the recipe from its description${r.video?.author ? `, by ${r.video.author}` : ''}. Check it against the video.`, signal);
   };
 
   /** Closes the open proposal's messages. A note marks them as turned down. */

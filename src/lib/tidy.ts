@@ -24,6 +24,8 @@ export function tokenOf(line: string): string {
 
 const clean = (s: string, max: number) => s.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
 const BULLET = /^[-•*]\s*/;
+/** What the model writes when there is no tip or swap, or when it copies the format's example. */
+const FILLER = /^(?:none|n\/a|no (?:tips|swaps)|not (?:given|mentioned|provided)|a tip from the text)\b[^a-z]*$/i;
 const whole = (n: number, max: number) => (n >= 1 && n <= max ? Math.round(n) : undefined);
 
 /**
@@ -45,7 +47,7 @@ export function parseTidy(answer: string): TidiedRecipe | null {
       if (rest) r.equipment = rest.slice(0, 500);
     } else if (key?.startsWith('tip') || key?.startsWith('swap') || key === 'substitutions') {
       list = key.startsWith('tip') ? 'tips' : 'swaps';
-      if (rest) r[list] = [rest];
+      if (rest && !FILLER.test(rest)) r[list] = [rest];
     } else if (key === 'title' || (key === 'recipe' && rest)) r.title = rest.slice(0, 200);
     else if (key === 'riddle') {
       list = 'riddle'; // a rhyme often runs over two lines
@@ -67,7 +69,7 @@ export function parseTidy(answer: string): TidiedRecipe | null {
     else if (list === 'equipment') r.equipment = [r.equipment, line.replace(BULLET, '')].filter(Boolean).join(', ').slice(0, 500);
     else if ((list === 'tips' || list === 'swaps') && (r[list]?.length ?? 0) < 10) {
       const item = line.replace(BULLET, '');
-      if (item) r[list] = [...(r[list] ?? []), item];
+      if (item && !FILLER.test(item)) r[list] = [...(r[list] ?? []), item];
     } else if (!list && !r.title && !/^(?:recipe|part 2)\W*$/i.test(line)) r.title = line.replace(/^[^a-z:]+:\s*(?=\S)/, '').slice(0, 200); // a bare name above the lists, or "FRIED RICE: Fried rice"
   }
   // Servings have their own line; in the name they go wrong as soon as the recipe is scaled.

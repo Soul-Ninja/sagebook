@@ -58,3 +58,10 @@ test('servings stay out of the name', () => {
   for (const end of ['for 2 People', 'for 2', '(for 2-3 people)', 'for two people', '(serves 4)', '- Serves 4']) expect(name(`Fried Rice ${end}`)).toBe('Fried Rice');
   for (const kept of ['Steak for Two', 'Food for Hungry People', 'Chicken 65', 'For 2']) expect(name(kept)).toBe(kept);
 });
+
+test('tips from the text are kept, filler is not', () => {
+  const tips = (t: string) => parseTidy(`TITLE: Egg fried rice\nINGREDIENTS:\n- rice\nMETHOD:\n1. Fry.\nTIPS:${t}`)!.tips;
+  expect(tips('\n- Sprinkle 1 tbsp water for softer rice.\n- Use leftover rice.')).toEqual(['Sprinkle 1 tbsp water for softer rice.', 'Use leftover rice.']);
+  for (const filler of [' None', '\n- None.', '\n- a tip from the text', '\n- N/A', '']) expect(tips(filler)).toBeUndefined();
+  expect(tips('\n- None of the egg should brown.')).toHaveLength(1);
+});

@@ -21,8 +21,12 @@ const SYSTEM_PROMPT = `You are the Sage, a careful cooking assistant. The user p
 Rewrite it in exactly this plain format, with nothing before or after it:
 
 ${RECIPE_FORMAT}
+TIPS:
+- a tip from the text
 
 Rules:
+- TITLE is the dish's full name as the text gives it ("Egg Fried Rice", not "Fried Rice"), without "recipe", channel names, slogans or hashtags.
+- TIPS only when the text itself gives tips, serving ideas or variations: keep each one, short, in the cook's meaning. Otherwise leave the TIPS part out. Never write a tip of your own, and leave out requests to like, subscribe or follow.
 - Keep the cook's own ingredients, amounts and steps. Never invent ingredients, amounts, times or temperatures that are not in the text.
 - One ingredient per line, written as "amount unit name, prep". Keep "to taste" when there is no amount.
 - Lose no detail. A second amount stays in brackets: "2 cups rice (500 g)". Notes on an ingredient, even in brackets or on the next line, go after the comma: "(Washed & soaked for 45 minutes)" under "2 cups (500gm) rice" gives "2 cups rice (500 g), washed and soaked for 45 minutes". Steps keep their times, temperatures and flame levels.
