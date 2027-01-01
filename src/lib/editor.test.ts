@@ -31,6 +31,11 @@ import {
 const draft = (): EditorDraft => ({ ...emptyDraft('r1', 'u1', 'cb1'), title: 'Dal' });
 
 describe('ingredient lines', () => {
+  test('a second amount and a soaking note survive', () => {
+    const line = '2 cups rice (500 g), washed and soaked for 45 minutes';
+    expect(ingredientFromLine(line)).toMatchObject({ line, qty: 2, unit: 'cup' });
+    expect(JSON.stringify(ingredientFromLine(line))).toMatch(/"name":"rice/);
+  });
   test('parse live and take dictionary defaults', () => {
     const i = ingredientFromLine('1 tsp salt');
     expect(i).toMatchObject({ qty: 1, unit: 'tsp', name: 'salt', canonicalId: 'salt', scaleMode: 'dampened' });

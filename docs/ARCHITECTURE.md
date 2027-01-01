@@ -202,7 +202,7 @@ Let $f = \text{targetServings} / \text{baseServings}$.
 - **Substitutes:** `src/data/substitutes.ts` answers plain "what can I use instead of X?" questions on the device (offline, no allowance used); `substitutesFor()` leaves anything with a condition or an order to the AI. Add an ingredient there, with the amount and any allergen the swap brings in.
 - **About the cook:** `about` (≤ 300 chars: diet, allergies, dislikes, from Settings) goes with the newest question. While it is set, the built-in substitutes list is skipped, because it can't check a swap against an allergy.
 - **Device settings** (`src/services/prefs.ts`, `usePrefs()`): theme, text size, less movement, small sidebar, screen-on, timer sound and vibration, usual servings and `aboutCook`, in localStorage under `sagebook.prefs`; never synced or exported. `index.html` applies the theme before first paint with the same rules.
-- **Recipe time:** when prep and cook are both 0, `totalMinutes()` adds up the times named in the steps (`src/lib/duration.ts`, longer end of a range) and shows "About N min"; nothing is stored. No times at all → no clock, and not "quick".
+- **Recipe time:** when prep and cook are both 0, `totalMinutes()` adds up the times named in the steps (`src/lib/duration.ts`, longer end of a range) and shows "About N min"; nothing is stored. Fewer than half the steps timed → no clock, and not "quick".
 
 ## 6. Directory Layout
 

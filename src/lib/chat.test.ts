@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { changesBetween, isLink, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, stepsWithAmounts } from './chat';
+import { changesBetween, isLink, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, stepsWithAmounts } from './chat';
 import { parseTidy } from './tidy';
 
 const DAL = { title: 'Dal', servings: 4, cookMinutes: 30, riddle: 'Stir it slow,\nwatch it go.', ingredients: ['1 cup dal', 'salt to taste'], steps: ['Rinse.', 'Simmer 30 min.'] };
@@ -98,4 +98,9 @@ test.each([
   const { reply, recipe } = parseChat(answer);
   expect(reply).toBe('Here you go.');
   expect(recipe).toMatchObject({ title, ingredients: ['2 eggs', 'salt to taste'], steps: ['Heat oil.', 'Add rice.'] });
+});
+
+test('a made-up number of servings is owned up to', () => {
+  expect(servingsNote(undefined, '4')).toBe(" It doesn't say how many it serves, so I put 4.");
+  expect(servingsNote(6, '6')).toBe('');
 });

@@ -29,3 +29,8 @@ test('the chicken masala that showed "0 min"', () => {
   expect(estimateMinutes(['Boil 3 min', 'Boil 4 min'])).toBe(7);
   expect(estimateMinutes(['Serve.'])).toBe(0);
 });
+
+test('one timed step among many is not the recipe time', () => {
+  expect(estimateMinutes(['Boil the rice.', 'Fry the garlic.', 'Add the egg.', 'Cover and cook for 5 minutes.'])).toBe(0);
+  expect(estimateMinutes(['Boil 10 min.', 'Serve.'])).toBe(10);
+});

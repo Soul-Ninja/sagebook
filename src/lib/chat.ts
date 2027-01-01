@@ -62,6 +62,9 @@ export function recipeInDescription(description: string): string {
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/** Recipes need a number of servings; when the source gives none, the cook is told that it's a guess. */
+export const servingsNote = (stated: number | undefined, used: string): string => (stated ? '' : ` It doesn't say how many it serves, so I put ${used}.`);
+
 /** What changed between two versions, for the line under the Sage's answer. */
 export function changesBetween(before: TidiedRecipe, after: TidiedRecipe): { added: string[]; removed: string[]; steps: number; servings?: number; notes?: true } {
   const missing = (from: string[], other: string[]) => {

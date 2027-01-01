@@ -35,8 +35,10 @@ export function timerIn(text: string): number | undefined {
   return seconds >= 60 ? seconds : undefined;
 }
 
-/** A whole-recipe estimate from its steps, to the nearest 5 minutes once past 10. 0 = the steps name no times. */
+/** A whole-recipe estimate from its steps, to the nearest 5 minutes once past 10. 0 = unknown: fewer than half the steps name a time, so their sum would be far too short. */
 export function estimateMinutes(steps: string[]): number {
-  const total = Math.round(steps.reduce((sum, s) => sum + minutesIn(s), 0));
+  const times = steps.map(minutesIn).filter(Boolean);
+  if (times.length < steps.length / 2) return 0;
+  const total = Math.round(times.reduce((sum, m) => sum + m, 0));
   return total > 10 ? Math.round(total / 5) * 5 : total;
 }

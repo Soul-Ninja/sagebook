@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { STARTERS } from '@/data/starters';
 import type { Substitute } from '@/data/substitutes';
-import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, stepsWithAmounts } from '@/lib/chat';
+import { changesBetween, isLink, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, stepsWithAmounts } from '@/lib/chat';
 import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, toTidied, type EditorDraft } from '@/lib/editor';
 import { askCookbook, cookbookQuestion, type CookbookAnswer } from '@/lib/cookbook-search';
 import { substitutesFor } from '@/lib/substitutes';
@@ -182,7 +182,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
   /** Recipe text from somewhere else, rewritten without adding anything. */
   const tidy = async (text: string, reply: string, signal: AbortSignal) => {
     const r = await tidyRecipe(text, setLive, signal);
-    if (r.ok) say({ who: 'sage', text: reply, change: apply((d) => applyChat(d, r.recipe)) });
+    if (r.ok) say({ who: 'sage', text: reply + servingsNote(r.recipe.servings, latest.current.baseServings), change: apply((d) => applyChat(d, r.recipe)) });
     else failed(r.error, text);
   };
 
@@ -196,7 +196,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
       return say({ who: 'sage', text: importErrorMessage(r.error, 'status' in r ? r.status : undefined), retry: link });
     }
     const change = apply((d) => applyImport(d, r));
-    if (r.recipe) return say({ who: 'sage', text: 'Here it is, as the page has it. Check the amounts, then ask me to change anything.', change });
+    if (r.recipe) return say({ who: 'sage', text: `Here it is, as the page has it. Check the amounts, then ask me to change anything.${servingsNote(r.recipe.servings, latest.current.baseServings)}`, change });
     const text = recipeInDescription(r.video?.description ?? '');
     if (!text) {
       const why = r.video?.description === undefined ? "I couldn't read its description" : "its description doesn't have the recipe";
