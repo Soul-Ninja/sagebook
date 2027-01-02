@@ -245,6 +245,13 @@ describe('chat', () => {
     };
     expect(await said('kitni der pakana hai?')).toMatch(/kitni der pakana hai\?\n\n\(.*friendly Hinglish/);
     expect(await said('कितनी देर?')).toMatch(/Devanagari\./);
+    const after = async (content: string) => {
+      const e = env();
+      await onChat({ request: post({ recipe: 'TITLE: Dal', messages: [{ role: 'cook', content: 'kitni der?' }, { role: 'sage', content: '10 minute.' }, { role: 'cook', content }] }), env: e });
+      return (vi.mocked(e.AI!.run).mock.calls[0]![1] as { messages: { content: string }[] }).messages.at(-1)!.content;
+    };
+    expect(await after('how do I know it is done?')).toMatch(/in English, as their last message is/);
+    for (const short of ['namak kam', 'ok']) expect(await after(short)).toMatch(new RegExp(`${short}$`)); // could be either: the talk decides
     expect(await said('What do I do with the dal on a silicone mat, for me?')).toMatch(/for me\?$/);
   });
 });

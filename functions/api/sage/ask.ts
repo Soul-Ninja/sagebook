@@ -32,7 +32,7 @@ export const readTalk = (system: string): Ask['read'] =>
     return [
       { role: 'system', content: system },
       ...messages.slice(0, -1).map((m) => ({ role: m.role === 'sage' ? ('assistant' as const) : ('user' as const), content: m.content })),
-      { role: 'user', content: `CURRENT RECIPE:\n${recipe.trim() || NOTHING_YET}\n\nTHE COOK SAYS:\n${last.content}${languageNote(last.content)}${about.trim() ? `\n\nALWAYS TRUE FOR THIS COOK (diet, allergies, dislikes; keep every suggestion and recipe within it):\n${about.trim()}` : ''}` },
+      { role: 'user', content: `CURRENT RECIPE:\n${recipe.trim() || NOTHING_YET}\n\nTHE COOK SAYS:\n${last.content}${languageNote(last.content, messages.slice(0, -1).map((m) => m.content))}${about.trim() ? `\n\nALWAYS TRUE FOR THIS COOK (diet, allergies, dislikes; keep every suggestion and recipe within it):\n${about.trim()}` : ''}` },
     ];
   };
 
