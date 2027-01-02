@@ -1,7 +1,7 @@
 // The public landing page: what Sagebook is, shown by running it. Every demo uses the app's own code and recipes.
 // It loads without Firebase (Root.tsx), so nothing here may import services that need an account.
 import { ArrowRight } from 'lucide-react';
-import { useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { CookDemo } from '@/components/landing/CookDemo';
 import { PosterMaker } from '@/components/landing/PosterMaker';
 import { SageDemo } from '@/components/landing/SageDemo';
@@ -18,28 +18,30 @@ import { STARTERS } from '@/data/starters';
 import type { StickerName } from '@/lib/stickers';
 import { cn } from '@/lib/utils';
 import { CONTACT_EMAIL, WORLD_OPEN } from '@/lib/world';
-import { KEYS, writeLocal } from '@/services/device';
+import { KEYS, readLocal } from '@/services/device';
 import '@/landing.css';
 
 const SECTIONS: [id: string, label: string][] = [['scale', 'Scaling'], ['sage', 'The Sage'], ['cook', 'Cooking'], ...(WORLD_OPEN ? [['world', 'World'] satisfies [string, string]] : [])];
 
-/** Into the cookbook: from now on the bare address opens it (Root.tsx). */
-const Start = ({ children, ...props }: Omit<ComponentProps<typeof Link>, 'href'>) => (
-  <Link href="/" onClick={() => { writeLocal(KEYS.started, true); scrollTo({ top: 0, behavior: 'instant' }); }} {...props}>{children}</Link>
-);
+const Enter = createContext<() => void>(() => {});
+/** Into the cookbook (Root.tsx). */
+function Start({ children, ...props }: Omit<ComponentProps<typeof Link>, 'href'>) {
+  const enter = useContext(Enter);
+  return <Link href="/" onClick={() => { enter(); scrollTo({ top: 0, behavior: 'instant' }); }} {...props}>{children}</Link>;
+}
 
 /** `children`: one line of the heading, or several that must break where they are written. */
 const H2 = ({ id, className, children }: { id: string; className?: string; children: string | string[] }) => (
   <h2 id={`${id}-title`} className={cn('display text-[clamp(3.25rem,13vw,5.5rem)] lg:text-[clamp(5rem,8.2vw,7.5rem)]', className)}>{[children].flat().map((line, i) => <span key={line} className="block">{i > 0 && ' '}<Lettering text={line} /></span>)}</h2>
 );
 
-export default function Landing() {
+export default function Landing({ onEnter }: { onEnter: () => void }) {
   useEffect(() => {
     document.title = 'Sagebook: a cookbook that knows how to cook';
     return () => void (document.title = 'Sagebook');
   }, []);
   return (
-    <div className="lp">
+    <Enter value={onEnter}><div className="lp">
       <Header />
       <main className="page overflow-x-clip">
         <Hero />
@@ -52,7 +54,7 @@ export default function Landing() {
         <Finale />
       </main>
       <Footer />
-    </div>
+    </div></Enter>
   );
 }
 
@@ -65,7 +67,7 @@ function Header() {
           <ul className="flex gap-1">{SECTIONS.map(([id, label]) => <li key={id}><a href={`#${id}`} className="inline-flex min-h-11 items-center rounded-md px-4 font-bold underline-offset-4 hover:text-sun hover:underline">{label}</a></li>)}</ul>
         </nav>
         <ThemeToggle className="ml-auto rounded-md hover:text-sun lg:ml-0" />
-        <Link href="/signin" className="hidden min-h-11 items-center rounded-md px-3 font-bold underline-offset-4 hover:text-sun hover:underline sm:inline-flex">Sign in</Link>
+        {!readLocal(KEYS.member, false) && <Link href="/signin" className="hidden min-h-11 items-center rounded-md px-3 font-bold underline-offset-4 hover:text-sun hover:underline sm:inline-flex">Sign in</Link>}
         <Button asChild className="h-11 px-4"><Start><span>Open<span className="max-sm:sr-only"> Sagebook</span></span></Start></Button>
       </div>
     </header>
@@ -87,7 +89,7 @@ function Hero() {
             <Button asChild className="h-14 px-7 text-lg"><Start>Start cooking<ArrowRight aria-hidden className="size-5! stroke-[2.8]" /></Start></Button>
             <Button asChild variant="outline" className="h-14 px-6 text-lg"><a href="#scale">See it work</a></Button>
           </div>
-          <p className="mt-5 font-semibold">Free. No account needed to begin.</p>
+          {!readLocal(KEYS.member, false) && <p className="mt-5 font-semibold">Free. No account needed to begin.</p>}
         </div>
         {/* Real recipes from the app, as it letters them. */}
         <div aria-hidden inert className="pointer-events-none relative h-[23rem] max-lg:-mx-8 max-lg:mt-10 sm:h-[29rem] lg:h-full">

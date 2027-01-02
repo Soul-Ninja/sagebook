@@ -45,7 +45,7 @@ export const KEYS = {
   cook: (recipeId: string) => `sagebook.cook.${recipeId}`, // cooking progress
   cookPrefix: 'sagebook.cook.',
   draft: (recipeId: string | 'new') => `sagebook.draft.${recipeId}`, // unsaved editor state
-  started: 'sagebook.started', // has been inside the app: the bare address opens the cookbook, not the landing page (Root.tsx)
+  member: 'sagebook.member', // signed in on this device, so the landing page doesn't offer it
   move: 'sagebook.move', // a guest's recipes on their way into another account (services/account.ts)
   signedOut: 'sagebook.signedOut', // set by signing out, until the new guest is there
   replies: (uid: string) => `sagebook.replies.${uid}`, // new replies to the cook's shared recipes (hooks/useNewReplies.ts)

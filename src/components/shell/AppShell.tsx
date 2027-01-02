@@ -15,6 +15,7 @@ import { useRoute } from '@/hooks/useRoute';
 import { useTimerAlerts, useTimers } from '@/hooks/useTimers';
 import { shouldNudgeClaim } from '@/services/firebase';
 import { resumeMove } from '@/services/account';
+import { KEYS, writeLocal } from '@/services/device';
 import { ensureDefaultCookbook } from '@/services/recipes';
 import type { User } from 'firebase/auth';
 
@@ -95,6 +96,8 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
   useEffect(() => {
     ensureDefaultCookbook(user.uid).catch(console.error);
   }, [user.uid]);
+
+  useEffect(() => writeLocal(KEYS.member, !user.isAnonymous || undefined), [user.isAnonymous]);
 
   // A guest's recipes that were on their way into this account when the page closed or the connection dropped.
   useEffect(() => {

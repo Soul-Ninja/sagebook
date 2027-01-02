@@ -613,7 +613,7 @@ The same swimmers keep the sign-in card company, and speed up while it signs you
 - **Replies** (`Replies`): a black field closing the recipe, with yellow lettering. Answers hang from a yellow thread. The cook who made the recipe carries a yellow "Made this recipe". New ones put a number on World in the menu, in the same white badge as running timers, and a row of slabs above the posters names the recipes.
 
 ### Landing Page
-What a first visitor sees at the bare address, and always at `/welcome` (`src/pages/Landing.tsx`, `src/landing.css`). The same wall, told as a story: each section has its own composition and a neighbour on another ground.
+What everyone sees first at the bare address, and always at `/welcome` (`src/pages/Landing.tsx`, `src/landing.css`). The same wall, told as a story: each section has its own composition and a neighbour on another ground.
 - **Hero** (sun): three cut-lettered lines at the left, and a leaning wall of real recipe posters running off the right edge. Rows slide against each other with the scroll.
 - **Statement** (ivory): one centred sentence in plain lettering, with six stickers at 11 to 13rem round it on no grid, each travelling its own distance.
 - **Scale it** (ink): the number of plates at up to 17rem beside a lifted ivory sheet with a sun shadow; the plain multiplication stands struck through at the right of each line.

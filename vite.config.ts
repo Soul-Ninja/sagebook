@@ -92,9 +92,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      // 'prompt' without a prompt UI: a new version waits and activates on the next app launch,
-      // so an update never reloads the page mid-cook ('autoUpdate' would).
-      registerType: 'prompt',
+      // A new version takes over at once. This alone never reloads a page: src/services/update.ts does, when nothing can
+      // be lost. ('prompt' without a prompt kept old versions until every tab was closed: seen live 2027-01-02.)
+      registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'apple-touch-icon.png'],
       manifest: {
         name: 'Sagebook',

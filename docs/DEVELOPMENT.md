@@ -81,7 +81,7 @@ Without any Firebase config the app shows a "Sagebook isn't configured" page ins
 - **shadcn/ui** (`components.json`, style `radix-nova`, Radix + Lucide). Add primitives with `npx shadcn add <name>`; they land in `src/components/ui/`. Installed: button, input, label, card, badge, dialog, popover, skeleton, sonner. The sonner wrapper is edited to drop `next-themes` (Next.js-only).
 - **Routing**: a small History API router in `src/hooks/useRoute.ts` (+ `src/components/Link.tsx`) for the 9 routes in `docs/UI-PLAN.md` §1; swap for react-router if the redesign needs nested routes.
 - **State lives in hooks/services**, components only render: `useAuthState`/`useUser`, `useCookbooks`, `useOnline`, `useRoute`, `useTimers` (store in `src/services/timers.ts`).
-- **PWA** (`vite-plugin-pwa`, `generateSW`): manifest + placeholder icons in `public/`, offline precache, SPA navigation fallback to `index.html` except `/api/*`. `registerType: 'prompt'` with no prompt UI on purpose: a new version activates on the next app launch, never mid-cook. **Never add `public/404.html`.**
+- **PWA** (`vite-plugin-pwa`, `generateSW`): manifest + placeholder icons in `public/`, offline precache, SPA navigation fallback to `index.html` except `/api/*`. `registerType: 'autoUpdate'`: a new version takes over at once, and `src/services/update.ts` reloads the page when nothing can be lost, never mid-cook. Don't go back to 'prompt' without a prompt: it kept old versions until every tab was closed. **Never add `public/404.html`.**
 
 ### Firestore rules tests
 ```bash

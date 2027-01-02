@@ -3,11 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
 import { watchInstall } from '@/services/install';
 import { openStartPage, watchPrefs } from '@/services/prefs';
+import { watchUpdates } from '@/services/update';
 import './index.css';
 
 watchPrefs();
 openStartPage();
 watchInstall();
+watchUpdates();
 
 // Firebase throws at import without config, which would leave a blank page; explain instead.
 const configured = Boolean(import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID);
