@@ -4,7 +4,7 @@ import { PageTitle } from '@/components/PageTitle';
 import { CONTACT_EMAIL, SHARES_PER_DAY } from '@/lib/world';
 
 // Every statement here must stay true of the code. Change the date with the text.
-const UPDATED = '1 January 2027';
+const UPDATED = '2 January 2027';
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="mt-11">
@@ -86,7 +86,7 @@ export function Privacy() {
         <List>
           <li><strong>Google Firebase</strong> stores accounts, cookbooks and recipes.</li>
           <li><strong>Cloudflare</strong> delivers the site. When you talk with the Sage, your messages, the recipe you are writing and anything you put in "About your cooking" in Settings go to an AI model that runs at Cloudflare. If you add a video or photo, your device sends the sound and a few still pictures, or the photo, to be read there too; the video file itself stays with you. We don't keep any of it; we count how many times a day you use it.</li>
-          <li><strong>Google's Gemini</strong> may watch a YouTube video when you give the Sage its link and the recipe isn't written under it. It gets the link, not who you are. Google may use it to improve its products. This is off in the EU, the UK and Switzerland.</li>
+          <li><strong>Google's Gemini</strong> helps in two cases. It may watch a YouTube video when you give the Sage its link and the recipe isn't written under it. And when Cloudflare's AI can't answer, for example because the day's free use is gone, your message goes to Gemini instead, with the same recipe, photos and "About your cooking" text. It doesn't get your name or account. Google may use what it gets to improve its products, and people there may read it, so leave out anything private. Both are off in the EU, the UK and Switzerland.</li>
           <li><strong>Cloudinary</strong> stores photos and pictures.</li>
           <li><strong>YouTube</strong> supplies video previews, and gets your visit when a recipe has a video.</li>
           {import.meta.env.VITE_FIREBASE_MEASUREMENT_ID && <li><strong>Google Analytics</strong> counts visits and uses cookies to do it.</li>}

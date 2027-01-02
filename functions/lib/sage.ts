@@ -22,7 +22,7 @@ interface Ai {
 export interface SageEnv {
   AI?: Ai;
   SAGE_KV?: Kv;
-  /** Google AI Studio key on the free plan; only for watching YouTube videos. Optional. */
+  /** Google AI Studio key on the free plan: watches YouTube videos, and answers when Cloudflare can't. Optional. */
   GEMINI_API_KEY?: string;
   FIREBASE_PROJECT_ID?: string;
   VITE_FIREBASE_PROJECT_ID?: string;
@@ -76,6 +76,8 @@ export interface Ask {
 }
 /** Calls per user per UTC day. */
 type Cap = { member: number; guest: number };
+/** The model's messages from a request body. */
+type Messages = Exclude<ReturnType<Ask['read']>, string>;
 type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } };
 
 export async function answer({ request, env }: { request: Request; env: SageEnv }, ask: Ask): Promise<Response> {
@@ -96,7 +98,43 @@ export async function answer({ request, env }: { request: Request; env: SageEnv 
   const quota = await quotaOf(SAGE_KV, user, ask.name, ask.cap);
   if (!quota) return fail('limit');
   const input = { messages, stream: true, max_tokens: ask.maxTokens, temperature: 0.2 };
-  return firstAnswer(ask.name, quota, (ask.models ?? MODELS.map((m) => [m] as const)).map(([model, extra]) => [model, () => AI.run(model, { ...input, ...extra })]));
+  const key = geminiKey(request, env);
+  return firstAnswer(ask.name, quota, [
+    ...(ask.models ?? MODELS.map((m) => [m] as const)).map(([model, extra]): Attempt => [model, () => AI.run(model, { ...input, ...extra })]),
+    ...(key ? BACKUPS : []).map((model): Attempt => [model, () => askGemini(key!, model, String(messages[0]!.content), geminiInput(messages.slice(1)), ask.maxTokens)]),
+  ]);
+}
+
+// ---------- Google's Gemini, free of charge on a key without billing ----------
+
+/** Asked last, when Cloudflare's shared allowance is gone or its models fail. Free on both (checked 2027-01-02); each has its own daily limit. */
+export const BACKUPS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'] as const;
+
+// Google's terms allow only its paid plan for people in the EEA, the UK and Switzerland.
+const PAID_ONLY = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH'.split(' '));
+
+/** The key, where it may be used for this visitor. */
+export const geminiKey = (request: Request, env: SageEnv): string | null =>
+  (env.GEMINI_API_KEY && !PAID_ONLY.has(request.headers.get('cf-ipcountry') ?? '') && env.GEMINI_API_KEY) || null;
+
+/** One question to Gemini's Interactions API, streamed; src/lib/tidy.ts reads its events. Nothing is stored for a later turn. */
+export async function askGemini(key: string, model: string, system: string, input: object[], maxTokens: number): Promise<ReadableStream | null> {
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({ model, stream: true, store: false, system_instruction: system, input, generation_config: { thinking_level: 'low', max_output_tokens: maxTokens } }),
+  });
+  if (!res.ok) throw new Error(`gemini ${res.status}`); // 429: today's free use is gone; 403: key settings
+  return res.body;
+}
+
+/** The talk as one text, earlier turns first, then any pictures. */
+function geminiInput(messages: Messages): object[] {
+  const last = messages.at(-1)!.content;
+  const earlier = messages.slice(0, -1).map((m) => `${m.role === 'user' ? 'COOK' : 'YOU'}: ${String(m.content)}`).join('\n');
+  const before = earlier && `THE TALK SO FAR:\n${earlier}\n\n`;
+  if (typeof last === 'string') return [{ type: 'text', text: before + last }];
+  return last.map((p) => (p.type === 'text' ? p : { type: 'image', mime_type: 'image/jpeg', data: p.image_url.url.slice(p.image_url.url.indexOf(',') + 1) }));
 }
 
 export async function whoAsks(request: Request, env: SageEnv): Promise<{ uid: string; guest: boolean } | SageError> {
@@ -125,8 +163,9 @@ export async function quotaOf(kv: Kv, user: { uid: string; guest: boolean }, nam
   return left < 0 ? null : { left, spend };
 }
 
+type Attempt = [model: string, run: () => Promise<unknown>];
 /** Streams the first model that starts answering. */
-export async function firstAnswer(name: Ask['name'], quota: Quota, models: [name: string, run: () => Promise<unknown>][]): Promise<Response> {
+export async function firstAnswer(name: Ask['name'], quota: Quota, models: Attempt[]): Promise<Response> {
   for (const [model, run] of models) {
     const started = Date.now();
     const log = (o: object) => console.log(JSON.stringify({ event: `sage_${name}`, model, ms: Date.now() - started, ...o }));

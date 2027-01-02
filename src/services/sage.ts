@@ -5,8 +5,8 @@ import { auth } from '@/services/firebase';
 
 type Failed = { ok: false; error: SageError | 'unreachable' | 'stopped' };
 
-/** Longer than the server takes to give up on both models, so its own reason wins. */
-const SILENCE_MS = 25_000;
+/** Longer than the server takes to give up on all four models (10 s each), so its own reason wins. */
+const SILENCE_MS = 45_000;
 /** A model says nothing while it watches. */
 const WATCHING_MS = 120_000;
 type Writer = 'tidy' | 'look' | 'youtube';

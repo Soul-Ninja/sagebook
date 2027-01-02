@@ -180,7 +180,7 @@ function AboutCook() {
         {TASTES.map((t) => <li key={t}><button type="button" aria-pressed={has(t)} data-on={has(t)} onClick={() => flip(t)} className="tag inline-flex min-h-11 items-center px-4 text-base font-bold">{t}</button></li>)}
       </ul>
       <p id="about-cook-hint" className="mt-4 text-base text-muted-foreground">
-        The Sage keeps to this in every answer. It's saved on this device as you type, and sent to Cloudflare's AI with your questions. The Sage can still get it wrong, so check for allergens yourself.
+        The Sage keeps to this in every answer. It's saved on this device as you type, and sent with your questions to the AI that answers: Cloudflare's, or Google's when that one can't. The Sage can still get it wrong, so check for allergens yourself.
       </p>
     </Section>
   );

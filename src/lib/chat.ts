@@ -162,7 +162,7 @@ const ERRORS: Record<SageError | 'unreachable', string> = {
   unauthorized: 'The Sage could not confirm who you are. Reload the page and try again.',
   limit: "You've used up today's Sage. It's back tomorrow; common swaps and searching your cookbook still work, and you can edit the recipe by hand.",
   not_configured: "The Sage isn't switched on for this site yet. You can write the recipe by hand.",
-  ai_failed: "The Sage couldn't answer that. Try again, or write it another way.",
+  ai_failed: "The Sage can't answer right now. Try again in a little while.",
   unreachable: "Couldn't reach the Sage. Check your connection and try again.",
 };
 

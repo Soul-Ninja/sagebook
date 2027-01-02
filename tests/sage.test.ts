@@ -4,7 +4,7 @@ import { DAILY_CAP as CHAT_CAP, onRequestPost as onChat } from '../functions/api
 import { LISTEN_CAP, MAX_SOUND, onRequestPost as onListen } from '../functions/api/sage/listen';
 import { MAX_PICTURES, onRequestPost as onLook } from '../functions/api/sage/look';
 import { onRequestPost as onYouTube, WATCHERS } from '../functions/api/sage/youtube';
-import { MODELS, START_MS, VIDEO_CAP, verifyIdToken, type SageEnv } from '../functions/lib/sage';
+import { BACKUPS, MODELS, START_MS, VIDEO_CAP, verifyIdToken, type SageEnv } from '../functions/lib/sage';
 import { DAILY_CAP as ASK_CAP, MAX_CHARS, OFF_TOPIC, onRequestPost as onAsk } from '../functions/api/sage/ask';
 
 const PROJECT = 'demo-sagebook';
@@ -170,6 +170,45 @@ describe('onRequestPost', () => {
     await vi.waitFor(() => expect(run).toHaveBeenCalledTimes(1));
     await vi.advanceTimersByTimeAsync(START_MS);
     expect((await pending).headers.get('x-sage-model')).toBe(MODELS[1]);
+  });
+});
+
+describe('Gemini as the backup', () => {
+  beforeEach(() => vi.useFakeTimers({ now: NOW, toFake: ['Date'] }));
+  afterEach(() => vi.unstubAllGlobals());
+  const full = { run: vi.fn(async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); }) };
+  const talk = { recipe: 'TITLE: Dal', messages: [{ role: 'cook', content: 'hi' }, { role: 'sage', content: 'Hello!' }, { role: 'cook', content: 'kitni der?' }] };
+  const google = (answer: (model: string) => Response) => {
+    const calls = vi.fn(async (_url: string, init: RequestInit) => answer((JSON.parse(String(init.body)) as { model: string }).model));
+    vi.stubGlobal('fetch', calls);
+    return calls;
+  };
+
+  test('answers when Cloudflare is used up, with the whole talk, and counts as usual', async () => {
+    const calls = google((model) => (model === BACKUPS[0] ? new Response('', { status: 429 }) : new Response(sse('10 minute.'))));
+    const res = await onAsk({ request: post(talk), env: env({ AI: full, GEMINI_API_KEY: 'k' }) });
+    expect(res.headers.get('x-sage-model')).toBe(BACKUPS[1]);
+    expect(res.headers.get('x-sage-remaining')).toBe(String(ASK_CAP.member - 1));
+    const sent = JSON.parse(String(calls.mock.calls[0]![1].body));
+    expect(sent).toMatchObject({ store: false, stream: true, system_instruction: expect.stringContaining('You are the Sage') });
+    expect(sent.input).toHaveLength(1);
+    expect(sent.input[0].text).toMatch(/^THE TALK SO FAR:\nCOOK: hi\nYOU: Hello!\n\nCURRENT RECIPE:\nTITLE: Dal\n\nTHE COOK SAYS:\nkitni der\?/);
+  });
+
+  test('gets pictures in its own form', async () => {
+    const calls = google(() => new Response(sse('TITLE: Dal')));
+    expect((await onLook({ request: post({ pictures: ['data:image/jpeg;base64,QUJD'] }), env: env({ AI: full, GEMINI_API_KEY: 'k' }) })).status).toBe(200);
+    expect(JSON.parse(String(calls.mock.calls[0]![1].body)).input[1]).toEqual({ type: 'image', mime_type: 'image/jpeg', data: 'QUJD' });
+  });
+
+  test('is never asked while Cloudflare answers, without a key, or for a visitor Google’s free plan excludes', async () => {
+    const calls = google(() => new Response(sse('x')));
+    expect((await onAsk({ request: post(talk), env: env({ GEMINI_API_KEY: 'k' }) })).status).toBe(200);
+    expect((await onAsk({ request: post(talk), env: env({ AI: full }) })).status).toBe(502);
+    const german = post(talk);
+    german.headers.set('cf-ipcountry', 'DE');
+    expect((await onAsk({ request: german, env: env({ AI: full, GEMINI_API_KEY: 'k' }) })).status).toBe(502);
+    expect(calls).not.toHaveBeenCalled();
   });
 });
 
