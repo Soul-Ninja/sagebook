@@ -10,7 +10,7 @@ export interface Route {
 }
 
 const PATTERNS: [RouteName, RegExp][] = [
-  ['home', /^\/$/],
+  ['home', /^\/recipes$/],
   ['deleted', /^\/deleted$/],
   ['new', /^\/new$/],
   ['recipe', /^\/r\/([^/]+)$/],
@@ -20,7 +20,7 @@ const PATTERNS: [RouteName, RegExp][] = [
   ['cookSession', /^\/cook\/([^/]+)$/],
   ['settings', /^\/settings$/],
   ['signin', /^\/signin$/],
-  ['welcome', /^\/welcome$/], // the landing page (Root.tsx)
+  ['welcome', /^\/(?:welcome)?$/], // the landing page (Root.tsx)
   ['starter', /^\/explore\/([^/]+)$/],
   ['terms', /^\/terms$/],
   ['privacy', /^\/privacy$/],

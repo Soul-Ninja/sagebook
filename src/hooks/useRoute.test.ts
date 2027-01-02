@@ -3,7 +3,8 @@ import { matchRoute } from './useRoute';
 
 describe('matchRoute', () => {
   test.each([
-    ['/', 'home', undefined],
+    ['/', 'welcome', undefined],
+    ['/recipes', 'home', undefined],
     ['/deleted', 'deleted', undefined],
     ['/new', 'new', undefined],
     ['/new/', 'new', undefined],
@@ -31,6 +32,6 @@ describe('matchRoute', () => {
   });
 
   test('keeps the query string for filtered Home', () => {
-    expect(matchRoute('/?cookbook=cb1').search.get('cookbook')).toBe('cb1');
+    expect(matchRoute('/recipes?cookbook=cb1').search.get('cookbook')).toBe('cb1');
   });
 });

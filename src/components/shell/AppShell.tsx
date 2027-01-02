@@ -31,15 +31,16 @@ function FullScreen({ children }: { children: ReactNode }) {
 }
 
 const OPENING_MS = 2000;
+let opened = false; // shown since this page loaded: coming back in from the landing page doesn't play it again
 
 /**
  * Holds the opening screen long enough to be seen when the app is opened on its home page. Links straight to
  * a recipe or a cooking session skip it: nobody should wait mid-cook.
  */
 function useOpening(): boolean {
-  const [opening, setOpening] = useState(() => location.pathname === '/');
+  const [opening, setOpening] = useState(() => !opened && location.pathname === '/recipes');
   useEffect(() => {
-    const t = setTimeout(() => setOpening(false), OPENING_MS);
+    const t = setTimeout(() => { opened = true; setOpening(false); }, OPENING_MS);
     return () => clearTimeout(t);
   }, []);
   return opening;

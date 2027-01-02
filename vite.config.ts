@@ -103,7 +103,8 @@ export default defineConfig({
         theme_color: '#080808',
         background_color: '#ffc800',
         display: 'standalone',
-        start_url: '/',
+        id: '/', // what installed copies are known by: never change it
+        start_url: '/recipes',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },

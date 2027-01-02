@@ -29,8 +29,8 @@ export default function SignIn() {
   const [sent, setSent] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [resetSent, setResetSent] = useState(false);
-  const wanted = search.get('next') ?? '/';
-  const next = /^\/(?!\/)/.test(wanted) ? wanted : '/'; // pages of this site only
+  const wanted = search.get('next') ?? '/recipes';
+  const next = /^\/(?!\/)/.test(wanted) ? wanted : '/recipes'; // pages of this site only
 
   const show = (to: Mode) => {
     setMode(to);
@@ -151,7 +151,7 @@ export default function SignIn() {
         {mode !== 'reset' && (
           <div className="mt-6 grid justify-items-center gap-1 text-center">
             <p>Recipes you added as a guest come with you.</p>
-            <Button asChild variant="link" className="h-11"><Link href="/">Keep going as a guest</Link></Button>
+            <Button asChild variant="link" className="h-11"><Link href="/recipes">Keep going as a guest</Link></Button>
           </div>
         )}
       </div>

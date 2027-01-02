@@ -2,12 +2,11 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
 import { watchInstall } from '@/services/install';
-import { openStartPage, watchPrefs } from '@/services/prefs';
+import { watchPrefs } from '@/services/prefs';
 import { watchUpdates } from '@/services/update';
 import './index.css';
 
 watchPrefs();
-openStartPage();
 watchInstall();
 watchUpdates();
 

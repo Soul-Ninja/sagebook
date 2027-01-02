@@ -71,7 +71,7 @@ function Shelf({ cookbooks, recipes, defaultId }: { cookbooks: Cookbook[]; recip
           const n = live.filter((r) => r.cookbookId === c.id).length;
           return (
             <li key={c.id} className="w-40 shrink-0 snap-start scroll-ml-4 sm:w-auto">
-              <Link href={`/?cookbook=${encodeURIComponent(c.id)}`} title={c.title} data-cloth={cloths[i]} className={cn(BOOK, 'poster border-ink shadow-[4px_4px_0_var(--card-drop)] transition-[translate] duration-150 hover:-translate-y-1 before:absolute before:inset-y-0 before:left-0 before:w-4.5 before:border-r-[3px] before:border-current before:bg-current/15', groundOf(cloths[i]!))}>
+              <Link href={`/recipes?cookbook=${encodeURIComponent(c.id)}`} title={c.title} data-cloth={cloths[i]} className={cn(BOOK, 'poster border-ink shadow-[4px_4px_0_var(--card-drop)] transition-[translate] duration-150 hover:-translate-y-1 before:absolute before:inset-y-0 before:left-0 before:w-4.5 before:border-r-[3px] before:border-current before:bg-current/15', groundOf(cloths[i]!))}>
                 <span className="display line-clamp-3 text-[1.625rem] wrap-anywhere">{c.title}</span>
                 <span className="mt-auto text-sm font-bold">{n} {n === 1 ? 'recipe' : 'recipes'}{c.id === defaultId && cookbooks.length > 1 && <span className="block font-medium">New ones go here</span>}</span>
               </Link>
@@ -79,7 +79,7 @@ function Shelf({ cookbooks, recipes, defaultId }: { cookbooks: Cookbook[]; recip
           );
         })}
         <li className="w-40 shrink-0 snap-start scroll-ml-4 sm:w-auto">
-          <Link href="/?newbook" className={cn(BOOK, 'items-center justify-center gap-2 border-dashed border-border pl-3 text-center font-bold transition-colors duration-150 hover:bg-secondary')}>
+          <Link href="/recipes?newbook" className={cn(BOOK, 'items-center justify-center gap-2 border-dashed border-border pl-3 text-center font-bold transition-colors duration-150 hover:bg-secondary')}>
             <Plus aria-hidden className="size-7 stroke-[3]" />New cookbook
           </Link>
         </li>
@@ -100,7 +100,7 @@ export default function CookbookHome() {
   const [makeAhead, setMakeAhead] = useState(false);
   const [{ order, starters: withStarters }] = usePrefs();
   const creating = search.has('newbook'); // in the address, so the sidebar's + can open it
-  const stopCreating = () => navigate('/', { replace: true });
+  const stopCreating = () => navigate('/recipes', { replace: true });
   const [renaming, setRenaming] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -142,7 +142,7 @@ export default function CookbookHome() {
   const onDelete = async (cb: Cookbook) => {
     try {
       const result = await deleteCookbook(cb.id);
-      navigate('/', { replace: true });
+      navigate('/recipes', { replace: true });
       toastCommit(result, `Deleted cookbook "${cb.title}"`);
     } catch {
       toastError(`Couldn't delete "${cb.title}". Try again.`);
@@ -246,7 +246,7 @@ export default function CookbookHome() {
       {!cookbookId && !firstVisit && !creating && <Shelf cookbooks={cookbooks} recipes={recipes} defaultId={`${user.uid}-default`} />}
 
       <div className="mb-10 flex flex-wrap items-center gap-3 px-1">
-        {cookbookId && <Link href="/" className={cn(CHIP, 'gap-1.5')}><ArrowLeft aria-hidden className="size-4.5 stroke-[3]" />All recipes</Link>}
+        {cookbookId && <Link href="/recipes" className={cn(CHIP, 'gap-1.5')}><ArrowLeft aria-hidden className="size-4.5 stroke-[3]" />All recipes</Link>}
         <div role="group" aria-label="Filters" className="flex flex-wrap gap-3">
           <button type="button" aria-pressed={quick} data-on={quick} className={CHIP} onClick={() => setQuick(!quick)}>≤ 30 min</button>
           <button type="button" aria-pressed={makeAhead} data-on={makeAhead} className={CHIP} onClick={() => setMakeAhead(!makeAhead)}>Make-ahead</button>
@@ -272,7 +272,7 @@ export default function CookbookHome() {
         <Blank sticker="egg" title={query.trim() ? `No recipes match "${query.trim()}"` : 'No recipes match these filters'}>
           {query && <Button variant="outline" className="h-12" onClick={() => setQuery('')}>Clear search</Button>}
           {(quick || makeAhead) && <Button variant="outline" className="h-12" onClick={() => { setQuick(false); setMakeAhead(false); }}>Clear filters</Button>}
-          {cookbookId && <Button asChild variant="outline" className="h-12"><Link href="/">Search all cookbooks</Link></Button>}
+          {cookbookId && <Button asChild variant="outline" className="h-12"><Link href="/recipes">Search all cookbooks</Link></Button>}
         </Blank>
       ) : (
         <ul className={WALL}>

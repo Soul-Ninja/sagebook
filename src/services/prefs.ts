@@ -16,7 +16,7 @@ export interface Prefs {
   /** What a finished timer sounds like. */
   tone: 'beep' | 'bell' | 'ring';
   bigSteps: boolean; // Cooking Mode starts with larger text
-  /** The page Sagebook opens on. */
+  /** The page Sagebook opens on; see startPage(). */
   start: '/' | '/world' | '/new' | '/cook';
   order: RecipeOrder;
   starters: boolean; // the Sagebook kitchen's recipes under the cook's own
@@ -35,13 +35,8 @@ export const setPrefs = (patch: Partial<Prefs>) => writeLocal(KEYS.prefs, { ...r
 /** Back to how Sagebook comes; what the cook wrote about themself stays. */
 export const resetPrefs = () => writeLocal(KEYS.prefs, { aboutCook: getPrefs().aboutCook });
 
-/** Opening the bare address goes to the page the cook chose; going Home later in the same tab doesn't. */
-export function openStartPage(): void {
-  const first = !sessionStorage.getItem('sagebook.opened');
-  sessionStorage.setItem('sagebook.opened', '1');
-  const { start } = getPrefs();
-  if (first && start !== '/' && location.pathname === '/' && !location.search) history.replaceState(null, '', start);
-}
+/** Where "Open Sagebook" and the installed app go: the page the cook chose. Recipes is stored as '/', its address until 2027. */
+export const startPage = () => getPrefs().start.replace(/^\/$/, '/recipes');
 
 const deviceDark = () => matchMedia('(prefers-color-scheme: dark)');
 export const isDark = (theme: Theme = getPrefs().theme) => (theme === 'system' ? deviceDark().matches : theme === 'dark');

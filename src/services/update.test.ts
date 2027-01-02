@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import config from '../../vite.config.ts?raw';
 import { mayReload } from './update';
 
-test.each(['/', '/welcome', '/world', '/r/abc', '/settings', '/cook'])('a new version may replace %s', (path) => {
+test.each(['/', '/recipes', '/welcome', '/world', '/r/abc', '/settings', '/cook'])('a new version may replace %s', (path) => {
   expect(mayReload(path, false)).toBe(true);
   expect(mayReload(path, true)).toBe(false); // someone is writing
 });

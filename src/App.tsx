@@ -19,7 +19,7 @@ import World, { CookPage } from '@/pages/World';
 const NotFound = () => (
   <>
     <PageTitle sticker="core">Page not found</PageTitle>
-    <Button asChild className="h-12 justify-self-start px-6"><Link href="/">Go to your recipes</Link></Button>
+    <Button asChild className="h-12 justify-self-start px-6"><Link href="/recipes">Go to your recipes</Link></Button>
   </>
 );
 

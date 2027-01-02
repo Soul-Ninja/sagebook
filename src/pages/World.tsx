@@ -87,7 +87,7 @@ function YourTurn() {
       <SageDots icon="pencil" className="size-12" />
       <h2 className="display mt-5 text-6xl lg:text-5xl"><Lettering text="Your turn" /></h2>
       <p className="mt-4 max-w-xs text-lg">Open one of your recipes and choose "Share with the world".</p>
-      <Button asChild className="mt-6 h-12 px-6"><Link href="/">Pick a recipe</Link></Button>
+      <Button asChild className="mt-6 h-12 px-6"><Link href="/recipes">Pick a recipe</Link></Button>
     </section>
   );
 }
@@ -188,7 +188,7 @@ function EmptyWorld() {
       <Sticker name="whisk" className="w-28 sm:w-36" />
       <h2 className="display mt-5 text-5xl sm:text-6xl">No shared recipes yet</h2>
       <p className="mt-3 max-w-md text-lg">Open one of your recipes and choose "Share with the world" from its menu.</p>
-      <Button asChild className="mt-6 h-12 px-6"><Link href="/">Go to your recipes</Link></Button>
+      <Button asChild className="mt-6 h-12 px-6"><Link href="/recipes">Go to your recipes</Link></Button>
     </section>
   );
 }

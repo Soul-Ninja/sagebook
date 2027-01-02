@@ -1,28 +1,23 @@
-import { lazy, useCallback, useEffect, useState } from 'react';
-import { useRoute } from '@/hooks/useRoute';
+import { lazy, useEffect } from 'react';
+import { navigate, useRoute } from '@/hooks/useRoute';
 import { isInstalled } from '@/services/install';
+import { startPage } from '@/services/prefs';
 
 const App = lazy(() => import('./App'));
 const Landing = lazy(() => import('@/pages/Landing'));
 
-const INSIDE = 'sagebook.inside';
-
 /**
- * The bare address opens on the landing page, for cooks with an account too; "Open Sagebook" goes in, and from then on
- * this tab stays in the app. The installed app has no landing page, and /welcome always shows it. It loads without
- * Firebase, so nobody gets a guest account by only looking.
+ * The landing page at the bare address, the app everywhere else. Each has its own address on purpose, so Back, reopening
+ * a tab and the logo all do what they say. The landing page loads without Firebase: looking never makes a guest account.
  */
 export default function Root() {
   const { name, url } = useRoute();
-  const [inside, setInside] = useState(() => isInstalled() || Boolean(sessionStorage.getItem(INSIDE)));
-  const enter = useCallback(() => setInside(true), []);
-
-  const inApp = name !== 'welcome' && (url !== '/' || inside);
+  // Links from before the cookbook moved to /recipes ("/?cookbook=…"), and the installed app, which has no landing page.
+  const moved = /^\/\?(?:cookbook|newbook)\b/.test(url) ? `/recipes${url.slice(1)}` : url === '/' && isInstalled() ? startPage() : null;
   useEffect(() => {
-    if (!inApp) return;
-    sessionStorage.setItem(INSIDE, '1');
-    setInside(true); // came in by another page: its links home lead to the cookbook
-  }, [inApp]);
+    if (moved) navigate(moved, { replace: true });
+  }, [moved]);
 
-  return inApp ? <App /> : <Landing onEnter={enter} />;
+  if (moved) return null;
+  return name === 'welcome' ? <Landing /> : <App />;
 }

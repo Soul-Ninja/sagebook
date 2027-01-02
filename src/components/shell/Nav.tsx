@@ -26,7 +26,7 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/', label: 'Recipes', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
+  { href: '/recipes', label: 'Recipes', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
   ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: WorldIcon, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
   { href: '/new', label: 'Add recipe', icon: SageIcon, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
@@ -136,7 +136,7 @@ export function Sidebar({ user, route, timerCount, newReplies, claimNudge, guest
                 >
                   <item.icon aria-hidden className={small ? 'size-6' : 'size-5.5'} strokeWidth={active ? 2.8 : 2.2} />
                   <span className={small ? 'sr-only' : 'flex-1'}>{item.label}</span>
-                  {item.href === '/' && !small && live.length > 0 && <Count n={live.length} className={active ? 'text-ink' : undefined} />}
+                  {item.href === '/recipes' && !small && live.length > 0 && <Count n={live.length} className={active ? 'text-ink' : undefined} />}
                   <span className={small ? 'absolute top-0.5 right-1' : 'contents'}><Marker item={item} timerCount={timerCount} newReplies={newReplies} claimNudge={claimNudge} /></span>
                 </Link>
               </li>
@@ -148,7 +148,7 @@ export function Sidebar({ user, route, timerCount, newReplies, claimNudge, guest
       <nav aria-labelledby="sidebar-cookbooks" className="mt-5 flex min-h-0 flex-1 flex-col">
         <div className={cn('flex shrink-0 items-center justify-between', small ? 'border-t-[3px] border-line pt-3' : 'pl-4')}>
           <h2 id="sidebar-cookbooks" className={small ? 'sr-only' : 'text-base font-semibold text-muted-foreground'}>Cookbooks</h2>
-          {!small && <Link href="/?newbook" aria-label="New cookbook" title="New cookbook" className="flex size-11 items-center justify-center rounded-lg outline-offset-[-4px] transition-colors duration-150 hover:bg-secondary hover:text-sun"><Plus aria-hidden className="size-5" strokeWidth={2.6} /></Link>}
+          {!small && <Link href="/recipes?newbook" aria-label="New cookbook" title="New cookbook" className="flex size-11 items-center justify-center rounded-lg outline-offset-[-4px] transition-colors duration-150 hover:bg-secondary hover:text-sun"><Plus aria-hidden className="size-5" strokeWidth={2.6} /></Link>}
         </div>
         <ul className={cn('flex min-h-0 flex-col gap-0.5 overflow-y-auto pb-3 [scrollbar-color:var(--border)_transparent] [scrollbar-width:thin]', small && 'items-center gap-2')}>
           {cookbooks.map((c) => {
@@ -157,7 +157,7 @@ export function Sidebar({ user, route, timerCount, newReplies, claimNudge, guest
             return (
               <li key={c.id} className="max-w-full shrink-0">
                 <Link
-                  href={`/?cookbook=${encodeURIComponent(c.id)}`}
+                  href={`/recipes?cookbook=${encodeURIComponent(c.id)}`}
                   aria-current={active ? 'page' : undefined}
                   title={c.title}
                   className={cn(

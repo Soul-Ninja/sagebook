@@ -86,7 +86,7 @@ function NotFound() {
   return (
     <>
       <PageTitle sticker="core">Recipe not found</PageTitle>
-      <Button asChild className="h-12 justify-self-start px-6"><Link href="/">Go to your recipes</Link></Button>
+      <Button asChild className="h-12 justify-self-start px-6"><Link href="/recipes">Go to your recipes</Link></Button>
     </>
   );
 }
@@ -128,7 +128,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
   const onDelete = async () => {
     try {
       const result = await deleteRecipe(recipe);
-      navigate('/');
+      navigate('/recipes');
       toastCommit(result, `Deleted "${recipe.title}"`, () => restoreRecipe(recipe.id).catch(() => toastError("Couldn't undo. Restore it from Deleted recipes.")));
     } catch {
       toastError(`Couldn't delete "${recipe.title}". Try again.`);

@@ -1,7 +1,7 @@
 // The public landing page: what Sagebook is, shown by running it. Every demo uses the app's own code and recipes.
 // It loads without Firebase (Root.tsx), so nothing here may import services that need an account.
 import { ArrowRight } from 'lucide-react';
-import { createContext, useContext, useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { CookDemo } from '@/components/landing/CookDemo';
 import { PosterMaker } from '@/components/landing/PosterMaker';
 import { SageDemo } from '@/components/landing/SageDemo';
@@ -19,29 +19,26 @@ import type { StickerName } from '@/lib/stickers';
 import { cn } from '@/lib/utils';
 import { CONTACT_EMAIL, WORLD_OPEN } from '@/lib/world';
 import { KEYS, readLocal } from '@/services/device';
+import { startPage } from '@/services/prefs';
 import '@/landing.css';
 
 const SECTIONS: [id: string, label: string][] = [['scale', 'Scaling'], ['sage', 'The Sage'], ['cook', 'Cooking'], ...(WORLD_OPEN ? [['world', 'World'] satisfies [string, string]] : [])];
 
-const Enter = createContext<() => void>(() => {});
-/** Into the cookbook (Root.tsx). */
-function Start({ children, ...props }: Omit<ComponentProps<typeof Link>, 'href'>) {
-  const enter = useContext(Enter);
-  return <Link href="/" onClick={() => { enter(); scrollTo({ top: 0, behavior: 'instant' }); }} {...props}>{children}</Link>;
-}
+/** Into the app, on the page the cook chose in Settings. */
+const Start = (props: Omit<ComponentProps<typeof Link>, 'href'>) => <Link href={startPage()} {...props} />;
 
 /** `children`: one line of the heading, or several that must break where they are written. */
 const H2 = ({ id, className, children }: { id: string; className?: string; children: string | string[] }) => (
   <h2 id={`${id}-title`} className={cn('display text-[clamp(3.25rem,13vw,5.5rem)] lg:text-[clamp(5rem,8.2vw,7.5rem)]', className)}>{[children].flat().map((line, i) => <span key={line} className="block">{i > 0 && ' '}<Lettering text={line} /></span>)}</h2>
 );
 
-export default function Landing({ onEnter }: { onEnter: () => void }) {
+export default function Landing() {
   useEffect(() => {
     document.title = 'Sagebook: a cookbook that knows how to cook';
     return () => void (document.title = 'Sagebook');
   }, []);
   return (
-    <Enter value={onEnter}><div className="lp">
+    <div className="lp">
       <Header />
       <main className="page overflow-x-clip">
         <Hero />
@@ -54,7 +51,7 @@ export default function Landing({ onEnter }: { onEnter: () => void }) {
         <Finale />
       </main>
       <Footer />
-    </div></Enter>
+    </div>
   );
 }
 

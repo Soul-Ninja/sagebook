@@ -167,6 +167,7 @@ export async function signOutAndClear(): Promise<'done' | 'unsynced'> {
   // Drafts and cooking progress are this account's, and the next one couldn't save them. Settings are the device's own.
   for (const key of localKeys('sagebook.')) if (/^sagebook\.(draft|view|cook|timers)/.test(key)) writeLocal(key, undefined);
   writeLocal(KEYS.signedOut, true);
-  location.assign('/'); // fresh start: a new guest session
+  writeLocal(KEYS.member, undefined);
+  location.assign('/'); // the landing page; going in again starts a new guest session
   return 'done';
 }

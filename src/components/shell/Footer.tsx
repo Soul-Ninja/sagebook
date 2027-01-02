@@ -6,7 +6,7 @@ import { CONTACT_EMAIL, WORLD_OPEN } from '@/lib/world';
 // Working screens (editor, share) keep their own action at the end; the World feed ends itself.
 const WITHOUT: RouteName[] = ['new', 'edit', 'share', 'world'];
 const LINKS: [string, string][] = [
-  ['/welcome', 'What Sagebook does'],
+  ['/', 'What Sagebook does'],
   ['/deleted', 'Deleted recipes'],
   ...(WORLD_OPEN ? [['/terms', 'Terms of Use'], ['/privacy', 'Privacy']] satisfies [string, string][] : []),
 ];

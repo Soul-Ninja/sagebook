@@ -54,7 +54,7 @@ export function CookTab() {
           <Sticker name="pan" className="w-32 -rotate-6 sm:w-44" />
           <div>
           <h2 className="display text-5xl sm:text-6xl">Nothing cooking yet</h2>
-          <Button asChild className="mt-5 h-12 px-6"><Link href="/">Pick a recipe</Link></Button>
+          <Button asChild className="mt-5 h-12 px-6"><Link href="/recipes">Pick a recipe</Link></Button>
           </div>
         </section>
       ) : (
