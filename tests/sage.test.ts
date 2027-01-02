@@ -4,7 +4,7 @@ import { DAILY_CAP as CHAT_CAP, onRequestPost as onChat } from '../functions/api
 import { LISTEN_CAP, MAX_SOUND, onRequestPost as onListen } from '../functions/api/sage/listen';
 import { MAX_PICTURES, onRequestPost as onLook } from '../functions/api/sage/look';
 import { onRequestPost as onYouTube, WATCHERS } from '../functions/api/sage/youtube';
-import { BACKUPS, MODELS, START_MS, VIDEO_CAP, verifyIdToken, type SageEnv } from '../functions/lib/sage';
+import { BACKUPS, MODELS, START_MS, WATCH_MS, VIDEO_CAP, verifyIdToken, type SageEnv } from '../functions/lib/sage';
 import { DAILY_CAP as ASK_CAP, MAX_CHARS, OFF_TOPIC, onRequestPost as onAsk } from '../functions/api/sage/ask';
 
 const PROJECT = 'demo-sagebook';
@@ -364,6 +364,18 @@ describe('videos and photos', () => {
     expect(JSON.parse(String(calls.mock.calls[0]![1].body))).toMatchObject({ store: false, input: [{ type: 'video', uri: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }, {}] });
     for (let i = 1; i < VIDEO_CAP.member; i++) await onLook({ request: post({ pictures: [PICTURE] }), env: e });
     expect((await onYouTube({ request: post({ id: 'dQw4w9WgXcQ' }), env: e })).status).toBe(429);
+  });
+
+  test('youtube waits for a model that is still watching', async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    vi.stubGlobal('fetch', vi.fn(async () => {
+      await new Promise((r) => setTimeout(r, WATCH_MS - 1000));
+      return new Response(sse('TITLE: Dal'));
+    }));
+    const pending = onYouTube({ request: post({ id: 'dQw4w9WgXcQ' }), env: env({ GEMINI_API_KEY: 'k' }) });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    await vi.advanceTimersByTimeAsync(WATCH_MS);
+    expect((await pending).headers.get('x-sage-model')).toBe(WATCHERS[0]);
   });
 
   test('youtube is off without a key and where Google allows only its paid plan, and takes nothing but a video id', async () => {

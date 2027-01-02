@@ -7,6 +7,8 @@
 export const MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'] as const;
 /** A model that hasn't started answering by then is skipped. */
 export const START_MS = 10_000;
+/** One that has to watch a video or look at pictures first says nothing for longer: 10 s cut it off every time (seen live). */
+export const WATCH_MS = 35_000;
 
 export type SageError = 'bad_request' | 'too_long' | 'unauthorized' | 'limit' | 'not_configured' | 'ai_failed';
 
@@ -173,7 +175,7 @@ export async function firstAnswer(name: Ask['name'], quota: Quota, models: Attem
     const started = Date.now();
     const log = (o: object) => console.log(JSON.stringify({ event: `sage_${name}`, model, ms: Date.now() - started, ...o }));
     try {
-      const answer = await startAnswer(run());
+      const answer = await startAnswer(run(), name === 'video' ? WATCH_MS : START_MS);
       log({ ok: true }); // ms = time to the first words
       // Counted once the answer starts: the allowance is spent from here on. A model that never starts costs the cook nothing.
       await quota.spend();
@@ -187,8 +189,8 @@ export async function firstAnswer(name: Ask['name'], quota: Quota, models: Attem
   return fail('ai_failed');
 }
 
-/** The model's stream once its first bytes are in, so a dead or stuck model can still be swapped. Rejects after START_MS. */
-async function startAnswer(run: Promise<unknown>): Promise<ReadableStream> {
+/** The model's stream once its first bytes are in, so a dead or stuck model can still be swapped. Rejects after `patience`. */
+async function startAnswer(run: Promise<unknown>, patience: number): Promise<ReadableStream> {
   let late = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const first = run.then(async (out) => {
@@ -208,7 +210,7 @@ async function startAnswer(run: Promise<unknown>): Promise<ReadableStream> {
         timer = setTimeout(() => {
           late = true;
           reject(new Error('slow start'));
-        }, START_MS);
+        }, patience);
       }),
     ]);
     const { out, value } = got!;
