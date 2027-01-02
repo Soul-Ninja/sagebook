@@ -87,5 +87,8 @@ test.each([
   ['1.5 onions', '1½ onions'],
   ['0.5 to 1 tsp chilli', '½ to 1 tsp chilli'],
   ['1.5 kg chicken, 2.5-3 l water, 0.5 cm slices, 1.5g yeast', '1.5 kg chicken, 2.5-3 l water, 0.5 cm slices, 1.5g yeast'],
+  ['1/2 tsp cumin, 1 1/2 cups rice and 2-1/4 cups water', '½ tsp cumin, 1½ cups rice and 2¼ cups water'],
+  ['Serve 1/2 to 3/4 cup each.', 'Serve ½ to ¾ cup each.'],
+  ['5/8 cup, 11/2 and 1/20', '5/8 cup, 11/2 and 1/20'],
   ['0.4 cup, 10.5% fat', '0.4 cup, 10.5% fat'],
 ])('kitchenFractions: %s', (from, to) => expect(kitchenFractions(from)).toBe(to));

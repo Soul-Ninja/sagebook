@@ -2,8 +2,8 @@
 // Contract: docs/ARCHITECTURE.md §5.
 import { askGemini, fail, firstAnswer, geminiKey, quotaOf, VIDEO_CAP, WATCH_PROMPT, whoAsks, type SageEnv } from '../../lib/sage';
 
-/** All free of charge on a key without billing (checked 2027-01-02). Google retires models, and turns free use away when it is busy (503). */
-export const WATCHERS = ['gemini-helium', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'] as const;
+/** Lightest first: gemini-helium took 98 s over a one-minute video (2027-01-02). All free of charge on a key without billing (checked 2027-01-02). Google retires models, and turns free use away when it is busy (503). */
+export const WATCHERS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-helium'] as const;
 /** Only the start of a long video: 8 hours a day are free for everyone together. */
 const MINUTES = 15;
 

@@ -51,9 +51,12 @@ export function formatQty(qty: number, unit: string | null): { value: number; te
 const METRIC = '(?:[°%]|(?:kg|kilos?|kilograms?|g|gms?|grams?|ml|l|lit(?:er|re)s?|cm|mm|degrees?)\\b)';
 const DECIMAL = new RegExp(`(?<![\\d.])(\\d*)(\\.\\d+)(?![\\d.]|(?:\\s*(?:-|–|to)\\s*[\\d.]+)?\\s*${METRIC})`, 'gi');
 
-/** "0.5 tsp" → "½ tsp" in written text. Metric amounts ("1.5 kg") and odd decimals stay. */
+const SLASHED: Record<string, string> = { '1/8': '⅛', '1/4': '¼', '1/3': '⅓', '1/2': '½', '2/3': '⅔', '3/4': '¾' };
+const SLASH = new RegExp(`(?<![\\d./])(?:(\\d+)[ -])?(${Object.keys(SLASHED).join('|')})(?![\\d/]|\\.\\d)`, 'g');
+
+/** "0.5 tsp", "1/2 tsp" → "½ tsp" in written text. Metric amounts ("1.5 kg") and odd decimals stay. */
 export const kitchenFractions = (text: string): string =>
-  text.replace(DECIMAL, (all, whole: string, part: string) => {
+  text.replace(SLASH, (_all, whole: string | undefined, part: string) => `${whole ?? ''}${SLASHED[part]}`).replace(DECIMAL, (all, whole: string, part: string) => {
     const glyph = KITCHEN.find(([v, g]) => g && Math.abs(v - Number(part)) < 0.007)?.[1];
     return glyph ? `${Number(whole) || ''}${glyph}` : all;
   });
