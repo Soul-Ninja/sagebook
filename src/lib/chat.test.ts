@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { changesBetween, isLink, isTalk, lacksFlame, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, socialPost, stepsWithAmounts, wantsRecipe } from './chat';
+import { changesBetween, isLink, isTalk, lacksFlame, limitToLift, lineDiff, looksLikeRecipe, parseChat, recipeInDescription, recipeText, servingsAsked, servingsNote, socialPost, stepsWithAmounts, wantsRecipe } from './chat';
 import { parseTidy } from './tidy';
 
 const DAL = { title: 'Dal', servings: 4, cookMinutes: 30, riddle: 'Stir it slow,\nwatch it go.', ingredients: ['1 cup dal', 'salt to taste'], steps: ['Rinse.', 'Simmer 30 min.'] };
@@ -140,4 +140,10 @@ test.each([
 test('wantsRecipe: the small model hands the message on', () => {
   for (const a of ['RECIPE', '**RECIPE**\n', 'RECIPE.', 'Sure.\nRECIPE\nTITLE: Dal\nINGREDIENTS:\n- dal']) expect(wantsRecipe(a)).toBe(true);
   for (const a of ['The recipe is fine.', '10 minute, low flame par.']) expect(wantsRecipe(a)).toBe(false);
+});
+
+test('limitToLift: a guest may sign in, an unconfirmed account may confirm, a member gets neither', () => {
+  expect(limitToLift({ isAnonymous: true, emailVerified: false })?.join).toBe('account');
+  expect(limitToLift({ isAnonymous: false, emailVerified: false })?.join).toBe('confirm');
+  expect(limitToLift({ isAnonymous: false, emailVerified: true })).toBeNull();
 });

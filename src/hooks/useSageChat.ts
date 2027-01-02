@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { STARTERS } from '@/data/starters';
 import type { Substitute } from '@/data/substitutes';
-import { changesBetween, isLink, isTalk, lacksFlame, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts, wantsRecipe } from '@/lib/chat';
+import { changesBetween, isLink, isTalk, lacksFlame, limitToLift, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts, wantsRecipe } from '@/lib/chat';
 import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, scaledAmounts, toTidied, type EditorDraft } from '@/lib/editor';
+import { useUser } from '@/hooks/useAuth';
 import { askCookbook, cookbookQuestion, type CookbookAnswer } from '@/lib/cookbook-search';
 import { withoutScaled } from '@/lib/steps';
 import { substitutesFor } from '@/lib/substitutes';
@@ -28,6 +29,8 @@ export interface ChatMessage {
   next?: { label: string; text: string };
   /** Discarded or undone: it and its question are left out of what the Sage is told, or it builds on them anyway (seen live). */
   dropped?: boolean;
+  /** The day's limit is reached, and this lifts it. */
+  join?: 'account' | 'confirm';
   /** The question to send again after a failure. */
   retry?: string;
 }
@@ -46,6 +49,7 @@ export const isEmpty = (r: TidiedRecipe) => !r.ingredients.length && !r.steps.le
  * shortcut: the talk and the proposal live in memory, so a reload loses both; store them with the conversations (Phase 4).
  */
 export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft) => EditorDraft) => void, recipes: Recipe[] | null) {
+  const user = useUser();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
   /** What is being opened, heard or watched; '' = nothing. */
@@ -56,6 +60,8 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
   const [applied, setApplied] = useState<{ before: EditorDraft; after: string } | null>(null);
   const [live, setLive] = useState<TidiedRecipe | null>(null);
   const [remaining, setRemaining] = useState<number>();
+  /** A guest has reached the day's limit: the popup that offers to sign in. */
+  const [signIn, setSignIn] = useState<'questions' | 'files' | null>(null);
   const stop = useRef<AbortController>(null);
   const nextId = useRef(0);
   useEffect(() => () => stop.current?.abort(), []);
@@ -197,8 +203,11 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     setSaying('');
     setLive(null);
   };
-  const failed = (error: Parameters<typeof sageErrorMessage>[0] | 'stopped', retry: string) =>
-    say({ who: 'sage', text: error === 'stopped' ? 'Stopped. Nothing was changed.' : sageErrorMessage(error), retry });
+  const failed = (error: Parameters<typeof sageErrorMessage>[0] | 'stopped', retry: string) => {
+    const lift = error === 'limit' ? limitToLift(user) : null;
+    if (lift?.join === 'account') setSignIn('questions');
+    say({ who: 'sage', text: error === 'stopped' ? 'Stopped. Nothing was changed.' : sageErrorMessage(error), ...lift, retry });
+  };
 
   /** Recipe text from somewhere else, rewritten without adding anything. */
   const tidy = async (text: string, reply: string, signal: AbortSignal) => {
@@ -246,7 +255,9 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     stop.current = new AbortController();
     const { signal } = stop.current;
     const done = (text: string, change?: ChatMessage['change']) => {
-      say({ who: 'sage', text, change });
+      const lift = text === NO_MORE_FILES ? limitToLift(user) : null;
+      if (lift?.join === 'account') setSignIn('files');
+      say({ who: 'sage', text, change, ...lift });
       rest();
     };
     setReading(video ? 'Opening the video' : 'Opening the photo');
@@ -285,6 +296,8 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     /** The recipe the Sage is writing right now, as far as it has got. */
     live,
     remaining,
+    signIn,
+    closeSignIn: () => setSignIn(null),
     send,
     sendFile,
     stop: () => stop.current?.abort(),

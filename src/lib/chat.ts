@@ -165,4 +165,11 @@ const ERRORS: Record<SageError | 'unreachable', string> = {
   ai_failed: "The Sage couldn't answer that. Try again, or write it another way.",
   unreachable: "Couldn't reach the Sage. Check your connection and try again.",
 };
+
+/** A limit that signing in, or confirming the email, lifts: the server counts an unconfirmed address as a guest. Null for a member. */
+export function limitToLift(user: { isAnonymous: boolean; emailVerified: boolean }): { join: 'account' | 'confirm'; text: string } | null {
+  if (user.isAnonymous) return { join: 'account', text: "That's today's guest limit." };
+  return user.emailVerified ? null : { join: 'confirm', text: 'Confirm your email to ask more today.' };
+}
+
 export const sageErrorMessage = (e: SageError | 'unreachable') => ERRORS[e];
