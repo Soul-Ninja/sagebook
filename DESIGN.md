@@ -473,8 +473,8 @@ Changing theme (Settings → Look, and the button in the landing page's header) 
 **Character:** a hand-cut poster black beside a typeface built for legibility. The contrast is deliberate: one shouts from the wall, the other is read at arm's length with messy hands. All three are self-hosted, and numerals are tabular throughout. Londrina ships one weight, so synthetic weights are switched off.
 
 ### Hierarchy
-- **Wall name** (900, 4 to 12rem fluid, 0.92): the Home heading in two stacked lines. Longer names step down through the first-visit and long sizes. The footer repeats "Sagebook" at a similar scale.
-- **Page title** (900, 3 to 7.5rem fluid, 0.92): the title of every other page, in its colour field.
+- **Wall name** (900, 2.75 to 4.75rem fluid, 0.92): the Home question and cookbook names. Kept low on purpose: the search, the Sage and the first recipes share the first screen with it. The footer repeats "Sagebook" at a similar scale.
+- **Page title** (900, 2.75 to 5.5rem fluid, 0.92): the title of every other page, in its colour field.
 - **Recipe title** (900, up to 7.75rem, 0.92): the recipe page. Titles over 32 characters use the long size.
 - **Poster title** (900, 2 to 5rem, 0.92): the title on a cover. The lead poster on Home is the largest. World pages use 3 to 7rem.
 - **Headline** (900, 3.75rem, 0.92): Ingredients and Method. Settings and cooking sections use the section size (3rem).
@@ -576,6 +576,12 @@ The signature component. A recipe without a photo gets a 4:3 poster, never a pla
 - **Below:** the first line of the riddle in italics, then time and servings with icons.
 - **With a photo:** the photo takes the same frame and the title moves below it.
 
+### Library Cards
+A smaller card for looking through many recipes, two across on phones, three from 640px, four from 1024px.
+- **Picture:** the dish's photo, or a poster in the recipe's cloth with only its sticker. Same 4:3 frame and shadow as a poster.
+- **Words:** always below and in Atkinson, two lines at most, then time, level and cuisine in muted text. No lettering: at this size it would shout from every corner.
+- **Shelf:** one row of four with a title and a link to the rest; slides sideways on phones (`LibraryShelf`).
+
 ### Sheets and Notes
 - **Sheet:** a card with a 2.5px border, for empty states, editor blocks and forms. An editor block has a black header strip with a yellow title. Lifted sheets add the 6px shadow.
 - **Note:** a bordered box in the secondary colour. A tip is sun; an alert keeps the card colour and takes a red border.
@@ -587,10 +593,11 @@ The signature component. A recipe without a photo gets a 4:3 poster, never a pla
 - **Checkbox and radio:** 24px, filled with ink when chosen. **Switch:** 48 by 28px, filled with the primary colour when on. **Slider:** a yellow thumb with an ink edge.
 
 ### Navigation
-- **Desktop rail:** black, in three parts. Top: the logo with the shrink button beside it, a rule, then the destinations at 1.0625rem bold (Recipes, World, Add recipe, Cook, Settings). Middle, scrolling by itself: a quiet "Cookbooks" label with a plus, and each cookbook with its number of recipes. Foot: running timers, for guests one yellow-edged card about keeping recipes safe, and the account row (picture, name, menu). The active item is a sun tag; the active cookbook is yellow on a lighter black.
+- **Desktop rail:** black, in three parts. Top: the logo with the shrink button beside it, a rule, then the destinations at 1.0625rem bold (Recipes, Discover, Sage, World, Cook, Settings). Middle, scrolling by itself: a quiet "Cookbooks" label with a plus, and each cookbook with its number of recipes. Foot: running timers, for guests one yellow-edged card about keeping recipes safe, and the account row (picture, name, menu). The active item is a sun tag; the active cookbook is yellow on a lighter black.
 - **Phone tabs:** black with a 3px sun top edge and an icon over a label. The active icon sits on a tilted sun sticker popping out of the bar, and its label is yellow.
 - **Footer:** one quiet sun row: the name in small cut lettering and the few links the navigation lacks. The editor, share and World pages leave it out. The large footer (invitation, link columns, giant name) belongs to the landing page.
-- **Sage icon** (Add recipe): our own drawing, a leaf of sage with a spark at its tip.
+- **Phone top bar:** the logo, Sign in for guests, and the Settings gear.
+- **Sage icon** (Sage): our own drawing, a leaf of sage with a spark at its tip.
 - **World icon:** our own drawing, a globe with a bite taken out of it, on lucide's grid and stroke.
 - **Sidebar sizes:** 16rem with labels, or a 5.25rem strip of icons (cookbooks become letter tiles, timers their countdown, the account its picture). The button sits beside the logo, or under the mark in the strip; the choice is kept on the device (`--side`, `smallSidebar`). Every icon keeps its name for screen readers and as a tooltip.
 

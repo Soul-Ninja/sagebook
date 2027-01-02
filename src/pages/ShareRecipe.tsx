@@ -15,6 +15,7 @@ import { useOnline } from '@/hooks/useOnline';
 import { useProfile } from '@/hooks/useProfile';
 import { navigate } from '@/hooks/useRoute';
 import { lineOf } from '@/lib/editor';
+import { fromWikibooks } from '@/lib/library';
 import { adaptedFrom, SHARES_PER_DAY } from '@/lib/world';
 import { Contact } from '@/pages/Legal';
 import { RecipeBlocks } from '@/pages/RecipeDetail';
@@ -153,7 +154,7 @@ function Preview({ recipe, profile, back, busy, setBusy }: { recipe: Recipe; pro
           <div className="mb-4">
             <label className="flex min-h-11 max-w-2xl cursor-pointer items-start gap-3 py-2">
               <Checkbox className="mt-0.5" checked={own} onCheckedChange={(v) => setOwn(v === true)} aria-invalid={asked && !own ? true : undefined} aria-describedby={asked && !own ? 'own-error' : undefined} />
-              <span>This is my own version, written in my own words. The credit to {origin?.site ?? 'the original recipe'} stays on it.</span>
+              <span>{fromWikibooks(recipe) ? 'I have made this recipe my own. The credit to the Wikibooks Cookbook and its free licence, CC BY-SA 4.0, stay on it.' : `This is my own version, written in my own words. The credit to ${origin?.site ?? 'the original recipe'} stays on it.`}</span>
             </label>
             {asked && !own && <p id="own-error" role="alert" className="text-sm text-destructive">Confirm this is your own version before sharing it.</p>}
           </div>

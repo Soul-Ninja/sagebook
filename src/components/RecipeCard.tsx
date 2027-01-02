@@ -4,6 +4,7 @@ import { Link } from '@/components/Link';
 import { Sticker } from '@/components/Sticker';
 import { clothFor, type Cloth } from '@/data/starters';
 import { totalMinutes } from '@/lib/home';
+import { LEVELS, recipeHref, type LibraryRecipe } from '@/lib/library';
 import { stickerFor } from '@/lib/stickers';
 import { cn } from '@/lib/utils';
 import type { Recipe } from '@/types/recipe';
@@ -78,6 +79,27 @@ export function RecipeCard({ recipe, href, extra, cloth, imprint, feature = fals
           </>
         )}
       </div>
+    </Link>
+  );
+}
+
+/** The library's wall: closer together than the cook's own, because there is a lot to look through. */
+export const LIBRARY_WALL = 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-6 sm:gap-y-9 lg:grid-cols-4';
+
+/** One library recipe, small: its photo or poster, then name, time and level. */
+export function LibraryCard({ item: { recipe, level, cuisine } }: { item: LibraryRecipe }) {
+  const { minutes, about } = totalMinutes(recipe);
+  return (
+    <Link href={recipeHref(recipe.id)} className="poster-link group block outline-offset-6">
+      {recipe.photoUrl
+        ? <img src={recipe.photoUrl} alt="" loading="lazy" className="poster-card aspect-[4/3] w-full bg-muted object-cover" />
+        : <div data-cloth={clothFor(recipe)} className={cn('poster poster-card relative flex aspect-[4/3] w-full items-center justify-center overflow-clip', groundOf(clothFor(recipe)))}><Sticker name={stickerFor(recipe)} className="w-[46%] rotate-6" /></div>}
+      <h3 className="mt-4 line-clamp-2 text-base leading-snug font-bold wrap-anywhere group-hover:underline sm:text-lg">{recipe.title}</h3>
+      <p className="mt-1 flex flex-wrap items-center gap-x-3 text-sm font-semibold text-muted-foreground">
+        {minutes > 0 && <span className="inline-flex items-center gap-1"><Clock aria-hidden className="size-3.5 stroke-[2.6]" />{about && 'About '}{minutes < 120 ? `${minutes} min` : `${Number((minutes / 60).toFixed(1))} h`}</span>}
+        {level > 0 && <span>{LEVELS[level]}</span>}
+        {cuisine[0] && <span>{cuisine[0]}</span>}
+      </p>
     </Link>
   );
 }

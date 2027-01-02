@@ -17,9 +17,9 @@ export interface Prefs {
   tone: 'beep' | 'bell' | 'ring';
   bigSteps: boolean; // Cooking Mode starts with larger text
   /** The page Sagebook opens on; see startPage(). */
-  start: '/' | '/world' | '/new' | '/cook';
+  start: '/' | '/discover' | '/world' | '/new' | '/cook';
   order: RecipeOrder;
-  starters: boolean; // the Sagebook kitchen's recipes under the cook's own
+  starters: boolean; // ideas from the recipe library on the Recipes page
   /** Servings a recipe opens at the first time; 0 = as written. */
   servings: number;
   /** Diet, allergies, dislikes: sent with every question to the Sage. */

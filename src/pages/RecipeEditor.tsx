@@ -67,7 +67,7 @@ export default function RecipeEditorPage({ recipeId }: { recipeId?: string }) {
   if (!recipeId) {
     const wanted = search.get('cookbook');
     const cookbookId = cookbooks.find((c) => c.id === wanted)?.id ?? cookbooks[0]?.id;
-    if (!loaded || !cookbookId) return <EditorSkeleton title="Add recipe" />;
+    if (!loaded || !cookbookId) return <EditorSkeleton title="The Sage" />;
     return <Editor target={{ kind: 'new', authorId: user.uid, cookbookId }} />;
   }
   if (editing.status === 'loading') return <EditorSkeleton title="Edit recipe" />;
@@ -160,7 +160,7 @@ function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget
 
   return (
     <div className={cn('bleed', alone ? 'pb-10 lg:min-h-dvh lg:pb-36' : 'pb-20 lg:pb-0')}>
-      <PageTitle intro={target.kind === 'edit' && target.recipe.published ? 'This recipe is shared with the world. Saving updates what everyone sees.' : undefined}>{isNew ? 'Add recipe' : 'Edit recipe'}</PageTitle>
+      <PageTitle intro={target.kind === 'edit' && target.recipe.published ? 'This recipe is shared with the world. Saving updates what everyone sees.' : undefined}>{isNew ? 'The Sage' : 'Edit recipe'}</PageTitle>
       <TileKitchen lively={blank && !byHand} busy={chat.busy} sent={chat.messages.filter((m) => m.who === 'cook').length} workId="editor-work" />
 
       {showResumed && (
@@ -178,7 +178,7 @@ function Editor({ target, talk = target.kind === 'new' }: { target: EditorTarget
       <div id="editor-work" className={cn('relative z-20 grid items-start gap-8', alone ? 'mx-auto w-full max-w-2xl' : chatOpen ? 'xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]' : 'max-w-[52rem]')}>
       {chatOpen && (
         <div className="min-w-0 space-y-8 xl:sticky xl:top-6">
-          <SageChat chat={chat} ingredients={recipe.ingredients} servings={recipe.servings} blank={isEmpty(recipe)} centred={alone} sheetId="recipe-sheet" />
+          <SageChat chat={chat} recipe={recipe} own={saved.recipes} blank={isEmpty(recipe)} centred={alone} sheetId="recipe-sheet" />
           {alone && <Button variant="outline" className="mx-auto flex h-12 px-6" onClick={() => setByHand(true)}><SageDots icon="pencil" className="size-5!" /> Write it by hand</Button>}
         </div>
       )}

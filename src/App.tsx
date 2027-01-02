@@ -3,13 +3,14 @@ import { PageErrorBoundary } from '@/components/PageErrorBoundary';
 import { PageTitle } from '@/components/PageTitle';
 import { Button } from '@/components/ui/button';
 import { AppShell } from '@/components/shell/AppShell';
-import { useRoute } from '@/hooks/useRoute';
+import { pageOf, useRoute } from '@/hooks/useRoute';
 import { WORLD_OPEN } from '@/lib/world';
 import CookbookHome from '@/pages/CookbookHome';
 import { CookingSession, CookTab } from '@/pages/CookingMode';
 import DeletedRecipes from '@/pages/DeletedRecipes';
+import Discover from '@/pages/Discover';
 import { Privacy, Terms } from '@/pages/Legal';
-import RecipeDetail, { PostDetail, StarterDetail } from '@/pages/RecipeDetail';
+import RecipeDetail, { LibraryDetail, PostDetail } from '@/pages/RecipeDetail';
 import RecipeEditorPage from '@/pages/RecipeEditor';
 import Settings from '@/pages/Settings';
 import SignIn from '@/pages/SignIn';
@@ -29,6 +30,8 @@ function Page() {
   switch (route.name) {
     case 'home':
       return <CookbookHome />;
+    case 'discover':
+      return <Discover />;
     case 'deleted':
       return <DeletedRecipes />;
     case 'new':
@@ -50,7 +53,7 @@ function Page() {
     case 'cookProfile':
       return WORLD_OPEN ? <CookPage key={id} uid={id} /> : <NotFound />;
     case 'starter':
-      return <StarterDetail key={id} starterId={id} />;
+      return <LibraryDetail key={id} id={id} />;
     case 'cook':
       return <CookTab />;
     case 'cookSession':
@@ -65,10 +68,10 @@ function Page() {
 }
 
 export default function App() {
-  const { url } = useRoute();
+  const page = pageOf(useRoute());
   return (
     <AppShell>
-      <PageErrorBoundary key={url}>
+      <PageErrorBoundary key={page}>
         <Page />
       </PageErrorBoundary>
     </AppShell>

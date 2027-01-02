@@ -6,6 +6,7 @@ describe('matchRoute', () => {
     ['/', 'welcome', undefined],
     ['/recipes', 'home', undefined],
     ['/deleted', 'deleted', undefined],
+    ['/discover?q=dal', 'discover', undefined],
     ['/new', 'new', undefined],
     ['/new/', 'new', undefined],
     ['/r/abc123', 'recipe', 'abc123'],

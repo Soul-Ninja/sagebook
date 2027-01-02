@@ -2,7 +2,7 @@
 // shortcut: no nested routes, loaders or transitions; swap for react-router if the redesign needs them.
 import { useSyncExternalStore } from 'react';
 
-export type RouteName = 'home' | 'deleted' | 'new' | 'recipe' | 'edit' | 'share' | 'cook' | 'cookSession' | 'settings' | 'starter' | 'world' | 'post' | 'cookProfile' | 'terms' | 'privacy' | 'signin' | 'welcome' | 'notFound';
+export type RouteName = 'home' | 'discover' | 'deleted' | 'new' | 'recipe' | 'edit' | 'share' | 'cook' | 'cookSession' | 'settings' | 'starter' | 'world' | 'post' | 'cookProfile' | 'terms' | 'privacy' | 'signin' | 'welcome' | 'notFound';
 export interface Route {
   name: RouteName;
   id?: string; // recipe id for recipe / edit / share / cookSession / starter / post; the cook's uid for cookProfile
@@ -11,6 +11,7 @@ export interface Route {
 
 const PATTERNS: [RouteName, RegExp][] = [
   ['home', /^\/recipes$/],
+  ['discover', /^\/discover$/],
   ['deleted', /^\/deleted$/],
   ['new', /^\/new$/],
   ['recipe', /^\/r\/([^/]+)$/],
@@ -56,6 +57,16 @@ const currentUrl = () => location.pathname + location.search;
 export function useRoute(): Route & { url: string } {
   const url = useSyncExternalStore(subscribe, currentUrl);
   return { ...matchRoute(url), url };
+}
+
+/** What makes it another page: everything but the library's search and filters, which change while the cook types. */
+export const pageOf = (r: Route & { url: string }) => (r.name === 'discover' ? r.name : r.url);
+
+/** Keeps the address in step with what is on the page, without moving the scroll or adding a Back step. */
+export function replaceUrl(to: string): void {
+  if (to === currentUrl()) return;
+  history.replaceState(null, '', to);
+  dispatchEvent(new PopStateEvent('popstate'));
 }
 
 export function navigate(to: string, { replace = false } = {}): void {

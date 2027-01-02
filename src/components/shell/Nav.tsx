@@ -1,4 +1,4 @@
-import { BookOpen, ChefHat, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Plus, Settings, UserRound } from 'lucide-react';
+import { BookOpen, ChefHat, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings, UserRound } from 'lucide-react';
 import type { ComponentType, SVGProps } from 'react';
 import { SageIcon, WorldIcon } from '@/components/shell/icons';
 import { Logo, LogoMark } from '@/components/shell/Logo';
@@ -26,12 +26,14 @@ interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { href: '/recipes', label: 'Recipes', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share', 'starter'] },
+  { href: '/recipes', label: 'Recipes', icon: BookOpen, routes: ['home', 'deleted', 'recipe', 'edit', 'share'] },
+  { href: '/discover', label: 'Discover', icon: Search, routes: ['discover', 'starter'] },
+  { href: '/new', label: 'Sage', icon: SageIcon, routes: ['new'] },
   ...(WORLD_OPEN ? [{ href: '/world', label: 'World', icon: WorldIcon, routes: ['world', 'post', 'cookProfile'] } satisfies NavItem] : []),
-  { href: '/new', label: 'Add recipe', icon: SageIcon, routes: ['new'] },
   { href: '/cook', label: 'Cook', icon: ChefHat, routes: ['cook', 'cookSession'] },
-  { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings', 'signin', 'terms', 'privacy'] },
 ];
+/** In the rail on desktop, in the top bar on phones: the tab bar holds the five things people come for. */
+const SETTINGS: NavItem = { href: '/settings', label: 'Settings', icon: Settings, routes: ['settings', 'signin', 'terms', 'privacy'] };
 
 export interface NavStatus {
   route: RouteName;
@@ -62,8 +64,17 @@ function Marker({ item, timerCount, newReplies, claimNudge }: { item: NavItem } 
   return null;
 }
 
+/** < 1024 px: Settings, in the top bar. */
+export const SettingsGear = ({ active, claimNudge }: { active: boolean; claimNudge: boolean }) => (
+  <Link href="/settings" aria-current={active ? 'page' : undefined} className={cn('relative -mr-2 flex size-11 items-center justify-center rounded-md outline-offset-[-4px] hover:text-sun', active && 'text-sun')}>
+    <Settings aria-hidden className="size-6" strokeWidth={2.2} />
+    <span className="sr-only">Settings</span>
+    <span className="absolute top-1 right-1 flex"><Marker item={SETTINGS} timerCount={0} newReplies={0} claimNudge={claimNudge} /></span>
+  </Link>
+);
+
 /** < 1024 px: fixed bottom bar, icon + label, thumb zone. */
-export function BottomNav({ route, timerCount, newReplies, claimNudge }: NavStatus) {
+export function BottomNav({ route, timerCount, newReplies }: NavStatus) {
   return (
     <nav
       aria-label="Main"
@@ -85,7 +96,7 @@ export function BottomNav({ route, timerCount, newReplies, claimNudge }: NavStat
                 {/* The active tab is a sun sticker popping out of the bar. */}
                 <span className={cn('flex items-center gap-1 rounded-lg border-2 px-2.5 py-1 transition-[translate,rotate,background-color] duration-200 motion-reduce:transition-none ease-[cubic-bezier(0.2,1.6,0.4,1)]', active ? '-translate-y-1 -rotate-4 border-ink bg-sun text-ink' : 'border-transparent')}>
                   <item.icon aria-hidden className="size-5" strokeWidth={active ? 2.8 : 2.2} />
-                  <Marker item={item} timerCount={timerCount} newReplies={newReplies} claimNudge={claimNudge} />
+                  <Marker item={item} timerCount={timerCount} newReplies={newReplies} claimNudge={false} />
                 </span>
                 {item.label}
               </Link>
@@ -120,7 +131,7 @@ export function Sidebar({ user, route, timerCount, newReplies, claimNudge, guest
 
       <nav aria-label="Main" className="shrink-0 pt-4">
         <ul className="flex flex-col gap-1">
-          {NAV.map((item) => {
+          {[...NAV, SETTINGS].map((item) => {
             const active = item.routes.includes(route) && !(route === 'home' && activeCookbookId);
             return (
               <li key={item.href}>

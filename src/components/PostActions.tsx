@@ -13,6 +13,7 @@ import { navigate } from '@/hooks/useRoute';
 import { usePostCounts } from '@/hooks/useWorld';
 import { cn } from '@/lib/utils';
 import { isMember } from '@/services/account';
+import type { CommitResult } from '@/services/recipes';
 import { saveCopy, setLiked } from '@/services/world';
 import type { Cookbook, Post, Recipe } from '@/types/recipe';
 
@@ -21,18 +22,24 @@ const people = (n: number, one: string, many: string) => `${n.toLocaleString()} 
 /** Copies a shared recipe into one of the cook's cookbooks; once saved, leads to that copy instead. */
 export function SaveCopyButton({ post, cookbooks, className }: { post: Post; cookbooks: Cookbook[]; className?: string }) {
   const user = useUser();
+  return <SaveButton title={post.title} cookbooks={cookbooks} isCopy={(r) => r.forkedFrom?.recipeId === post.id} save={(to) => saveCopy(post, user.uid, to)} className={className} />;
+}
+
+/** Saves somebody else's recipe as the cook's own. `isCopy` recognises one that was saved before. */
+export function SaveButton({ title, cookbooks, isCopy, save, className }: { title: string; cookbooks: Cookbook[]; isCopy: (r: Recipe) => boolean; save: (cookbookId: string) => Promise<{ id: string; result: CommitResult }>; className?: string }) {
+  const user = useUser();
   const { recipes, status } = useRecipes(user.uid);
   const [saving, setSaving] = useState(false);
-  const copy = recipes.find((r) => r.forkedFrom?.recipeId === post.id && !r.deleted);
+  const copy = recipes.find((r) => !r.deleted && isCopy(r));
 
   const onSave = async (to: Cookbook) => {
     setSaving(true);
     try {
-      const { id, result } = await saveCopy(post, user.uid, to.id);
+      const { id, result } = await save(to.id);
       navigate(`/r/${encodeURIComponent(id)}`);
-      toastCommit(result, `Saved "${post.title}" to ${to.title}`);
+      toastCommit(result, `Saved "${title}" to ${to.title}`);
     } catch {
-      toastError(`Couldn't save "${post.title}". Try again.`);
+      toastError(`Couldn't save "${title}". Try again.`);
       setSaving(false);
     }
   };

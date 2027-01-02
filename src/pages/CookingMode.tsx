@@ -19,11 +19,10 @@ import { useScalerView } from '@/hooks/useScalerView';
 import { useAlertPermission, useTimers } from '@/hooks/useTimers';
 import { usePrefs } from '@/hooks/usePrefs';
 import { useWakeLock } from '@/hooks/useWakeLock';
-import { useCookable, usePost } from '@/hooks/useWorld';
+import { useCookable } from '@/hooks/useWorld';
 import { scaleStep } from '@/lib/steps';
 import { clockText } from '@/lib/editor';
 import { cn } from '@/lib/utils';
-import { WORLD_OPEN } from '@/lib/world';
 import { unlockAudio } from '@/services/alerts';
 import { KEYS, localKeys } from '@/services/device';
 import { startTimer } from '@/services/timers';
@@ -36,8 +35,8 @@ export function CookTab() {
   const { timers } = useTimers();
   const ids = new Set([...localKeys(KEYS.cookPrefix).map((k) => k.slice(KEYS.cookPrefix.length)), ...timers.map((t) => t.recipeId)]);
   const sessions = recipes.filter((r) => ids.has(r.id));
-  // Started from the World: not in this cook's recipes, so each is looked up as a shared one.
-  const others = WORLD_OPEN && status === 'ready' ? [...ids].filter((id) => !recipes.some((r) => r.id === id)) : [];
+  // Started from the library or the World: not in this cook's recipes, so each is looked up.
+  const others = status === 'ready' ? [...ids].filter((id) => !recipes.some((r) => r.id === id)) : [];
   const [found, setFound] = useState<string[]>([]);
   const inProgress = sessions.length + others.filter((id) => found.includes(id)).length;
 
@@ -47,14 +46,14 @@ export function CookTab() {
       {inProgress > 0 && <h2 id="sessions" className="display mb-4 text-5xl">In progress</h2>}
       <ul aria-labelledby={inProgress > 0 ? 'sessions' : undefined} className={cn('space-y-2', inProgress > 0 && 'mb-6')}>
         {sessions.map((r) => <SessionRow key={r.id} id={r.id} title={r.title} />)}
-        {others.map((id) => <SharedSessionRow key={id} id={id} onFound={() => setFound((f) => (f.includes(id) ? f : [...f, id]))} />)}
+        {others.map((id) => <OtherSessionRow key={id} id={id} onFound={() => setFound((f) => (f.includes(id) ? f : [...f, id]))} />)}
       </ul>
       {!inProgress && !timers.length ? (
         <section className="sheet flex flex-col items-start gap-6 p-6 sm:flex-row sm:items-center sm:gap-10 sm:p-10">
           <Sticker name="pan" className="w-32 -rotate-6 sm:w-44" />
           <div>
           <h2 className="display text-5xl sm:text-6xl">Nothing cooking yet</h2>
-          <Button asChild className="mt-5 h-12 px-6"><Link href="/recipes">Pick a recipe</Link></Button>
+          <Button asChild className="mt-5 h-12 px-6"><Link href="/discover">Find something to cook</Link></Button>
           </div>
         </section>
       ) : (
@@ -73,20 +72,20 @@ function SessionRow({ id, title }: { id: string; title: string }) {
   );
 }
 
-/** Nothing until (and unless) the shared recipe is found: its cook may have stopped sharing it. */
-function SharedSessionRow({ id, onFound }: { id: string; onFound: () => void }) {
-  const { post } = usePost(id);
-  const exists = post !== null;
+/** Nothing until (and unless) the recipe is found: its cook may have stopped sharing it. */
+function OtherSessionRow({ id, onFound }: { id: string; onFound: () => void }) {
+  const { recipe } = useCookable(id);
+  const exists = recipe !== null;
   useEffect(() => {
     if (exists) onFound();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- report once per recipe
   }, [exists]);
-  return post && <SessionRow id={id} title={post.title} />;
+  return recipe && <SessionRow id={id} title={recipe.title} />;
 }
 
 /** /cook/:id: full-screen session (nav hidden by the shell). */
 export function CookingSession({ recipeId }: { recipeId: string }) {
-  const { recipe, status, shared } = useCookable(recipeId);
+  const { recipe, status, href } = useCookable(recipeId);
   if (status === 'loading') return <Skeleton className="h-64" aria-label="Loading the recipe" />;
   if (!recipe) {
     return (
@@ -96,10 +95,10 @@ export function CookingSession({ recipeId }: { recipeId: string }) {
       </>
     );
   }
-  return <Session recipe={recipe} shared={shared} />;
+  return <Session recipe={recipe} href={href} />;
 }
 
-function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
+function Session({ recipe, href }: { recipe: Recipe; href: string }) {
   const view = useScalerView(recipe);
   const s = useCookingSession(recipe);
   const wake = useWakeLock(usePrefs()[0].keepAwake);
@@ -122,7 +121,7 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
     <div className={cn(big ? 'text-xl' : 'text-lg')}>
       <header className="mb-4 flex items-center gap-2">
         <Button asChild variant="ghost" size="icon" className="size-12 shrink-0">
-          <Link href={`/${shared ? 'world' : 'r'}/${encodeURIComponent(recipe.id)}`} aria-label="Exit cooking mode"><ArrowLeft aria-hidden /></Link>
+          <Link href={href} aria-label="Exit cooking mode"><ArrowLeft aria-hidden /></Link>
         </Button>
         <h1 tabIndex={-1} className="min-w-0 flex-1 display truncate pt-1 text-4xl text-sun outline-none" title={recipe.title}>{recipe.title}</h1>
         {wake === 'on' && <span className="hidden items-center gap-1.5 text-sm font-bold text-sun sm:inline-flex"><SunMedium aria-hidden className="size-4" />Screen stays on</span>}
@@ -193,7 +192,7 @@ function Session({ recipe, shared }: { recipe: Recipe; shared: boolean }) {
           {s.steps.length === 0 ? (
             <div className="sheet p-6">
               <p>This recipe has no steps yet.</p>
-              {!shared && <Button asChild className="mt-3 h-11"><Link href={`/r/${encodeURIComponent(recipe.id)}/edit`}>Edit recipe</Link></Button>}
+              {href.startsWith('/r/') && <Button asChild className="mt-3 h-11"><Link href={`/r/${encodeURIComponent(recipe.id)}/edit`}>Edit recipe</Link></Button>}
             </div>
           ) : (
             <Steps recipe={recipe} session={s} byId={view.scaled.byId} />

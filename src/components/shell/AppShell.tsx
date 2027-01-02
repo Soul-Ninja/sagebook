@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Footer } from '@/components/shell/Footer';
 import { Logo } from '@/components/shell/Logo';
-import { BottomNav, Sidebar } from '@/components/shell/Nav';
+import { BottomNav, SettingsGear, Sidebar } from '@/components/shell/Nav';
 import { TimerChip } from '@/components/shell/Timers';
 import { Link } from '@/components/Link';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { UserProvider, useAuthState } from '@/hooks/useAuth';
 import { useCookbooks } from '@/hooks/useCookbooks';
 import { useCountReplies, useReplyNews } from '@/hooks/useNewReplies';
 import { useOnline } from '@/hooks/useOnline';
-import { useRoute } from '@/hooks/useRoute';
+import { pageOf, useRoute } from '@/hooks/useRoute';
 import { useTimerAlerts, useTimers } from '@/hooks/useTimers';
 import { shouldNudgeClaim } from '@/services/firebase';
 import { resumeMove } from '@/services/account';
@@ -115,7 +115,8 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
     }
     // navigate() has already scrolled a new page to the top; Back keeps the place it returned to.
     document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
-  }, [route.url]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a filter on the same page must not take the focus
+  }, [pageOf(route)]);
 
   return (
     <div className={cooking ? 'min-h-dvh' : 'flex min-h-dvh flex-col transition-[padding] duration-200 ease-out motion-reduce:transition-none lg:pl-(--side)'}>
@@ -125,7 +126,9 @@ function Shell({ user, children }: { user: User; children: ReactNode }) {
       {!cooking && (
         <header className="on-ink sticky top-0 z-30 flex h-14 items-center px-4 sm:px-8 lg:hidden">
           <Link href="/" className="-mx-1 inline-flex min-h-11 items-center rounded-md px-1"><Logo className="text-[1.75rem]" /></Link>
-          {user.isAnonymous && route.name !== 'signin' && <Link href="/signin" className="ml-auto inline-flex min-h-11 items-center rounded-md px-2 font-bold text-sun underline-offset-4 hover:underline">Sign in</Link>}
+          <span className="ml-auto" />
+          {user.isAnonymous && route.name !== 'signin' && <Link href="/signin" className="inline-flex min-h-11 items-center rounded-md px-2 font-bold text-sun underline-offset-4 hover:underline">Sign in</Link>}
+          <SettingsGear active={route.name === 'settings'} claimNudge={status.claimNudge} />
         </header>
       )}
       {!online && (

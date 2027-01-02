@@ -170,7 +170,8 @@ const SPECS: StarterSpec[] = [
   },
 ];
 
-function toIngredient(line: string, id: string): Ingredient {
+/** An ingredient from a written line, with an id that stays the same. */
+export function toIngredient(line: string, id: string): Ingredient {
   const { line: _line, modeTouched: _touched, ...ing } = ingredientFromLine(line);
   return { ...ing, id };
 }

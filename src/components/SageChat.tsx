@@ -7,16 +7,19 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { isStarter } from '@/data/starters';
 import { useOnline } from '@/hooks/useOnline';
 import type { ChatMessage, useSageChat } from '@/hooks/useSageChat';
+import { recipeHref } from '@/lib/library';
 import { swapsIn } from '@/lib/substitutes';
+import { afterIdeas, changesFor, openers } from '@/lib/suggestions';
+import type { TidiedRecipe } from '@/lib/tidy';
 import { cn } from '@/lib/utils';
+import { KEYS, readLocal } from '@/services/device';
+import { getPrefs } from '@/services/prefs';
+import type { Recipe } from '@/types/recipe';
 
-const STARTERS = ['Dal for 4, not too spicy', 'Banana bread without egg', 'What can I make with paneer and peas?'];
-
-/** Talk with the Sage while the recipe fills in beside it. `ingredients` and `servings` = what the recipe holds now, for the suggestions. */
-export function SageChat({ chat, ingredients, servings, blank, centred = false, sheetId }: { chat: ReturnType<typeof useSageChat>; ingredients: string[]; servings?: number; blank: boolean; /** Alone in the middle of an empty page. */ centred?: boolean; sheetId: string }) {
+/** Talk with the Sage while the recipe fills in beside it. `recipe` = what it holds now and `own` = the cook's saved recipes, both for the suggestions. */
+export function SageChat({ chat, recipe, own, blank, centred = false, sheetId }: { chat: ReturnType<typeof useSageChat>; recipe: TidiedRecipe; own: Recipe[]; blank: boolean; /** Alone in the middle of an empty page. */ centred?: boolean; sheetId: string }) {
   const online = useOnline();
   const [text, setText] = useState('');
   const file = useRef<HTMLInputElement>(null);
@@ -31,6 +34,10 @@ export function SageChat({ chat, ingredients, servings, blank, centred = false, 
     if (messages.length) form.current?.scrollIntoView({ block: 'nearest' }); // the next message is typed here
   }, [messages.length, busy]);
 
+  useEffect(() => {
+    if (chat.typed) setText(chat.typed);
+  }, [chat.typed]);
+
   const send = (question: string) => {
     if (!question.trim() || busy) return;
     void chat.send(question);
@@ -39,15 +46,18 @@ export function SageChat({ chat, ingredients, servings, blank, centred = false, 
 
   // What goes to the AI, and that it can be wrong, is in Settings and on the Privacy page.
   const hint = !online ? 'You’re offline. Swaps and cookbook search still work.' : chat.remaining !== undefined && chat.remaining <= 5 ? `${chat.remaining} ${chat.remaining === 1 ? 'question' : 'questions'} left today.` : '';
-  const swappable = ingredients.map((l) => swapsIn(l)?.name).find(Boolean);
-  const suggestions = blank ? STARTERS : [servings === 2 ? 'Make it for 4' : 'Make it for 2', 'Make it less spicy', swappable && `What can I use instead of ${swappable}?`, 'Find similar recipes'].filter((s) => typeof s === 'string');
+  const suggestions = chat.idea
+    ? afterIdeas(chat.idea)
+    : blank
+      ? openers({ now: new Date(), recipes: own, about: getPrefs().aboutCook, asked: readLocal<string[]>(KEYS.foods, []) })
+      : changesFor({ title: recipe.title, ingredients: recipe.ingredients, servings: recipe.servings, steps: recipe.steps.length, swap: recipe.ingredients.map((l) => swapsIn(l)?.name).find(Boolean) });
 
   return (
     <section aria-labelledby="sage-chat" className="on-ink sage-panel flex flex-col p-4 pb-6 sm:p-5 sm:pb-6">
-      <h2 id="sage-chat" className={cn('display flex items-center gap-3 text-sun', centred ? 'justify-center text-4xl sm:text-5xl' : 'text-3xl')}><SageDots icon="spark" className={centred ? 'size-9 sm:size-11' : 'size-8'} />{blank ? 'Tell the Sage' : 'Ask the Sage'}</h2>
+      <h2 id="sage-chat" className={cn('display flex items-center gap-3 text-sun', centred ? 'justify-center text-4xl sm:text-5xl' : 'text-3xl')}><SageDots icon="spark" className={centred ? 'size-9 sm:size-11' : 'size-8'} />{blank ? 'What shall we cook?' : 'Ask the Sage'}</h2>
 
       {messages.length === 0 && (
-        <p className={cn('mt-2 text-base', centred && 'text-center text-lg')}>{blank ? 'Name a dish, paste a recipe or link, or add a video.' : 'Ask anything, or say what to change.'}</p>
+        <p className={cn('mt-2 text-base', centred && 'text-center text-lg')}>{blank ? 'Ask for ideas, name a dish, or paste a recipe or link.' : 'Ask anything, or say what to change.'}</p>
       )}
 
       <ol ref={log} role="log" aria-label="Your talk with the Sage" aria-busy={busy} tabIndex={messages.length ? 0 : undefined} className="space-y-5 overflow-y-auto overscroll-contain [scrollbar-color:var(--sun)_transparent] [scrollbar-width:thin] not-empty:mt-4 xl:pr-3 xl:max-h-[calc(100dvh-30rem)] xl:min-h-0">
@@ -164,7 +174,7 @@ function Message({ message: m, chat, blank, sheetId, onSend }: { message: ChatMe
         <ul className="mt-3 space-y-3">
           {m.found.map(({ recipe: r, why }) => (
             <li key={r.id}>
-              <Link href={`${isStarter(r.id) ? '/explore' : '/r'}/${encodeURIComponent(r.id)}`} className="group flex items-start gap-3 rounded-lg border-[2.5px] border-sun p-3 hover:bg-secondary">
+              <Link href={recipeHref(r.id)} className="group flex items-start gap-3 rounded-lg border-[2.5px] border-sun p-3 hover:bg-secondary">
                 {r.photoUrl && <img src={r.photoUrl} alt="" loading="lazy" className="size-16 shrink-0 rounded-[4px] object-cover" />}
                 <div className="min-w-0 flex-1">
                   <strong className="block text-lg leading-tight wrap-anywhere text-sun group-hover:underline">{r.title}</strong>

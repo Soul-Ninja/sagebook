@@ -52,8 +52,11 @@ export function Terms() {
       <Part title="Reports and removal">
         <p>Anyone can report a shared recipe or a reply. The cook who shared a recipe can delete replies to it. We may hide a recipe, delete a reply, or stop an account from sharing and replying, if it breaks these terms. If your work was copied, or you think we made a mistake, write to <Contact />.</p>
       </Part>
+      <Part title="The recipe library">
+        <p>Most recipes on Discover come from the <a href="https://en.wikibooks.org/wiki/Cookbook:Table_of_Contents" target="_blank" rel="noopener noreferrer" className="underline">Wikibooks Cookbook</a>, written by its contributors. You may copy, change and share them under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY-SA 4.0</a>: keep the credit, and share your version on the same terms. Sagebook keeps the credit on copies you save. Each photo names its maker and its own licence.</p>
+      </Part>
       <Part title="Cook safely">
-        <p>Shared recipes are written by other cooks, and we don't test them. Scaled amounts, tidied recipes and imported recipes are worked out by software and can be wrong. Check ingredients for allergies, and check cooking times and temperatures yourself. Nothing here is medical or dietary advice.</p>
+        <p>Library and shared recipes are written by other people, and we don't test them. Scaled amounts, tidied recipes and imported recipes are worked out by software and can be wrong. Check ingredients for allergies, and check cooking times and temperatures yourself. Nothing here is medical or dietary advice.</p>
       </Part>
       <Part title="The service">
         <p>Sagebook is free and comes as it is. It may change, break or close, so keep your own copy: Settings has "Download my data". As far as the law allows, we aren't responsible for loss or harm that comes from using it.</p>
@@ -75,7 +78,7 @@ export function Privacy() {
           <li><strong>Your cookbooks and recipes</strong>, with their photos. Deleted recipes are kept so you can restore them.</li>
           <li><strong>If you share recipes:</strong> your cook name, bio and picture.</li>
           <li><strong>Likes, saves, replies and reports</strong> you make on shared recipes, with your account ID and the time. You can delete your own replies.</li>
-          <li><strong>On your device only:</strong> a copy of your recipes for offline use, timers, cooking progress and unsaved drafts.</li>
+          <li><strong>On your device only:</strong> a copy of your recipes for offline use, the foods you last asked the Sage about, timers, cooking progress and unsaved drafts.</li>
         </List>
       </Part>
       <Part title="What other people can see">
@@ -88,6 +91,7 @@ export function Privacy() {
           <li><strong>Cloudflare</strong> delivers the site. When you talk with the Sage, your messages, the recipe you are writing and anything you put in "About your cooking" in Settings go to an AI model that runs at Cloudflare. If you add a video or photo, your device sends the sound and a few still pictures, or the photo, to be read there too; the video file itself stays with you. We don't keep any of it; we count how many times a day you use it.</li>
           <li><strong>Google's Gemini</strong> helps in two cases. It may watch a YouTube video when you give the Sage its link and the recipe isn't written under it. And when Cloudflare's AI can't answer, for example because the day's free use is gone, your message goes to Gemini instead, with the same recipe, photos and "About your cooking" text. It doesn't get your name or account. Google may use what it gets to improve its products, and people there may read it, so leave out anything private. Both are off in the EU, the UK and Switzerland.</li>
           <li><strong>Cloudinary</strong> stores photos and pictures.</li>
+          <li><strong>Wikimedia</strong> supplies the photos of library recipes, and gets your visit when one is shown.</li>
           <li><strong>YouTube</strong> supplies video previews, and gets your visit when a recipe has a video.</li>
           {import.meta.env.VITE_FIREBASE_MEASUREMENT_ID && <li><strong>Google Analytics</strong> counts visits and uses cookies to do it.</li>}
         </List>

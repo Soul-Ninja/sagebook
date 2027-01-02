@@ -1,7 +1,8 @@
 // Questions about the cook's saved recipes, answered on the device without AI. The only part of the Sage that knows about the cookbook.
 import { CANONICAL, containsPhrase, lookupCanonical, normalizeName } from '@/engine/canonical';
 import { parseIngredientLine } from '@/engine/units';
-import { liveRecipes, NO_FILTERS, visibleRecipes } from '@/lib/home';
+import { liveRecipes, NO_FILTERS, QUICK_MINUTES, visibleRecipes } from '@/lib/home';
+import { ANY, searchLibrary, type LibraryRecipe } from '@/lib/library';
 import { allIngredients } from '@/lib/scaling';
 import type { Ingredient, Recipe } from '@/types/recipe';
 
@@ -27,6 +28,8 @@ const FIND = [
   /^(?:please )?(?:find|show|open|search|look)(?: me| for| up)* (?:(?:all|any)(?: of)? )?my (.+?)(?: recipes?)?$/i,
   /^(?:do i have|have i (?:got|saved)|is there)(?: already)? (?:an?|any|my) (?:recipes? (?:for|with|of) (.+)|(.+?) recipes?)(?: (?:in my cookbook|saved|already))?$/i,
 ];
+/** Without "my", or about the library itself: any recipe will do. */
+const BROWSE = /^(?:please )?(?:find|show|search|look)(?: me| for| up)* (?:(?:some|any|an?) )?(.+?) recipes?$/i;
 const SIMILAR = /^(?:(?:find|show|search)(?: me| for)* |do i have |have i (?:got|saved) |(?:is|are) there )?(?:any |anything |something |my |other |recipes? |saved )*(?:similar(?: (?:recipes?|ones?|dish(?:es)?|to this(?: one)?))*|(?:recipes? )?like (?:this|it)(?: one)?)(?: (?:in my cookbook|saved))?$/i;
 
 /** A condition the search can't check goes to the Sage instead. */
@@ -45,7 +48,7 @@ export function cookbookQuestion(message: string): CookbookQuestion | null {
     const names = asked.split(/\s*(?:[,;&+]|\band\b)\s*/i).map((s) => parseIngredientLine(s.replace(FILLER, '')).name.replace(FILLER, '').trim()).filter((s) => s && !/^(?:this|that|these|those|it|them|leftovers?)$/i.test(s));
     return names.length ? { kind: 'ingredients', asked, names } : null;
   }
-  const m = FIND.map((re) => t.match(re)).find(Boolean);
+  const m = FIND.map((re) => t.match(re)).find(Boolean) ?? t.match(BROWSE);
   const said = (m?.[1] ?? m?.[2])?.trim();
   if (!said) return null;
   const quick = /\b(?:quick|fast)\b/i.test(said);
@@ -62,6 +65,13 @@ interface Food {
 }
 const foodOf = (name: string, id = lookupCanonical(name)?.id): Food => ({ name: name.split(/[,(]/)[0]!.trim(), id, words: normalizeName(name) });
 const foodsOf = (ingredients: Pick<Ingredient, 'name' | 'canonicalId'>[]) => ingredients.filter((i) => i.name.trim()).map((i) => foodOf(i.name, i.canonicalId));
+const read = new WeakMap<Recipe, Food[]>();
+/** Read once per recipe: the library has over a thousand. */
+function foodsIn(r: Recipe): Food[] {
+  let foods = read.get(r);
+  if (!foods) read.set(r, (foods = foodsOf(allIngredients(r))));
+  return foods;
+}
 const everyday = (f: Food) => f.id !== undefined && EVERYDAY.has(f.id);
 const isStock = (f: Food) => f.words.some((w) => w === 'stock' || w === 'broth');
 
@@ -80,7 +90,7 @@ function byIngredients(recipes: Recipe[], names: string[]) {
   const main = asked.some((f) => !everyday(f));
   return recipes
     .map((recipe) => {
-      const foods = foodsOf(allIngredients(recipe));
+      const foods = foodsIn(recipe);
       const used = asked.filter((f) => foods.some((g) => same(f, g)));
       const extra = unique(foods.filter((g) => !everyday(g) && !asked.some((f) => same(f, g))).map((g) => g.name));
       return { recipe, used, extra };
@@ -89,7 +99,7 @@ function byIngredients(recipes: Recipe[], names: string[]) {
     .sort((a, b) => b.used.length - a.used.length || a.extra.length - b.extra.length)
     .map(({ recipe, used, extra }) => ({
       recipe,
-      why: `Uses ${used.length === asked.length && asked.length > 1 ? `all ${asked.length}` : list(unique(used.map((f) => f.name)))}${extra.length ? `. Also needs ${list(extra.length > 3 ? [...extra.slice(0, 3), `${extra.length - 3} more`] : extra)}` : ''}`,
+      why: `Uses ${used.length === asked.length && asked.length > 1 ? (asked.length === 2 ? 'both' : `all ${asked.length}`) : list(unique(used.map((f) => f.name)))}${extra.length ? `. Also needs ${list(extra.length > 3 ? [...extra.slice(0, 3), `${extra.length - 3} more`] : extra)}` : ''}`,
     }));
 }
 
@@ -98,7 +108,7 @@ function similar(recipes: Recipe[], ingredients: Pick<Ingredient, 'name' | 'cano
   const mine = foodsOf(ingredients).filter((f) => !everyday(f));
   return recipes
     .map((recipe) => {
-      const theirs = foodsOf(allIngredients(recipe)).filter((f) => !everyday(f));
+      const theirs = foodsIn(recipe).filter((f) => !everyday(f));
       const shared = mine.filter((f) => theirs.some((g) => same(f, g)));
       return { recipe, shared, score: shared.length / (mine.length + theirs.length - shared.length || 1) };
     })
@@ -114,25 +124,29 @@ function byName(recipes: Recipe[], asked: string, quick: boolean) {
 }
 
 /**
- * The answer from the cook's own recipes, or from the starters when none fits. `current` is the recipe being talked about: never its own match.
+ * The answer from the cook's own recipes first, filled up from the recipe library. `current` is the recipe being talked about: never its own match.
  */
-export function askCookbook(q: CookbookQuestion, recipes: Recipe[], starters: Recipe[], current: { id: string; ingredients: Pick<Ingredient, 'name' | 'canonicalId'>[] }): CookbookAnswer {
+export function askCookbook(q: CookbookQuestion, recipes: Recipe[], library: LibraryRecipe[], current: { id: string; ingredients: Pick<Ingredient, 'name' | 'canonicalId'>[] }): CookbookAnswer {
   const search = (from: Recipe[]) => {
     const others = liveRecipes(from).filter((r) => r.id !== current.id);
     return q.kind === 'ingredients' ? byIngredients(others, q.names) : q.kind === 'similar' ? similar(others, current.ingredients) : byName(others, q.asked, q.quick);
   };
   const own = search(recipes);
-  const titles = new Set(recipes.map((r) => r.title)); // a saved starter keeps its title
-  const found = (own.length ? own : search(starters.filter((r) => !titles.has(r.title)))).slice(0, SHOWN);
+  const titles = new Set(recipes.map((r) => r.title)); // a saved library recipe keeps its title
+  const others = own.length < SHOWN ? library.filter((r) => !titles.has(r.recipe.title)) : [];
+  const more = (q.kind === 'find'
+    ? searchLibrary(others, { ...ANY, query: q.asked, minutes: q.quick ? QUICK_MINUTES : 0 }).map(({ recipe }) => ({ recipe, why: '' }))
+    : search(others.map((r) => r.recipe))
+  ).slice(0, SHOWN - own.length);
+  const found = [...own.slice(0, SHOWN), ...more];
   const what = q.kind === 'find' ? [q.quick && 'quick', q.asked].filter(Boolean).join(' ') : '';
   const about = q.kind === 'ingredients' ? `with ${list(q.names)}` : q.kind === 'similar' ? 'like this one' : `for “${what}”`;
   const count = own.length > SHOWN ? ` ${own.length} fit; here are the closest ${SHOWN}.` : '';
-  const none = `Nothing ${recipes.some((r) => r.id === current.id) ? 'else ' : ''}in your recipes ${about}`;
   const text = own.length
-    ? `From your cookbook, ${about}:${count}`
-    : found.length
-      ? `${none} yet, but the Sagebook kitchen has:`
-      : `${none} yet.`;
+    ? `From your cookbook${more.length ? ' and the recipe library' : ''}, ${about}:${count}`
+    : more.length
+      ? `From the recipe library, ${about}:`
+      : `Nothing ${about} in your recipes${library.length ? ' or the library' : ''} yet.`;
   const write = q.kind === 'ingredients' ? `Write a recipe with ${q.asked}.` : q.kind === 'find' ? `Write a recipe for ${/^(?:quick)?$/.test(what) ? 'a quick dinner' : what}.` : undefined;
   return { text, found, ...(write && { write }) };
 }

@@ -1,17 +1,17 @@
-import { BookmarkPlus, ChefHat, ChevronDown, Info, Minus, MoreVertical, Play, Plus, Timer as TimerIcon } from 'lucide-react';
+import { ChefHat, ChevronDown, Info, Minus, MoreVertical, Play, Plus, Timer as TimerIcon } from 'lucide-react';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { StepText } from '@/components/StepText';
 import { Drips, fitWords, Lettering } from '@/components/Lettering';
 import { Link } from '@/components/Link';
 import { toastCommit, toastError } from '@/components/notify';
 import { PageTitle } from '@/components/PageTitle';
-import { ForkCredit, PostBar, SaveCopyButton } from '@/components/PostActions';
+import { ForkCredit, PostBar, SaveButton, SaveCopyButton } from '@/components/PostActions';
 import { Replies } from '@/components/Replies';
 import { groundOf, MetaLine } from '@/components/RecipeCard';
 import { WorldIcon } from '@/components/shell/icons';
 import { LogoMark } from '@/components/shell/Logo';
 import { Sticker } from '@/components/Sticker';
-import { clothFor, starterById, starterCopy } from '@/data/starters';
+import { clothFor, starterById } from '@/data/starters';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -28,19 +28,24 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Skeleton } from '@/components/ui/skeleton';
 import { Slider } from '@/components/ui/slider';
 import { useUser } from '@/hooks/useAuth';
-import { useRecipe } from '@/hooks/useCookbook';
+import { useRecipe, useRecipes } from '@/hooks/useCookbook';
 import { useCookbooks } from '@/hooks/useCookbooks';
+import { useLibraryRecipe } from '@/hooks/useLibrary';
 import { useOnline } from '@/hooks/useOnline';
+import { askNext } from '@/hooks/useSageChat';
 import { navigate } from '@/hooks/useRoute';
 import { Contact } from '@/pages/Legal';
 import { usePost } from '@/hooks/useWorld';
 import { useScalerView } from '@/hooks/useScalerView';
-import { clockText } from '@/lib/editor';
-import { factorText, MAX_SERVINGS, MIN_SERVINGS, MODE_INFO, recipeTasteTags, TASTE_LABELS, TASTE_STEPS, type ScaledRow } from '@/lib/scaling';
+import { clockText, lineOf } from '@/lib/editor';
+import { bigPhoto, fromWikibooks, isCopyOf, isLibrary, libraryCopy, type Page } from '@/lib/library';
+import { allIngredients, factorText, MAX_SERVINGS, MIN_SERVINGS, MODE_INFO, recipeTasteTags, TASTE_LABELS, TASTE_STEPS, type ScaledRow } from '@/lib/scaling';
 import { scaleStep } from '@/lib/steps';
 import { ingredientThreads, type StepRef } from '@/lib/threads';
 import { stickerFor } from '@/lib/stickers';
 import { cn } from '@/lib/utils';
+import { swapsIn } from '@/lib/substitutes';
+import { changesFor } from '@/lib/suggestions';
 import { adaptedFrom, postAsRecipe, thumbUrl, WORLD_OPEN } from '@/lib/world';
 import { Byline } from '@/pages/World';
 import { deleteRecipe, moveRecipe, newRecipeId, restoreRecipe, saveRecipe, unpublishRecipe } from '@/services/recipes';
@@ -91,14 +96,36 @@ function NotFound() {
   );
 }
 
-/** A starter recipe from the Sagebook kitchen: read and scale it here, save a copy to cook it. */
-export function StarterDetail({ starterId }: { starterId: string }) {
-  const recipe = starterById(starterId);
-  return recipe ? <Detail recipe={recipe} starter /> : <NotFound />;
+/** /explore/:id: a recipe from the library or the Sagebook kitchen. Read, scale and cook it here; changing it makes the cook's own copy. */
+export function LibraryDetail({ id }: { id: string }) {
+  const starter = starterById(id);
+  const { recipe, photo, status, retry } = useLibraryRecipe(isLibrary(id) ? id : '');
+  if (starter) return <Detail recipe={starter} library={{}} />;
+  if (!isLibrary(id) || status === 'missing') return <NotFound />;
+  if (recipe) return <Detail recipe={recipe} library={{ photo }} />;
+  if (status === 'loading') return <LoadingRecipe />;
+  return (
+    <>
+      <PageTitle sticker="core">Couldn't open this recipe</PageTitle>
+      <p className="text-lg">Check your connection and try again. Library recipes you have opened before also open offline.</p>
+      <Button className="mt-5 h-12 justify-self-start px-6" onClick={retry}>Try again</Button>
+    </>
+  );
 }
 
-/** `post`: the recipe is this public copy, so nothing about it can be changed here. */
-function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: boolean; post?: Post }) {
+/** Who wrote a Wikibooks recipe and made its photo, and on what terms both may be used: its licence asks for this wherever the recipe is shown. */
+function WikibooksCredit({ url, photo }: { url: string; photo?: Page['photo'] }) {
+  const LINK = 'font-semibold underline';
+  return (
+    <p className="mt-14 max-w-2xl text-sm text-muted-foreground">
+      Recipe from the <a href={url} target="_blank" rel="noopener noreferrer" className={LINK}>Wikibooks Cookbook</a>, by its contributors, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer" className={LINK}>CC BY-SA 4.0</a>, laid out for Sagebook.
+      {photo && <> Photo: <a href={`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo[0])}`} target="_blank" rel="noopener noreferrer" className={LINK}>{photo[1] || 'Wikimedia Commons'}</a>, {photo[2]}.</>}
+    </p>
+  );
+}
+
+/** `post`: the recipe is this public copy, `library`: a library recipe with its photo's maker. Neither can be changed here. */
+function Detail({ recipe, library, post }: { recipe: Recipe; library?: { photo?: Page['photo'] }; post?: Post }) {
   const user = useUser();
   const { cookbooks } = useCookbooks(user.uid);
   const view = useScalerView(recipe);
@@ -106,23 +133,39 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
   const otherCookbooks = cookbooks.filter((c) => c.id !== recipe.cookbookId);
   const cookbookTitle = cookbooks.find((c) => c.id === recipe.cookbookId)?.title;
   const isAuthor = recipe.authorId === user.uid;
-  const origin = post && adaptedFrom(post.source);
-  const [saving, setSaving] = useState(false);
+  const wikibooks = fromWikibooks(recipe);
+  const origin = post && !wikibooks && adaptedFrom(post.source);
+  const own = useRecipes(user.uid);
+  const isCopy = isCopyOf(recipe);
+  const [asking, setAsking] = useState(false);
 
-  const onSaveStarter = async () => {
-    const target = cookbooks.find((c) => c.id === `${user.uid}-default`) ?? cookbooks[0];
-    if (!target) return toastError("Couldn't find a cookbook to save into. Try again in a moment.");
+  const saveLibrary = async (cookbookId: string) => {
     const id = newRecipeId();
-    setSaving(true);
-    try {
-      const result = await saveRecipe(starterCopy(recipe, id, user.uid, target.id));
-      navigate(`/r/${encodeURIComponent(id)}`);
-      toastCommit(result, `Saved "${recipe.title}" to ${target.title}`);
-    } catch {
-      toastError(`Couldn't save "${recipe.title}". Try again.`);
-    } finally {
-      setSaving(false);
+    return { id, result: await saveRecipe(libraryCopy(recipe, id, user.uid, cookbookId)) };
+  };
+
+  /** Opens the Sage beside the recipe. A library recipe becomes the cook's own copy first, so there is something of theirs to change. */
+  const onAsk = async (question?: string) => {
+    let id: string | undefined = recipe.id;
+    if (library) {
+      const copy = own.recipes.find((r) => !r.deleted && isCopy(r));
+      id = copy?.id;
+      if (!id) {
+        const target = cookbooks.find((c) => c.id === `${user.uid}-default`) ?? cookbooks[0];
+        if (!target) return toastError("Couldn't find a cookbook to save into. Try again in a moment.");
+        setAsking(true);
+        try {
+          const saved = await saveLibrary(target.id);
+          id = saved.id;
+          toastCommit(saved.result, `Saved your own copy to ${target.title}`);
+        } catch {
+          setAsking(false);
+          return toastError(`Couldn't save a copy of "${recipe.title}". Try again.`);
+        }
+      }
     }
+    if (question) askNext(question);
+    navigate(`/r/${encodeURIComponent(id)}/edit?sage`);
   };
 
   const onDelete = async () => {
@@ -167,7 +210,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
 
   const poster = !recipe.photoUrl;
   const cloth = poster ? clothFor(recipe) : 'sun';
-  const options = !starter && !post && !recipe.deleted && isAuthor && (
+  const options = !library && !post && !recipe.deleted && isAuthor && (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="mt-1 size-12 shrink-0" aria-label="Recipe options"><MoreVertical aria-hidden className="size-6! stroke-[3]" /></Button>
@@ -192,11 +235,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
       </DropdownMenuContent>
     </DropdownMenu>
   );
-  const action = starter ? (
-    <Button className="h-14 w-full px-8 text-lg sm:w-auto" disabled={saving} onClick={onSaveStarter}>
-      <BookmarkPlus aria-hidden className="size-5!" />{saving ? 'Saving…' : 'Save to my recipes'}
-    </Button>
-  ) : !recipe.deleted ? (
+  const action = !recipe.deleted ? (
     <Button asChild className="h-14 w-full px-8 text-lg sm:w-auto">
       <Link href={`/cook/${encodeURIComponent(recipe.id)}`}><ChefHat aria-hidden className="size-5!" />Start cooking</Link>
     </Button>
@@ -215,7 +254,7 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
               {options}
             </div>
             {recipe.riddle && <p className="mt-6 max-w-xl text-xl leading-snug font-medium whitespace-pre-line italic">{recipe.riddle}</p>}
-            <MetaLine recipe={recipe} extra={starter ? 'From the Sagebook kitchen' : cookbookTitle} className="mt-5 text-lg" />
+            <MetaLine recipe={recipe} extra={library ? (wikibooks ? undefined : 'From the Sagebook kitchen') : cookbookTitle} className="mt-5 text-lg" />
             {origin && <p className="mt-2">Adapted from <a href={origin.url} target="_blank" rel="noopener noreferrer" className="font-semibold underline wrap-anywhere">{origin.site}</a></p>}
             {recipe.forkedFrom && <ForkCredit from={recipe.forkedFrom} className="mt-2" />}
             {post && <Byline post={post} className="mt-3 max-w-full" />}
@@ -228,16 +267,16 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
             {action && (
               <div className="mt-7 flex flex-wrap gap-4">
                 {action}
-                {options && <Button asChild variant="outline" className="h-14 w-full px-6 text-lg sm:w-auto"><Link href={`${href}/edit?sage`}><LogoMark className="size-7" />Ask the Sage</Link></Button>}
+                {library && <SaveButton title={recipe.title} cookbooks={cookbooks} isCopy={isCopy} save={saveLibrary} className="h-14 w-full px-6 text-lg sm:w-auto" />}
                 {post && !isAuthor && <SaveCopyButton post={post} cookbooks={cookbooks} className="h-14 w-full px-6 text-lg sm:w-auto" />}
               </div>
             )}
             {post && <PostBar post={post} full className="mt-5 -ml-2.5" />}
-            {starter && <p className="mt-4 text-muted-foreground">Saving makes your own copy to edit and cook hands‑free.</p>}
+            {(library || options) && !recipe.deleted && <AskAbout recipe={recipe} copies={Boolean(library) && !own.recipes.some((r) => !r.deleted && isCopy(r))} disabled={asking || (Boolean(library) && own.status === 'loading')} onAsk={onAsk} />}
           </div>
           {poster
             ? <Sticker name={stickerFor(recipe)} className="drift pointer-events-none -my-4 w-44 justify-self-end rotate-6 max-lg:absolute max-lg:right-0 max-lg:-bottom-10 max-lg:z-20 max-lg:w-28 max-sm:w-24 lg:w-full lg:max-w-80" />
-            : <img src={post ? thumbUrl(recipe.photoUrl!, 1200) : recipe.photoUrl} alt="" className="poster-card aspect-[4/3] w-full rotate-1 object-cover max-lg:order-first" />}
+            : <img src={post ? thumbUrl(recipe.photoUrl!, 1200) : bigPhoto(recipe.photoUrl!)} alt="" className="poster-card aspect-[4/3] w-full rotate-1 object-cover max-lg:order-first" />}
         </div>
         {cloth !== 'ivory' && <Drips className={{ sun: 'text-sun', ink: 'text-ink', bone: 'text-bone' }[cloth]} />}
       </header>
@@ -289,8 +328,25 @@ function Detail({ recipe, starter = false, post }: { recipe: Recipe; starter?: b
           </section>
         </div>
       </ThreadBoard>
+      {wikibooks && <WikibooksCredit url={recipe.source.url!} photo={library?.photo} />}
       {post && !post.hidden && <Replies post={post} />}
     </article>
+  );
+}
+
+/** The Sage, one tap from the recipe: what this one could need, or anything else. `copies`: the first question saves the cook's own copy. */
+function AskAbout({ recipe, copies, disabled, onAsk }: { recipe: Recipe; copies: boolean; disabled: boolean; onAsk: (question?: string) => void }) {
+  const lines = allIngredients(recipe).map(lineOf);
+  const questions = changesFor({ title: recipe.title, ingredients: lines, servings: recipe.baseServings, steps: recipe.blocks.filter((b) => b.type === 'step').length, swap: lines.map((l) => swapsIn(l)?.name).find(Boolean) })
+    .filter((q) => !/^(?:Make it for|Find similar)/.test(q)); // the servings are right below
+  return (
+    <section aria-label="Ask the Sage" className="mt-6">
+      <ul className="flex flex-wrap gap-x-3 gap-y-2">
+        <li><button type="button" disabled={disabled} onClick={() => onAsk()} className="tag inline-flex min-h-11 items-center gap-2 px-4 font-bold text-ink [--tag-edge:var(--ink)] [--tag:var(--sun)] disabled:opacity-45"><LogoMark className="size-6" />Ask the Sage</button></li>
+        {questions.map((q) => <li key={q}><button type="button" disabled={disabled} onClick={() => onAsk(q)} className="tag inline-flex min-h-11 items-center px-4 text-left font-bold text-card-foreground disabled:opacity-45">{q}</button></li>)}
+      </ul>
+      {copies && <p className="mt-2 text-sm text-muted-foreground">The Sage works on your own copy. This recipe stays as it is.</p>}
+    </section>
   );
 }
 

@@ -33,15 +33,15 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 
 *Built:* `src/components/shell/` (AppShell, Nav, Timers), `src/App.tsx` (routing + per-page error boundary). §2–§6 screens are in `src/pages/` (interim UI); their logic lives in `src/lib/` (home, editor, scaling) and `src/hooks/`, writes in `src/services/recipes.ts`.
 
-### Destinations (4, plus `World` once it opens)
-`Cookbook` · `Add recipe` · `Cook` · `Settings` — icon **and** text label always visible (`rule/accessible-name-required`).
+### Destinations
+`Recipes` · `Discover` · `Sage` · `World` · `Cook`, and `Settings` (in the top bar on phones, last in the sidebar) — icon **and** text label always visible (`rule/accessible-name-required`).
 
 | Viewport | Pattern |
 |---|---|
-| < 1024 px | Bottom nav bar, 4 items, thumb zone. Hidden inside a Cooking Mode session (full-screen HUD with its own Exit). |
-| ≥ 1024 px | Left sidebar: the 4 destinations, then the user's cookbooks as links (`rule/navigation-vs-action`), then a running-timers tray. Content area max-width; RecipeDetail goes two-column. |
+| < 1024 px | Bottom nav bar, 5 items, thumb zone. Hidden inside a Cooking Mode session (full-screen HUD with its own Exit). |
+| ≥ 1024 px | Left sidebar: the destinations, then the user's cookbooks as links (`rule/navigation-vs-action`), then a running-timers tray. Content area max-width; RecipeDetail goes two-column. |
 
-- `Add recipe` is a route (`/new`), not a modal: the editor is large and must survive reloads (`rule/inline-before-modal`, `rule/preserve-user-input`). It targets the cookbook currently filtered on Home, else the last used.
+- `Sage` is the place to ask and to add a recipe. It is a route (`/new`), not a modal: the editor is large and must survive reloads (`rule/inline-before-modal`, `rule/preserve-user-input`). It targets the cookbook currently filtered on Home, else the last used.
 - `Cook` is the home of active cooking sessions and running timers (see §5). Badge = number of running timers.
 - `Settings` shows a dot when the claim nudge is due (§6).
 - Active destination is indicated by more than color (weight/indicator + `aria-current="page"`).
@@ -53,11 +53,18 @@ Open → silent anonymous sign-in → a default cookbook (**"My Cookbook"**) is 
 - Focus: route change moves focus to the page `<h1>`; sticky bottom nav must never cover the focused control (`rule/keyboard-complete-flow`, WCAG 2.4.11).
 
 ### Routes
-`/` landing page · `/recipes` Home · `/recipes?cookbook=:id` filtered Home · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/r/:id/share` (5A) · `/world` the feed, `/world/:id` a shared recipe, `/u/:uid` a cook's page, `/terms`, `/privacy` (Phase 5, off on the live site until `VITE_WORLD_OPEN`) · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:starterId` (a starter recipe from the Sagebook kitchen: read and scale it; **Save to my cookbook** copies it into the default cookbook and opens the copy). Back button always works (no history-pushing buttons).
+`/` landing page · `/recipes` Home · `/recipes?cookbook=:id` filtered Home · `/discover` the recipe library (`?q=&course=&cuisine=&minutes=&level=&nomeat&noegg`) · `/deleted` Deleted recipes · `/new` · `/r/:id` · `/r/:id/edit` · `/r/:id/share` (5A) · `/world` the feed, `/world/:id` a shared recipe, `/u/:uid` a cook's page, `/terms`, `/privacy` (Phase 5, off on the live site until `VITE_WORLD_OPEN`) · `/cook` · `/cook/:recipeId` · `/settings` · `/explore/:id` (a library or starter recipe: read, scale and cook it; **Save to my recipes** copies it into a cookbook; **Ask the Sage** makes that copy first). Back button always works (no history-pushing buttons).
 
 ---
 
 ## 2. CookbookHome
+
+### Layout since 2027-01-02 (two ways to a recipe on the first screen)
+1. "What are you cooking?" with one search box (own recipes and the library together), **Ask the Sage** and four questions for it.
+2. A row of library recipes for the time of day, with every kind of dish behind it (Settings can turn it off).
+3. The cook's cookbooks and recipes with **Add recipe**; before the first one, a short note on what goes here.
+
+A cookbook's own page keeps its name as the title and searches only itself. The list below is the original plan.
 
 ### Layout (mobile, top → bottom)
 1. Page title = current scope ("All recipes" / cookbook name).

@@ -1,11 +1,13 @@
-import { ArrowLeft, MoreVertical, Plus, Search } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MoreVertical, Plus, Search } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Drips, Lettering } from '@/components/Lettering';
 import { Link } from '@/components/Link';
+import { LibraryShelf } from '@/components/LibraryShelf';
 import { toastCommit, toastError } from '@/components/notify';
-import { groundOf, RecipeCard } from '@/components/RecipeCard';
+import { groundOf, LibraryCard, LIBRARY_WALL, RecipeCard } from '@/components/RecipeCard';
+import { SageDots } from '@/components/SageDots';
 import { Sticker } from '@/components/Sticker';
-import { feedCloths, STARTERS } from '@/data/starters';
+import { feedCloths } from '@/data/starters';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -28,11 +30,17 @@ import { useClaimNudge } from '@/hooks/useAccount';
 import { useUser } from '@/hooks/useAuth';
 import { useRecipes } from '@/hooks/useCookbook';
 import { useCookbooks } from '@/hooks/useCookbooks';
+import { useLibrary } from '@/hooks/useLibrary';
 import { navigate, useRoute } from '@/hooks/useRoute';
+import { askNext } from '@/hooks/useSageChat';
 import { usePrefs } from '@/hooks/usePrefs';
-import { emptyKind, liveRecipes, visibleRecipes } from '@/lib/home';
+import { emptyKind, liveRecipes, QUICK_MINUTES, visibleRecipes } from '@/lib/home';
+import { dietOf } from '@/lib/ideas';
+import { ANY, COURSES, isCopyOf, libraryHref, searchLibrary } from '@/lib/library';
+import { mealNow, openers } from '@/lib/suggestions';
 import type { StickerName } from '@/lib/stickers';
 import { cn } from '@/lib/utils';
+import { KEYS, readLocal } from '@/services/device';
 import { createCookbook, deleteCookbook, renameCookbook } from '@/services/recipes';
 import type { Cookbook, Recipe } from '@/types/recipe';
 
@@ -41,6 +49,8 @@ const IDEAS = ['Breakfast', 'Everyday', 'Sweets', 'Snacks', 'Drinks', 'Festive']
 
 const CHIP = 'tag inline-flex min-h-11 shrink-0 items-center px-4 font-bold data-[on=true]:text-background';
 const WALL = 'grid gap-x-7 gap-y-11 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-16';
+/** Library recipes shown under a search here; the rest are on Discover. */
+const FEW = 8;
 /** The middle column hangs lower, so the wall reads as pasted up rather than filed. */
 const stagger = (i: number) => (i % 3 === 1 ? 'lg:translate-y-10' : '');
 
@@ -98,7 +108,8 @@ export default function CookbookHome() {
   const [query, setQuery] = useState('');
   const [quick, setQuick] = useState(false);
   const [makeAhead, setMakeAhead] = useState(false);
-  const [{ order, starters: withStarters }] = usePrefs();
+  const [{ order, starters: withIdeas, aboutCook }] = usePrefs();
+  const { library, status: libraryStatus } = useLibrary();
   const creating = search.has('newbook'); // in the address, so the sidebar's + can open it
   const stopCreating = () => navigate('/recipes', { replace: true });
   const [renaming, setRenaming] = useState(false);
@@ -106,10 +117,7 @@ export default function CookbookHome() {
 
   const filters = { query, cookbookId, quick, makeAhead };
   const visible = visibleRecipes(recipes, filters, order);
-  // The Sagebook kitchen's starter recipes follow the cook's own, under the same search and filters.
-  const starters = cookbookId || !withStarters ? [] : visibleRecipes(STARTERS, filters);
   const cloths = feedCloths(visible);
-  const starterCloths = feedCloths(starters);
   const scope = cookbooks.find((c) => c.id === cookbookId);
   const titleOf = (id: string) => cookbooks.find((c) => c.id === id)?.title ?? '';
   const newHref = cookbookId ? `/new?cookbook=${encodeURIComponent(cookbookId)}` : '/new';
@@ -152,53 +160,59 @@ export default function CookbookHome() {
   const empty = visible.length ? null : emptyKind(recipes, filters);
 
   const firstVisit = empty === 'never';
-  const heading = firstVisit ? 'Scale it. Cook it. Own it.' : scope ? scope.title : 'All recipes';
+  const searching = Boolean(query.trim());
+  const inLibrary = cookbookId || !searching ? [] : searchLibrary(library, { ...ANY, query, minutes: quick ? QUICK_MINUTES : 0 }).filter((r) => !visible.some(isCopyOf(r.recipe))); // one that is saved already shows above
+  const meal = mealNow(new Date().getHours());
+  const diet = dietOf(aboutCook);
+  // Ideas keep to "About your cooking"; without them when the library can't check what it says, like an allergy.
+  const ideas = !cookbookId && !searching && withIdeas && diet && libraryStatus !== 'error' ? searchLibrary(library, { ...ANY, ...diet, course: meal.course }) : null;
+  const questions = openers({ now: new Date(), recipes, about: aboutCook, asked: readLocal<string[]>(KEYS.foods, []) });
+  const ask = (question: string) => {
+    askNext(question);
+    navigate('/new');
+  };
 
   return (
     <>
-      {/* The yellow field: the page name as big as the wall allows, then find or add a recipe. */}
-      <header className="band bleed on-sun mb-24">
-        <div className="relative z-20 pt-8 pb-8 sm:pt-12">
-          <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-[46%] max-sm:hidden">
-            <Sticker name="pot" className="drift absolute top-6 right-[4%] w-[38%] max-w-52 rotate-8 [--drift:-4rem]" />
-            <Sticker name="chilli" className="drift absolute top-[44%] right-[44%] hidden w-[24%] max-w-32 -rotate-12 lg:block [--drift:-1.5rem] [--drift-turn:-14deg] lg:right-[38%]" />
-            <Sticker name="lemon" className="drift absolute top-[52%] right-0 w-[22%] max-w-28 rotate-12 [--drift:-2.5rem]" />
+      {/* The yellow field: what this page is for, and the two ways to a recipe. Kept low, so the recipes are on the first screen. */}
+      <header className="band bleed on-sun mb-20">
+        <div className="relative z-20 pt-6 pb-6 sm:pt-10 sm:pb-8">
+          <Sticker name="pot" className="drift pointer-events-none absolute top-8 right-0 hidden w-40 rotate-8 md:block" />
+          <div className="flex items-start gap-3 md:pr-48">
+            <h1 tabIndex={-1} className={cn('display min-w-0 flex-1 outline-none', scope && scope.title.length > 26 ? 'text-[clamp(2.25rem,8vw,3.5rem)]' : 'text-[clamp(2.75rem,11.5vw,4.5rem)] lg:text-[4.75rem]')}>
+              <Lettering cut={!scope || scope.title.length <= 18} text={scope ? scope.title : 'What are you cooking?'} />
+            </h1>
+            {scope && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="icon" className="size-12" aria-label="Cookbook options">
+                    <MoreVertical aria-hidden className="size-6! stroke-[3]" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-52">
+                  <DropdownMenuItem onSelect={() => setRenaming(true)}>Rename cookbook</DropdownMenuItem>
+                  <DropdownMenuItem disabled={!!deleteBlocked} onSelect={() => setConfirmDelete(true)}>Delete cookbook</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
-          {!firstVisit && <Sticker name="pot" className="drift absolute top-5 right-0 w-24 rotate-8 sm:hidden" />}
 
-          <h1 tabIndex={-1} className={cn('display relative outline-none', heading.length <= 12 ? 'max-w-[6ch] text-[clamp(4rem,22vw,8rem)] lg:text-[clamp(7rem,13vw,12rem)]' : firstVisit ? 'max-w-[10ch] text-[clamp(3.75rem,18vw,7rem)] lg:text-[clamp(5.5rem,9.5vw,9rem)]' : 'max-w-[14ch] text-[clamp(3.25rem,14vw,6rem)] lg:text-[clamp(4rem,8vw,7rem)]')}>
-            <Lettering cut={heading.length <= 26} text={heading} />
-          </h1>
-          {firstVisit && <p className="relative mt-9 max-w-md text-xl leading-snug font-semibold">No recipes yet. Add one once, then scale it for any crowd and cook it hands‑free.</p>}
-
-          <div className="relative mt-7 flex flex-wrap items-stretch gap-3">
+          <div className="relative mt-5 flex flex-wrap items-stretch gap-3 md:pr-48">
             <div className="relative min-w-0 flex-1 basis-64 sm:max-w-xl">
               <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 z-10 size-5 -translate-y-1/2 stroke-[3] text-card-foreground" />
-              <label htmlFor="recipe-search" className="sr-only">Search recipes and ingredients</label>
-              <Input id="recipe-search" type="search" placeholder="Search recipes or ingredients" value={query} onChange={(e) => setQuery(e.target.value)} className="h-14 border-[3px] pl-12 text-lg shadow-[4px_4px_0_var(--drop)]" />
+              <label htmlFor="recipe-search" className="sr-only">{scope ? `Search ${scope.title}` : 'Search recipes by dish or ingredients'}</label>
+              <Input id="recipe-search" type="search" enterKeyHint="search" placeholder={scope ? 'Search this cookbook' : 'Search by dish or ingredients'} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()} className="h-14 border-[3px] pl-12 text-lg shadow-[4px_4px_0_var(--drop)]" />
             </div>
-            <Button asChild className="h-14 px-6 text-lg">
-              <Link href={newHref}><Plus aria-hidden className="stroke-[3]" />{firstVisit ? 'Add your first recipe' : 'Add recipe'}</Link>
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="size-14" aria-label="Cookbook options">
-                  <MoreVertical aria-hidden className="size-6! stroke-[3]" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-52">
-                <DropdownMenuItem asChild>
-                  <Link href="/deleted">Deleted recipes</Link>
-                </DropdownMenuItem>
-                {scope && <DropdownMenuItem onSelect={() => setRenaming(true)}>Rename cookbook</DropdownMenuItem>}
-                {scope && (
-                  <DropdownMenuItem disabled={!!deleteBlocked} onSelect={() => setConfirmDelete(true)}>
-                    Delete cookbook
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {scope
+              ? <Button asChild className="h-14 px-6 text-lg"><Link href={newHref}><Plus aria-hidden className="stroke-[3]" />Add recipe</Link></Button>
+              : <Button className="h-14 px-6 text-lg max-sm:flex-1" onClick={() => (searching ? ask(query.trim()) : navigate('/new'))}><SageDots icon="spark" className="size-6!" />Ask the Sage</Button>}
           </div>
+
+          {!scope && !searching && (
+            <ul aria-label="Questions for the Sage" className="-mx-4 mt-3 flex gap-x-3 gap-y-1 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-1 md:pr-48">
+              {questions.map((q) => <li key={q} className="shrink-0"><button type="button" className="tag inline-flex min-h-11 items-center px-4 text-[0.9375rem] font-bold whitespace-nowrap text-card-foreground" onClick={() => ask(q)}>{q}</button></li>)}
+            </ul>
+          )}
         </div>
         <Drips className="text-sun" />
       </header>
@@ -243,15 +257,44 @@ export default function CookbookHome() {
         </section>
       )}
 
-      {!cookbookId && !firstVisit && !creating && <Shelf cookbooks={cookbooks} recipes={recipes} defaultId={`${user.uid}-default`} />}
-
-      <div className="mb-10 flex flex-wrap items-center gap-3 px-1">
-        {cookbookId && <Link href="/recipes" className={cn(CHIP, 'gap-1.5')}><ArrowLeft aria-hidden className="size-4.5 stroke-[3]" />All recipes</Link>}
-        <div role="group" aria-label="Filters" className="flex flex-wrap gap-3">
-          <button type="button" aria-pressed={quick} data-on={quick} className={CHIP} onClick={() => setQuick(!quick)}>≤ 30 min</button>
-          <button type="button" aria-pressed={makeAhead} data-on={makeAhead} className={CHIP} onClick={() => setMakeAhead(!makeAhead)}>Make-ahead</button>
+      {ideas && (
+        <div className="mb-14">
+          <LibraryShelf id="ideas" title={meal.title} href={libraryHref({ ...diet, course: meal.course })} more="See all" items={libraryStatus === 'ready' ? ideas : null} />
+          <nav aria-label="Kinds of dishes" className="-mx-4 mt-5 flex gap-3 overflow-x-auto px-4 py-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-1">
+            <Link href="/discover" className={cn(CHIP, 'text-background [--tag:var(--foreground)]')}>All {library.length > 0 && library.length.toLocaleString('en')} recipes</Link>
+            {COURSES.filter(([k]) => k !== meal.course).map(([k, label]) => <Link key={k} href={libraryHref({ course: k })} className={cn(CHIP, 'whitespace-nowrap')}>{label}</Link>)}
+          </nav>
         </div>
-      </div>
+      )}
+
+      {firstVisit && !creating && !searching && status !== 'loading' && (
+        <section aria-labelledby="yours" className="sheet mb-12 p-6 sm:p-8">
+          <h2 id="yours" className="display text-4xl sm:text-5xl">Your recipes go here</h2>
+          <p className="mt-3 max-w-xl text-lg">Save any recipe you like, or add one of your own. Then scale it for any number of people and cook it step by step.</p>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button asChild className="h-12 px-6"><Link href="/discover">Find a recipe</Link></Button>
+            <Button asChild variant="outline" className="h-12 px-6"><Link href="/new"><Plus aria-hidden className="stroke-[3]" />Add your own</Link></Button>
+          </div>
+        </section>
+      )}
+
+      {!cookbookId && !firstVisit && !creating && !searching && <Shelf cookbooks={cookbooks} recipes={recipes} defaultId={`${user.uid}-default`} />}
+
+      {!cookbookId && !firstVisit && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <h2 className="display text-4xl sm:text-5xl">{searching ? 'In your recipes' : 'Your recipes'}</h2>
+          {!searching && <Button asChild variant="outline" className="h-12 px-5"><Link href={newHref}><Plus aria-hidden className="stroke-[3]" />Add recipe</Link></Button>}
+        </div>
+      )}
+      {(cookbookId || !firstVisit) && (
+        <div className="mb-8 flex flex-wrap items-center gap-3 px-1">
+          {cookbookId && <Link href="/recipes" className={cn(CHIP, 'gap-1.5')}><ArrowLeft aria-hidden className="size-4.5 stroke-[3]" />All recipes</Link>}
+          <div role="group" aria-label="Filters" className="flex flex-wrap gap-3">
+            <button type="button" aria-pressed={quick} data-on={quick} className={CHIP} onClick={() => setQuick(!quick)}>≤ 30 min</button>
+            <button type="button" aria-pressed={makeAhead} data-on={makeAhead} className={CHIP} onClick={() => setMakeAhead(!makeAhead)}>Make-ahead</button>
+          </div>
+        </div>
+      )}
 
       {status === 'error' && (
         <div role="alert" className="note mb-8 p-4" data-tone="alert">
@@ -268,8 +311,11 @@ export default function CookbookHome() {
         <Blank sticker="whisk" title={`No recipes in ${scope?.title ?? 'this cookbook'} yet`}>
           <Button asChild className="h-auto min-h-12 max-w-full px-6 py-2 whitespace-normal"><Link href={newHref}>Add a recipe to {scope?.title ?? 'this cookbook'}</Link></Button>
         </Blank>
+      ) : empty === 'filtered' && searching && inLibrary.length > 0 && !makeAhead ? (
+        <p className="text-lg">None of yours match, but the library has some.</p>
       ) : empty === 'filtered' ? (
         <Blank sticker="egg" title={query.trim() ? `No recipes match "${query.trim()}"` : 'No recipes match these filters'}>
+          {searching && !cookbookId && <Button className="h-12 px-6" onClick={() => ask(`Write a recipe for ${query.trim()}.`)}><SageDots icon="spark" className="size-5!" />Ask the Sage to write it</Button>}
           {query && <Button variant="outline" className="h-12" onClick={() => setQuery('')}>Clear search</Button>}
           {(quick || makeAhead) && <Button variant="outline" className="h-12" onClick={() => { setQuick(false); setMakeAhead(false); }}>Clear filters</Button>}
           {cookbookId && <Button asChild variant="outline" className="h-12"><Link href="/recipes">Search all cookbooks</Link></Button>}
@@ -291,19 +337,22 @@ export default function CookbookHome() {
         </ul>
       )}
 
-      {starters.length > 0 && (
-        <section aria-labelledby="kitchen-heading" className={cn('bleed on-ink -mb-24 pt-16 pb-28 lg:pt-24', firstVisit ? 'mt-0' : 'mt-24')}>
-          <div className="mb-10 lg:mb-14">
-            <h2 id="kitchen-heading" className="display text-[clamp(3.5rem,15vw,6rem)] lg:text-[clamp(5rem,8.5vw,8rem)]"><Lettering text="From the Sagebook kitchen" /></h2>
-            <p className="mt-5 max-w-xl text-lg text-muted-foreground">Original recipes to start from. Open one to scale it, or save it to your recipes and make it yours.</p>
+      {searching && !cookbookId && (firstVisit || inLibrary.length > 0) && (
+        <section aria-labelledby="from-library" className={cn(!firstVisit && 'mt-16')}>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+            <h2 id="from-library" className="display text-4xl sm:text-5xl">In the library</h2>
+            {inLibrary.length > FEW && <Link href={libraryHref({ query: query.trim(), minutes: quick ? QUICK_MINUTES : 0 })} className="inline-flex min-h-11 items-center gap-1.5 font-bold underline-offset-4 hover:underline">All {inLibrary.length}<ArrowRight aria-hidden className="size-4.5 stroke-[3]" /></Link>}
           </div>
-          <ul className={WALL}>
-            {starters.map((r, i) => (
-              <li key={r.id} className={cn('rise', stagger(i))}>
-                <RecipeCard recipe={r} cloth={starterCloths[i]} href={`/explore/${encodeURIComponent(r.id)}`} />
-              </li>
-            ))}
-          </ul>
+          {inLibrary.length > 0 ? (
+            <ul className={LIBRARY_WALL}>{inLibrary.slice(0, FEW).map((r) => <li key={r.recipe.id}><LibraryCard item={r} /></li>)}</ul>
+          ) : libraryStatus === 'loading' ? <p role="status" className="text-lg">Opening the library…</p>
+          : libraryStatus === 'error' ? <p role="alert" className="text-lg">Couldn't open the recipe library. Check your connection.</p>
+          : (
+            <Blank sticker="egg" title={`Nothing for "${query.trim()}"`}>
+              <Button className="h-12 px-6" onClick={() => ask(`Write a recipe for ${query.trim()}.`)}><SageDots icon="spark" className="size-5!" />Ask the Sage to write it</Button>
+              <Button variant="outline" className="h-12" onClick={() => setQuery('')}>Clear search</Button>
+            </Blank>
+          )}
         </section>
       )}
 

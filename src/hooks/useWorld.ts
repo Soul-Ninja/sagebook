@@ -1,6 +1,9 @@
 import { collection, doc, getCountFromServer, getDocs, limit, onSnapshot, orderBy, query, startAfter, where, type DocumentSnapshot, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { starterById } from '@/data/starters';
 import { useRecipe } from '@/hooks/useCookbook';
+import { useLibraryRecipe } from '@/hooks/useLibrary';
+import { isLibrary, recipeHref } from '@/lib/library';
 import { postAsRecipe, threadsOf, WORLD_OPEN } from '@/lib/world';
 import { postSchema, replySchema } from '@/schemas/recipe';
 import { db } from '@/services/firebase';
@@ -156,10 +159,15 @@ export function useReplies(postId: string): { threads: { reply: Reply; answers: 
   return { threads: threadsOf(state.replies), status: state.status };
 }
 
-/** What Cooking Mode can cook: the cook's own recipe, or else somebody's shared one. */
-export function useCookable(id: string): { recipe: Recipe | null; status: 'loading' | 'ready' | 'missing'; shared: boolean } {
-  const own = useRecipe(id);
-  const { post, status } = usePost(WORLD_OPEN && own.status === 'missing' ? id : '');
-  if (own.status !== 'missing') return { ...own, shared: false };
-  return { recipe: post && postAsRecipe(post), status, shared: true };
+/** What Cooking Mode can cook: a library recipe, the cook's own, or else somebody's shared one. `href` = its page. */
+export function useCookable(id: string): { recipe: Recipe | null; status: 'loading' | 'ready' | 'missing'; href: string } {
+  const library = useLibraryRecipe(isLibrary(id) ? id : '');
+  const starter = starterById(id);
+  const own = useRecipe(isLibrary(id) || starter ? '' : id);
+  const { post, status } = usePost(WORLD_OPEN && !isLibrary(id) && !starter && own.status === 'missing' ? id : '');
+  const href = recipeHref(id);
+  if (starter) return { recipe: starter, status: 'ready', href };
+  if (isLibrary(id)) return { recipe: library.recipe, status: library.status === 'error' ? 'missing' : library.status, href };
+  if (own.status !== 'missing') return { ...own, href };
+  return { recipe: post && postAsRecipe(post), status, href: `/world/${encodeURIComponent(id)}` };
 }

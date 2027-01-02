@@ -45,6 +45,7 @@ export const KEYS = {
   cook: (recipeId: string) => `sagebook.cook.${recipeId}`, // cooking progress
   cookPrefix: 'sagebook.cook.',
   draft: (recipeId: string | 'new') => `sagebook.draft.${recipeId}`, // unsaved editor state
+  foods: 'sagebook.foods', // foods last asked about, for the Sage's suggestions (hooks/useSageChat.ts)
   member: 'sagebook.member', // signed in on this device, so the landing page doesn't offer it
   move: 'sagebook.move', // a guest's recipes on their way into another account (services/account.ts)
   signedOut: 'sagebook.signedOut', // set by signing out, until the new guest is there

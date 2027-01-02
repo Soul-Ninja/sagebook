@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { CookAvatar } from '@/components/CookProfile';
 import { Drips, fitWords, Lettering } from '@/components/Lettering';
+import { LibraryShelf } from '@/components/LibraryShelf';
 import { Link } from '@/components/Link';
 import { PageTitle } from '@/components/PageTitle';
 import { PostBar } from '@/components/PostActions';
@@ -14,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { feedCloths, type Cloth } from '@/data/starters';
 import { useUser } from '@/hooks/useAuth';
 import { useRecipes } from '@/hooks/useCookbook';
+import { useLibrary } from '@/hooks/useLibrary';
 import { useReplyNews } from '@/hooks/useNewReplies';
 import { useOnline } from '@/hooks/useOnline';
 import { useProfile } from '@/hooks/useProfile';
@@ -49,8 +51,16 @@ export default function World() {
         )}
         <FeedEnd feed={feed} empty={<EmptyWorld />} skeleton={<Skeleton aria-label="Loading recipes" className="mt-6 h-[70svh] lg:mt-0" />} end={null} />
       </div>
+      {(feed.done || feed.status === 'error') && <MoreToCook />}
     </div>
   );
+}
+
+/** After what cooks shared, the library: the World is never a dead end. */
+function MoreToCook() {
+  const { library, status } = useLibrary();
+  if (status === 'error') return null;
+  return <LibraryShelf id="more-to-cook" title="More to cook" href="/discover" more="Browse the library" items={status === 'ready' ? library.slice(40) : null} className="world-news py-10 lg:pt-20" />;
 }
 
 /** Which of the cook's own recipes have replies they haven't seen. Opening one takes it off. */

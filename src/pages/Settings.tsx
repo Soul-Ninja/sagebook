@@ -115,7 +115,7 @@ function Look() {
   );
 }
 
-const STARTS: [Prefs['start'], string][] = [['/', 'Recipes'], ...(WORLD_OPEN ? [['/world', 'World'] satisfies [Prefs['start'], string]] : []), ['/new', 'Add recipe'], ['/cook', 'Cook']];
+const STARTS: [Prefs['start'], string][] = [['/', 'Recipes'], ['/discover', 'Discover'], ['/new', 'The Sage'], ...(WORLD_OPEN ? [['/world', 'World'] satisfies [Prefs['start'], string]] : []), ['/cook', 'Cook']];
 const ORDERS: [Prefs['order'], string][] = [['recent', 'Last changed first'], ['az', 'A to Z'], ['quickest', 'Quickest first']];
 
 function Recipes() {
@@ -124,7 +124,7 @@ function Recipes() {
     <Section id="recipes" title="Recipes">
       <Choice label="Open Sagebook on" value={prefs.start} options={STARTS} onChange={(start) => set({ start })} />
       <Choice label="Order of your recipes" value={prefs.order} options={ORDERS} onChange={(order) => set({ order })} />
-      <Toggle label="Sagebook kitchen" hint="Shows our starter recipes below your own." checked={prefs.starters} onChange={(starters) => set({ starters })} />
+      <Toggle label="Ideas on the Recipes page" hint="A few recipes from the library, for the time of day." checked={prefs.starters} onChange={(starters) => set({ starters })} />
     </Section>
   );
 }

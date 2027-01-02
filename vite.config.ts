@@ -115,6 +115,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png}', 'assets/londrina-solid-*.woff2', 'assets/atkinson-hyperlegible-next-latin-*.woff2'], // other font subsets load on demand
         // SPA offline fallback to index.html, but never for the Pages Functions API (Phase 1B importer).
         navigateFallbackDenylist: [/^\/api\//],
+        // The recipe library is too big to fetch for everyone up front: each of its files stays once it has been opened.
+        runtimeCaching: [{ urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/(?:index|recipes-\d+)-[\w-]+\.json$/.test(url.pathname), handler: 'CacheFirst', options: { cacheName: 'library', expiration: { maxEntries: 40 }, cacheableResponse: { statuses: [200] } } }],
         importScripts: ['sw-notify.js'], // notification click → focus the app
       },
     }),

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { STARTERS } from '@/data/starters';
 import { ingredientFromLine } from '@/lib/editor';
+import type { LibraryRecipe } from '@/lib/library';
 import type { Recipe } from '@/types/recipe';
 import { askCookbook, cookbookQuestion } from './cookbook-search';
 
@@ -30,6 +31,8 @@ const nothing = { id: 'new', ingredients: [] };
 const ask = (text: string, recipes = all, current: Parameters<typeof askCookbook>[3] = nothing) => askCookbook(cookbookQuestion(text)!, recipes, [], current);
 const titles = (text: string, recipes = all, current?: Parameters<typeof askCookbook>[3]) => ask(text, recipes, current).found.map((f) => f.recipe.title);
 
+const LIBRARY = STARTERS.map((r): LibraryRecipe => ({ recipe: r, course: [], cuisine: [], level: 0, noMeat: false, noEgg: false }));
+
 describe('cookbookQuestion', () => {
   test('reads the foods in a question, without amounts, filler or when', () => {
     const names = (t: string) => {
@@ -48,6 +51,7 @@ describe('cookbookQuestion', () => {
     expect(cookbookQuestion('show me my quick chicken recipes')).toEqual({ kind: 'find', asked: 'chicken', quick: true });
     expect(cookbookQuestion('Do I have a recipe for butter chicken?')).toEqual({ kind: 'find', asked: 'butter chicken', quick: false });
     expect(cookbookQuestion('Do I have any biryani recipes?')).toEqual({ kind: 'find', asked: 'biryani', quick: false });
+    expect(cookbookQuestion('Show me some paneer recipes')).toEqual({ kind: 'find', asked: 'paneer', quick: false });
     for (const t of ['Find similar recipes', 'Do I have anything similar?', 'anything like this in my cookbook?', 'similar recipes']) expect(cookbookQuestion(t)).toEqual({ kind: 'similar' });
   });
 
@@ -88,14 +92,14 @@ describe('askCookbook', () => {
     expect(titles('find similar recipes', all, now)).toEqual(['Chicken curry', 'Fried rice']);
   });
 
-  test('says so when nothing fits, and falls back to the starters', () => {
-    expect(ask('what can I make with cheese?', [soup], { id: soup.id, ingredients: [] }).text).toBe('Nothing else in your recipes with cheese yet.');
-    expect(ask('what can I make with tofu?')).toEqual({ text: 'Nothing in your recipes with tofu yet.', found: [], write: 'Write a recipe with tofu.' });
-    const r = askCookbook(cookbookQuestion('what can I make with lentils?')!, [], STARTERS, nothing);
-    expect(r.text).toBe('Nothing in your recipes with lentils yet, but the Sagebook kitchen has:');
+  test('says so when nothing fits, and falls back to the library', () => {
+    expect(ask('what can I make with cheese?', [soup], { id: soup.id, ingredients: [] }).text).toBe('Nothing with cheese in your recipes yet.');
+    expect(ask('what can I make with tofu?')).toEqual({ text: 'Nothing with tofu in your recipes yet.', found: [], write: 'Write a recipe with tofu.' });
+    const r = askCookbook(cookbookQuestion('what can I make with lentils?')!, [], LIBRARY, nothing);
+    expect(r.text).toBe('From the recipe library, with lentils:');
     expect(r.found[0]!.recipe.title).toBe('Everyday Tadka Dal');
     const saved = { ...STARTERS.find((s) => s.title === 'Everyday Tadka Dal')!, id: 'mine' };
-    const again = askCookbook({ kind: 'similar' }, [saved], STARTERS, { id: 'mine', ingredients: [{ name: 'red lentils' }] });
+    const again = askCookbook({ kind: 'similar' }, [saved], LIBRARY, { id: 'mine', ingredients: [{ name: 'red lentils' }] });
     expect(again.found.map((f) => f.recipe.title)).not.toContain('Everyday Tadka Dal'); // it is this recipe
   });
 });

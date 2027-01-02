@@ -8,6 +8,10 @@
 
 **[Open Sagebook →](https://sagebook.pages.dev)** Free, works in the browser, and you can start as a guest.
 
+## Find something to cook
+
+Over 1,100 recipes to browse without asking anyone: search by dish or by what's in the fridge, filter by cuisine, time, difficulty, meat or egg. Scale one, cook it right there, or save it and make it yours. Most come from the [Wikibooks Cookbook](https://en.wikibooks.org/wiki/Cookbook:Table_of_Contents) (CC BY-SA 4.0), and each links back to its source.
+
 ## Ask the Sage
 
 Describe a dish, paste a messy recipe or ask a question. The recipe fills in beside the chat, every change says what went in and out, and nothing reaches your cookbook until you save it.
@@ -15,6 +19,7 @@ Describe a dish, paste a messy recipe or ask a question. The recipe fills in bes
 <img src="docs/screenshots/sage-desktop.webp" alt="The Sage's chat beside a chicken curry recipe. Asked to make it less spicy, the Sage took out the cayenne and changed one step, with an Undo button" width="100%">
 
 - **Changes with an undo.** "Make it less spicy" edits the lines that need it and leaves your other choices alone.
+- **Ideas first.** "What should I cook for dinner?" or "something spicy" is answered with real recipes from the library, before any AI.
 - **Instant swaps.** "What can I use instead of cream?" is answered from a built-in list with amounts and allergens, even offline.
 - **Import from a link.** Paste a recipe page, or a YouTube video whose description has the recipe. The video and its start time are kept with it.
 
@@ -72,7 +77,7 @@ No photo needed: Sagebook letters the title and picks a sticker to match what's 
 ## Coming later
 
 - Ask the Sage while you cook ("is it done?")
-- Diet badges and recipe suggestions
+- Diet badges
 - A party planner with one shopping list
 - Sharing a whole cookbook by link
 

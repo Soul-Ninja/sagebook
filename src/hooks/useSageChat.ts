@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { STARTERS } from '@/data/starters';
 import type { Substitute } from '@/data/substitutes';
 import { changesBetween, isLink, isTalk, lacksFlame, limitToLift, looksLikeRecipe, parseChat, recipeInDescription, recipeText, sageErrorMessage, servingsAsked, servingsNote, socialPost, stepsWithAmounts, wantsRecipe } from '@/lib/chat';
 import { allEditorIngredients, applyChat, applyImport, importErrorMessage, scaleDraft, scaledAmounts, toTidied, type EditorDraft } from '@/lib/editor';
 import { useUser } from '@/hooks/useAuth';
 import { askCookbook, cookbookQuestion, type CookbookAnswer } from '@/lib/cookbook-search';
+import { dietOf, findIdeas, ideaAsked, ideaText, ideaToWrite, sameIdea, type Idea } from '@/lib/ideas';
+import { ANY, searchLibrary } from '@/lib/library';
 import { withoutScaled } from '@/lib/steps';
 import { substitutesFor } from '@/lib/substitutes';
 import type { TidiedRecipe } from '@/lib/tidy';
+import { KEYS, readLocal, writeLocal } from '@/services/device';
 import { importFromLink } from '@/services/importer';
+import { loadLibrary } from '@/services/library';
 import { getPrefs } from '@/services/prefs';
 import { MAX_SECONDS, readMedia } from '@/services/media';
 import { askSage, listen, writeRecipe } from '@/services/sage';
@@ -39,6 +42,18 @@ export interface ChatMessage {
 const TURNS = 8;
 const TURN_CHARS = 1500;
 
+/** Ideas shown at once. */
+const IDEAS = 4;
+/** Foods asked about that are remembered on this device. */
+const FOODS = 5;
+
+/** A talk that changed nothing (ideas, questions) is still there after opening one of its recipes and coming back. A reload ends it. */
+let kept: { draft: string; messages: ChatMessage[]; idea: Idea | null } | null = null;
+
+/** A question asked on another page (the Recipes page, a recipe), for the Sage's page that opens next. */
+let waiting = '';
+export const askNext = (question: string) => void (waiting = question);
+
 /** No ingredients and no steps yet; a title or a video may already be there. */
 export const isEmpty = (r: TidiedRecipe) => !r.ingredients.length && !r.steps.length;
 
@@ -50,7 +65,14 @@ export const isEmpty = (r: TidiedRecipe) => !r.ingredients.length && !r.steps.le
  */
 export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft) => EditorDraft) => void, recipes: Recipe[] | null) {
   const user = useUser();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const keep = draft.isNew ? 'new' : draft.id;
+  const [before] = useState(() => (kept?.draft === keep ? kept : null));
+  const [messages, setMessages] = useState<ChatMessage[]>(before?.messages ?? []);
+  /** What the last ideas were for, so "show me others" can follow. */
+  const [idea, setIdea] = useState<Idea | null>(before?.idea ?? null);
+  useEffect(() => {
+    kept = messages.length && messages.every((m) => !m.change && !m.dropped) ? { draft: keep, messages, idea } : null;
+  }, [keep, messages, idea]);
   const [busy, setBusy] = useState(false);
   /** What is being opened, heard or watched; '' = nothing. */
   const [reading, setReading] = useState('');
@@ -63,7 +85,7 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
   /** A guest has reached the day's limit: the popup that offers to sign in. */
   const [signIn, setSignIn] = useState<'questions' | 'files' | null>(null);
   const stop = useRef<AbortController>(null);
-  const nextId = useRef(0);
+  const nextId = useRef((before?.messages.at(-1)?.id ?? -1) + 1);
   useEffect(() => () => stop.current?.abort(), []);
   const latest = useRef(draft); // an answer takes a while, and the form may be typed in meanwhile
   useEffect(() => void (latest.current = draft), [draft]);
@@ -110,7 +132,9 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     if (swaps) return say({ who: 'sage', text: isHinglish(text) ? `${swaps.name} ki jagah ye try karo:` : `Instead of ${swaps.name}, try:`, swaps });
 
     const now = proposal ?? draft;
-    const asked = cookbookQuestion(text);
+    const wish = (idea && sameIdea(text, idea)) ?? ideaAsked(text);
+    if (wish && (await suggest(wish, now, text, about))) return;
+    const asked = wish ? null : cookbookQuestion(text);
     if (asked && !(asked.kind === 'similar' && isEmpty(toTidied(now)))) return search(asked, now, text, about);
     const servings = isEmpty(toTidied(now)) ? null : servingsAsked(text, Number(now.baseServings));
     if (servings) return resize(now, servings, isHinglish(text));
@@ -164,15 +188,42 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     rest();
   };
 
-  /** "What can I make with rice and peas?": the cook's own recipes, no AI. */
-  const search = (asked: NonNullable<ReturnType<typeof cookbookQuestion>>, now: EditorDraft, question: string, about: string) => {
-    if (!recipes) return say({ who: 'sage', text: 'Your cookbook is still opening. Ask me again in a moment.', retry: question });
-    // The starters were not chosen by this cook, so they may not fit a diet or allergy.
-    const { text, found, write } = askCookbook(asked, recipes, about ? [] : STARTERS, { id: now.id, ingredients: allEditorIngredients(now) });
-    const empty = isEmpty(toTidied(now));
+  /** The library as far as it suits this cook. Empty when it can't be read, or when they told us of something it can't check, like an allergy. */
+  const libraryFor = async (about: string) => {
+    const diet = dietOf(about);
+    if (!diet) return [];
+    setBusy(true);
+    const library = await loadLibrary().catch(() => []);
+    setBusy(false);
+    return searchLibrary(library, { ...ANY, ...diet });
+  };
+
+  /** "What should I cook for dinner?": from the library, no AI. False = the Sage has to answer. */
+  const suggest = async (wish: Idea, now: EditorDraft, question: string, about: string): Promise<boolean> => {
+    const library = await libraryFor(about);
+    if (!library.length) return false;
+    const seen = new Set(messages.flatMap((m) => m.found?.map((f) => f.recipe.id) ?? []));
+    const found = findIdeas(library, wish, recipes ?? [], seen).slice(0, IDEAS);
+    setIdea(wish);
     say({
       who: 'sage',
-      text: found.length || !write ? text : empty ? `${text} Shall I write one?` : `${text} For a new one, open Add recipe and ask me there.`,
+      text: ideaText(wish, found.length, isHinglish(question)),
+      found,
+      next: isEmpty(toTidied(now)) ? { label: 'Write me a new one', text: ideaToWrite(wish) } : undefined,
+    });
+    return true;
+  };
+
+  /** "What can I make with rice and peas?": the cook's own recipes, then the library's. No AI. */
+  const search = async (asked: NonNullable<ReturnType<typeof cookbookQuestion>>, now: EditorDraft, question: string, about: string) => {
+    if (!recipes) return say({ who: 'sage', text: 'Your cookbook is still opening. Ask me again in a moment.', retry: question });
+    if (asked.kind === 'ingredients') writeLocal(KEYS.foods, [...new Set([asked.names.join(' and '), ...readLocal<string[]>(KEYS.foods, [])])].slice(0, FOODS));
+    const { text, found, write } = askCookbook(asked, recipes, await libraryFor(about), { id: now.id, ingredients: allEditorIngredients(now) });
+    const empty = isEmpty(toTidied(now));
+    setIdea(null);
+    say({
+      who: 'sage',
+      text: found.length || !write ? text : empty ? `${text} Shall I write one?` : `${text} For a new one, open the Sage page and ask me there.`,
       found,
       next: write && empty ? { label: 'Write me a new one', text: write } : undefined,
     });
@@ -285,6 +336,21 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     setMessages((all) => all.map((m) => (m.change?.pending ? { ...m, next: undefined, text: m.text + note, dropped: Boolean(note), change: note ? undefined : { ...m.change, pending: false } } : m)));
   };
 
+  /** A question that came along but must not be sent yet: an unfinished recipe is here, and the Sage would change that. */
+  const [typed, setTyped] = useState('');
+  const opening = recipes === null;
+  useEffect(() => {
+    if (!waiting || opening) return;
+    const t = setTimeout(() => {
+      const question = waiting;
+      waiting = '';
+      if (draft.isNew && !isEmpty(toTidied(draft)) && !ideaAsked(question) && !cookbookQuestion(question)) setTyped(question);
+      else void send(question);
+    });
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as soon as the cook's recipes are here
+  }, [opening]);
+
   const last = messages.findLast((m) => m.change);
   return {
     messages,
@@ -296,6 +362,9 @@ export function useSageChat(draft: EditorDraft, update: (change: (d: EditorDraft
     /** The recipe the Sage is writing right now, as far as it has got. */
     live,
     remaining,
+    typed,
+    /** The open question the last ideas answered; null once the talk moved on. */
+    idea: messages.at(-1)?.found ? idea : null,
     signIn,
     closeSignIn: () => setSignIn(null),
     send,
@@ -330,4 +399,4 @@ const ADD_FLAME = { label: 'Add flame levels', text: 'Add the flame level (low, 
 const GUESSED = 'Lines marked "guessed" have an amount that wasn\'t given, so check those.';
 const NO_MORE_FILES = "That's all the videos and photos I can look at for you today. Paste the recipe as text, or come back tomorrow.";
 
-const contentOf = (m: ChatMessage) => (m.swaps ? `${m.text} ${m.swaps.swaps.map((s) => `${s.use} (${s.how})`).join('; ')}` : m.text);
+const contentOf = (m: ChatMessage) => (m.found?.length ? `${m.text} ${m.found.map((f) => f.recipe.title).join('; ')}` : m.swaps ? `${m.text} ${m.swaps.swaps.map((s) => `${s.use} (${s.how})`).join('; ')}` : m.text);
