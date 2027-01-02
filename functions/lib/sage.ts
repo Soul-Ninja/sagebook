@@ -117,12 +117,15 @@ const PAID_ONLY = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU
 export const geminiKey = (request: Request, env: SageEnv): string | null =>
   (env.GEMINI_API_KEY && !PAID_ONLY.has(request.headers.get('cf-ipcountry') ?? '') && env.GEMINI_API_KEY) || null;
 
+/** Gemini's thinking counts as output: without room for it a chat answer stopped mid-sentence (seen live). */
+const THINKING = 2000;
+
 /** One question to Gemini's Interactions API, streamed; src/lib/tidy.ts reads its events. Nothing is stored for a later turn. */
 export async function askGemini(key: string, model: string, system: string, input: object[], maxTokens: number): Promise<ReadableStream | null> {
   const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-    body: JSON.stringify({ model, stream: true, store: false, system_instruction: system, input, generation_config: { thinking_level: 'low', max_output_tokens: maxTokens } }),
+    body: JSON.stringify({ model, stream: true, store: false, system_instruction: system, input, generation_config: { thinking_level: 'low', max_output_tokens: maxTokens + THINKING } }),
   });
   if (!res.ok) throw new Error(`gemini ${res.status}`); // 429: today's free use is gone; 403: key settings
   return res.body;

@@ -191,6 +191,7 @@ describe('Gemini as the backup', () => {
     expect(res.headers.get('x-sage-remaining')).toBe(String(ASK_CAP.member - 1));
     const sent = JSON.parse(String(calls.mock.calls[0]![1].body));
     expect(sent).toMatchObject({ store: false, stream: true, system_instruction: expect.stringContaining('You are the Sage') });
+    expect(sent.generation_config.max_output_tokens).toBeGreaterThan(4000); // room to think on top of the answer's 3000
     expect(sent.input).toHaveLength(1);
     expect(sent.input[0].text).toMatch(/^THE TALK SO FAR:\nCOOK: hi\nYOU: Hello!\n\nCURRENT RECIPE:\nTITLE: Dal\n\nTHE COOK SAYS:\nkitni der\?/);
   });
