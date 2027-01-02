@@ -129,6 +129,12 @@ test.each<[string, number | null]>([
   ['4 logo ke liye kar do aur teekha kam', null], ['kitne logo ke liye hai', null], ['10 minute ke liye pakao', null],
 ])('servingsAsked in Hinglish: %s → %s', (text, n) => expect(servingsAsked(text, 4)).toBe(n));
 
+test('the landing page’s buttons are answered without the AI', () => {
+  expect(servingsAsked('4 logo ke liye kar do', 2)).toBe(4);
+  expect(servingsAsked('Halve it', 4)).toBe(2);
+  expect(servingsAsked('Halve it', 1)).toBeNull(); // SageDemo says so instead
+});
+
 test.each([
   'kitni der pakana hai?', 'kitni der pakana hai', 'is it done?', 'can I add cream?', 'kya isme pyaaz dal sakte hain', 'kaise pata chalega ki pak gaya', 'why is my rice sticky', 'thanks!', 'namaste', 'batao kaunsa tel sahi rahega', 'what if I use less oil?',
 ])('talk: %s', (t) => expect(isTalk(t)).toBe(true));

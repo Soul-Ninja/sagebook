@@ -17,6 +17,7 @@ describe('matchRoute', () => {
     ['/world', 'world', undefined],
     ['/world/abc123', 'post', 'abc123'],
     ['/terms', 'terms', undefined],
+    ['/welcome', 'welcome', undefined],
     ['/privacy', 'privacy', undefined],
     ['/u/uid1', 'cookProfile', 'uid1'],
     ['/nope', 'notFound', undefined],

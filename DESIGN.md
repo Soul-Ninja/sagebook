@@ -453,7 +453,7 @@ Each ground redefines the same roles, so a button or field needs no per-section 
 ### After dark
 Dark mode is the same wall at night, not a second design. `<html data-theme="dark">` swaps the default ground for Night (`#1d1a13`, warm and lighter than ink so black fields still stand out), with sheets on `#2a261c`, ivory text and yellow-brown drops. Full-width fields that carry a ground take `.band`, which turns them black with yellow lettering and yellow drips, so no screen-wide yellow glares in a dark kitchen. Posters keep their own ground in both themes and become the brightest things on the page. Never use `border-ink` or a fixed ink shadow on page ground: use `border-border` and `var(--drop)`. Any text on a yellow fill says `text-ink`.
 
-Changing theme (Settings → Look only; the landing page will get a button in its header) sends a wave of yellow paint down the whole screen, sidebar included: the old look ends at its dripping front and the new one follows 16% behind (950ms, `paintTheme`). With reduced motion, or Settings' Less movement, it just changes.
+Changing theme (Settings → Look, and the button in the landing page's header) sends a wave of yellow paint down the whole screen, sidebar included: the old look ends at its dripping front and the new one follows 16% behind (950ms, `paintTheme`). With reduced motion, or Settings' Less movement, it just changes.
 
 ### Named Rules
 **The Three Grounds Rule.** Put a colour field on its container by choosing a ground (sun, ink or ivory) and let everything inside inherit. Never recolour a component by hand to suit a section.
@@ -589,7 +589,7 @@ The signature component. A recipe without a photo gets a 4:3 poster, never a pla
 ### Navigation
 - **Desktop rail:** black, in three parts. Top: the logo with the shrink button beside it, a rule, then the destinations at 1.0625rem bold (Recipes, World, Add recipe, Cook, Settings). Middle, scrolling by itself: a quiet "Cookbooks" label with a plus, and each cookbook with its number of recipes. Foot: running timers, for guests one yellow-edged card about keeping recipes safe, and the account row (picture, name, menu). The active item is a sun tag; the active cookbook is yellow on a lighter black.
 - **Phone tabs:** black with a 3px sun top edge and an icon over a label. The active icon sits on a tilted sun sticker popping out of the bar, and its label is yellow.
-- **Footer:** one quiet sun row: the name in small cut lettering and the few links the navigation lacks. The editor, share and World pages leave it out. The large footer (invitation, link columns, giant name) is saved for the landing page: commit `ed92cd6`, `src/components/shell/Footer.tsx`.
+- **Footer:** one quiet sun row: the name in small cut lettering and the few links the navigation lacks. The editor, share and World pages leave it out. The large footer (invitation, link columns, giant name) belongs to the landing page.
 - **Sage icon** (Add recipe): our own drawing, a leaf of sage with a spark at its tip.
 - **World icon:** our own drawing, a globe with a bite taken out of it, on lucide's grid and stroke.
 - **Sidebar sizes:** 16rem with labels, or a 5.25rem strip of icons (cookbooks become letter tiles, timers their countdown, the account its picture). The button sits beside the logo, or under the mark in the strip; the choice is kept on the device (`--side`, `smallSidebar`). Every icon keeps its name for screen readers and as a tooltip.
@@ -611,6 +611,19 @@ The same swimmers keep the sign-in card company, and speed up while it signs you
 
 - **Likes, replies, share** (`PostBar`): one row on every World poster and under a shared recipe's title, in the poster's own colours; the one under the pointer inverts. A like throws off ten small tiles. The word shows until there is a number.
 - **Replies** (`Replies`): a black field closing the recipe, with yellow lettering. Answers hang from a yellow thread. The cook who made the recipe carries a yellow "Made this recipe". New ones put a number on World in the menu, in the same white badge as running timers, and a row of slabs above the posters names the recipes.
+
+### Landing Page
+What a first visitor sees at the bare address, and always at `/welcome` (`src/pages/Landing.tsx`, `src/landing.css`). The same wall, told as a story: each section has its own composition and a neighbour on another ground.
+- **Hero** (sun): three cut-lettered lines at the left, and a leaning wall of real recipe posters running off the right edge. Rows slide against each other with the scroll.
+- **Statement** (ivory): one centred sentence in plain lettering, with six stickers at 11 to 13rem round it on no grid, each travelling its own distance.
+- **Scale it** (ink): the number of plates at up to 17rem beside a lifted ivory sheet with a sun shadow; the plain multiplication stands struck through at the right of each line.
+- **The Sage** (ivory): its black panel laid over the recipe sheet, which starts higher. Heading at the right.
+- **Cooking** (sun): Cooking Mode in a leaning phone at the left, three ruled lines in display type at the right.
+- **Ways in** (ivory): a leaning pile of slabs; the one pointed at straightens, turns sun and explains itself beside a large sticker.
+- **World** (ink): the tile globe. A level sun strip of facts crosses the join below at 1.6 degrees and moves only with the scroll.
+- **Poster maker** (ivory) and the **large footer** (sun).
+
+Every demo runs the app's own code on its own recipes; the Sage's first answer is a recording and says so. Demos play once when they come into view and stop at the first touch. Scroll movement uses `view()` and `scroll()` timelines, never hides anything, and is off with reduced motion or Less movement.
 
 ### Cookbooks
 "Recipes" is everything the cook has; a cookbook is a group inside it, and every recipe is in exactly one. On All recipes they stand on a shelf as books: a poster ground with a darker spine, the name, the count, and "New ones go here" on the default one. A dashed book makes a new one and offers names (Breakfast, Sweets, Festive). The shelf slides sideways on phones.

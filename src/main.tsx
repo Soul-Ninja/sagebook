@@ -11,13 +11,13 @@ watchInstall();
 
 // Firebase throws at import without config, which would leave a blank page; explain instead.
 const configured = Boolean(import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID);
-const App = lazy(() => import('./App'));
+const Root = lazy(() => import('./Root'));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {configured ? (
       <Suspense fallback={null}>
-        <App />
+        <Root />
       </Suspense>
     ) : (
       <main className="p-6">
